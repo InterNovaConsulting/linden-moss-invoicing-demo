@@ -1,5 +1,8 @@
 # Invoicing and cash flow in Google Sheets
 
+**Live demo:** https://internovaconsulting.github.io/linden-moss-invoicing-demo/
+
+
 **Demo build with made-up data.** Linden and Moss Supplies is invented. So are its clients, suppliers, products, prices, VAT rates and dates. VAT rules here are examples, not advice.
 
 ## Process map (one page)
