@@ -1,0 +1,17 @@
+Product code,Name,Category,Size,Colour,Unit price,VAT rate %,Rate note,Image
+BX-KRAFT-S-NAT,"Postal box, kraft, small",Boxes,20 x 15 x 8 cm,Natural,0.62,20,example rate,BX-KRAFT-S-NAT.jpg
+BX-KRAFT-M-NAT,"Postal box, kraft, medium",Boxes,30 x 22 x 10 cm,Natural,0.94,20,example rate,BX-KRAFT-M-NAT.jpg
+BX-KRAFT-L-NAT,"Postal box, kraft, large",Boxes,40 x 30 x 12 cm,Natural,1.38,20,example rate,BX-KRAFT-L-NAT.jpg
+BX-GIFT-S-WHT,"Gift box with lid, small",Boxes,15 x 15 x 6 cm,White,1.10,20,example rate,BX-GIFT-S-WHT.jpg
+BX-GIFT-M-BLK,"Gift box with lid, medium",Boxes,25 x 18 x 8 cm,Black,1.55,20,example rate,BX-GIFT-M-BLK.jpg
+BG-PAPER-S-NAT,"Paper bag with handles, small",Bags,18 x 8 x 22 cm,Natural,0.21,20,example rate,BG-PAPER-S-NAT.jpg
+BG-PAPER-M-WHT,"Paper bag with handles, medium",Bags,26 x 11 x 32 cm,White,0.29,20,example rate,BG-PAPER-M-WHT.jpg
+BG-COTTON-M-NAT,Cotton tote bag,Bags,38 x 42 cm,Natural,2.40,20,example rate,BG-COTTON-M-NAT.jpg
+RB-SATIN-10-RED,"Satin ribbon, 25 m roll",Ribbon,10 mm,Red,2.85,20,example rate,RB-SATIN-10-RED.jpg
+RB-SATIN-10-IVY,"Satin ribbon, 25 m roll",Ribbon,10 mm,Ivory,2.85,20,example rate,RB-SATIN-10-IVY.jpg
+RB-JUTE-15-NAT,"Jute ribbon, 20 m roll",Ribbon,15 mm,Natural,3.10,20,example rate,RB-JUTE-15-NAT.jpg
+TP-TISSUE-50-WHT,"Tissue paper, 50 sheets",Paper,50 x 75 cm,White,3.90,20,example rate,
+TP-TISSUE-50-SAG,"Tissue paper, 50 sheets",Paper,50 x 75 cm,Sage,4.20,20,example rate,
+LB-ROUND-30-GLD,"Round labels, roll of 250",Labels,30 mm,Gold,4.75,20,example rate,LB-ROUND-30-GLD.jpg
+CR-TWINE-100-NAT,"Cotton twine ball, 100 m",Craft,100 m,Natural,1.20,5,example rate,
+CR-GUIDE-A5,Gift wrapping guide booklet,Craft,A5,Mixed,3.50,0,example rate,

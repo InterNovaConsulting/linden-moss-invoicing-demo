@@ -1,0 +1,5 @@
+Cell,What goes there
+B2,Client name (drop-down from Clients and suppliers)
+B3,Invoice date
+A5:C5,"Headings: Product code, Quantity, Price (leave blank to use the list price)"
+A6:C20,Up to 15 product lines

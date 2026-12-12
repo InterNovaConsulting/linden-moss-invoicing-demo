@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoicing and cash flow in Google Sheets | InterNova demo build (invented data, no real client)</title>
+<meta name="description" content="InterNova demo build with invented data and no real client: invoicing and a 13-day cash flow view in Google Sheets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#262626;--muted:#262626;--bg:#F2F5FA;--card:#fff;--line:#DBDDE1;--primary:#111D36;--primary-dark:#111D36;--teal:#007B80;--tint:#E0F9F8;--maroon:#9B2335;--maroonbg:#FBEEF0;--good:#007B80;--goodbg:#E0F9F8;--amberbg:#FDF7EA;--amber:#111D36}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.55}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;color:var(--teal);line-height:1.15;margin:0 0 .4em}
+a{color:var(--primary-dark)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+label{font-weight:600;font-size:.92rem}
+input,select,button{font:inherit}
+input[type=text],input[type=date],select{border:1.5px solid var(--teal);border-radius:6px;padding:8px 10px;background:#fff;color:var(--ink);min-height:42px;max-width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,[role=tab]:focus-visible{outline:3px solid #4C68B7;outline-offset:2px}
+button{cursor:pointer;border-radius:6px;border:1px solid var(--primary);background:#fff;color:var(--primary-dark);padding:8px 14px;min-height:42px;font-weight:600}
+button.primary{background:var(--primary);color:#fff}
+button.primary:hover{background:var(--primary-dark)}
+button.small{min-height:34px;padding:4px 10px;font-size:.88rem}
+button:disabled{opacity:.55;cursor:not-allowed}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{padding:8px 10px;border-bottom:1px solid #DBDDE1;text-align:left;vertical-align:middle}
+.tablewrap th{background:var(--primary);color:#fff;font-weight:700;white-space:nowrap}
+
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media(min-width:1200px){.grid2{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}}
+.box{border:1px solid var(--line);border-radius:8px;padding:14px;background:#F2F5FA}
+.err{color:var(--maroon);font-weight:600}
+.errlist{list-style:none;margin:8px 0 0;padding:0}
+.errlist li{color:var(--maroon);background:var(--maroonbg);border-left:4px solid var(--maroon);padding:7px 10px;margin:6px 0;border-radius:4px}
+.ok{color:var(--good);background:var(--goodbg);border-left:4px solid var(--good);padding:7px 10px;border-radius:4px;margin:6px 0;font-weight:600}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:700;border:1px solid}
+.pill.check{background:var(--amberbg);color:var(--primary);border-color:#F5D698}
+.pill.low{background:#F2F5FA;color:#4C68B7;border-color:#4C68B7}
+.pill.home{background:var(--goodbg);color:var(--good);border-color:var(--good)}
+.pill.export{background:#F2F5FA;color:#4C68B7;border-color:#4C68B7}
+.pill.none{background:var(--maroonbg);color:var(--maroon);border-color:var(--maroon)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0 18px}
+tr.low td{background:#E0F9F8;box-shadow:inset 0 0 0 0 transparent}
+tr.low td:first-child{border-left:4px solid var(--teal)}.flags{display:flex;flex-direction:column;gap:4px}
+.neg{color:var(--maroon);font-weight:700}
+.item{display:flex;gap:8px;align-items:center;margin:2px 0}
+.item input{width:20px;height:20px;margin-top:3px;flex:none}
+.item label{font-weight:400;font-size:.9rem;min-width:0}.item .slot{display:flex;justify-content:flex-end}
+.in-amt{color:var(--good);font-weight:600}.out-amt{color:#262626;font-weight:600}
+.lines input[type=text]{width:100%}
+.lines td{padding:6px}
+.lines .sku{min-width:170px}.lines .qty{width:76px}.lines .price{width:96px}
+details{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:#fff}details[open]{padding-bottom:12px}summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+.late{background:var(--amberbg);font-weight:700;padding:0 6px;border-radius:4px}.odrow{padding:8px 0;border-bottom:1px solid #DBDDE1}.attn h3{margin-bottom:6px}.attn ul{list-style:none;margin:0;padding:0}.attn li{padding:6px 0;border-bottom:1px solid #DBDDE1}.attn li:last-child{border-bottom:0}.attn li.bad{color:var(--maroon);font-weight:600}
+.preview{border:1px solid var(--line);border-radius:8px;overflow:auto;background:#fff}
+.status{min-height:1.4em;margin:8px 0;font-weight:600}
+
+/* ---- Alignment and uniformity: one spacing scale (8, 16, 24), fixed columns, same-size controls ---- */
+:root{--s1:8px;--s2:16px;--s3:24px}
+button,input[type=text],input[type=date],select{min-height:44px;border-radius:6px;font-size:.95rem}
+button{padding:8px 16px;line-height:1.2}
+button.small{min-height:36px;padding:4px 16px;min-width:104px;font-size:.9rem}
+.row{gap:var(--s2);margin-bottom:var(--s2)}
+.btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s2);margin:var(--s2) 0}
+.btnrow.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px}
+.btnrow button{width:100%}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:120px;height:28px;padding:0;white-space:nowrap;font-size:.8rem;text-align:center}
+.pill.warn{background:var(--amberbg);color:var(--primary);border-color:#F5D698}
+.stats{gap:var(--s2);margin:var(--s2) 0 var(--s3);grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.box{padding:var(--s2)}
+details{margin-top:var(--s2);padding:0 var(--s2)}
+details[open]{padding-bottom:var(--s2)}
+.tablewrap table{table-layout:fixed;width:100%}
+th,td{padding:var(--s1) var(--s2);vertical-align:middle}
+td.n,th.n{text-align:right}
+.lines input[type=text]{width:100%}
+.lines .qty,.lines .price{text-align:right;width:100%}
+.lines td{padding:var(--s1)}
+.lines .sku{min-width:0}
+.item{display:grid;grid-template-columns:24px minmax(0,1fr) 104px;gap:var(--s1);align-items:center;margin:4px 0}
+.item input{margin:0}
+.item .amt{text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+.paidlist{max-width:720px}
+.odrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 130px 180px;gap:var(--s2);align-items:center;padding:var(--s1) 0}
+.odrow .d,.odrow .l{white-space:nowrap}.odrow .m{text-align:right;white-space:nowrap;font-weight:600}
+.odrow .item .amt{display:none}.odrow .item{grid-template-columns:24px minmax(0,1fr)}.odhead{font-weight:700;border-bottom:2px solid var(--primary)}
+@media(max-width:720px){.odrow{grid-template-columns:minmax(0,1fr) 1fr}.odrow>.item{grid-column:1/3}.odrow .m{text-align:right}.odhead{display:none}}
+.attn ul{display:block}
+.attn li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--s2);align-items:center;padding:var(--s1) 0}
+.attn li{padding-left:12px}
+.attn li.bad,.attn li.warn{font-weight:400;color:var(--ink)}
+.attn li.bad .tx{color:var(--maroon);font-weight:600}
+.pill.err{background:var(--maroonbg);color:var(--maroon);border-color:var(--maroon)}
+tr.low td{background:#E0F9F8}
+.sumtotal{margin-top:var(--s2)}
+.preview{min-height:96px}
+.grid2{gap:var(--s3)}
+
+/* ---- Standard column widths (same kind of column = same width on every table) ----
+   narrow qty 80 | money 112 | code 160 | date/short text 144 | status/flag 152 | action 136 | names and notes take the rest and wrap */
+:root{--w-qty:80px;--w-money:112px;--w-code:190px;--w-med:160px;--w-status:152px;--w-action:160px;--w-num:168px}
+th,.tablewrap th{white-space:normal;line-height:1.3;vertical-align:middle}
+th,td{padding-left:12px;padding-right:12px}
+.t-prod{min-width:1040px}.t-prod th:nth-child(1){width:72px}.t-prod th:nth-child(2){width:150px}.t-prod th:nth-child(3){width:148px}.t-prod th:nth-child(4){width:88px}.t-prod th:nth-child(5){width:122px}.t-prod th:nth-child(6){width:76px}.t-prod th:nth-child(7){width:104px}.t-prod th:nth-child(8){width:92px}.t-prod th:nth-child(9){width:244px}.t-prod td:nth-child(5){white-space:nowrap}.t-prod td:nth-child(9){padding-right:12px}
+.t-party{min-width:1040px}.t-party th:nth-child(1){width:170px}.t-party th:nth-child(2){width:140px}.t-party th:nth-child(4){width:150px}.t-party th:nth-child(3){width:230px}.t-party td:nth-child(3),.t-prod td:nth-child(2){white-space:nowrap}.vswrap{position:relative;display:inline-block}.vswrap .wi{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#9B2335;font-weight:700;pointer-events:none}.vs.none{border-color:#9B2335;color:#9B2335;padding-left:30px}.t-party th:nth-child(5){width:190px}
+.t-party select{width:100%}.vswrap{width:100%}
+.t-lines{table-layout:fixed;min-width:1040px}
+.t-lines th:nth-child(2),.t-lines th:nth-child(3),.t-lines th:nth-child(4),.t-lines th:nth-child(5){width:176px}.t-lines th:nth-child(6){width:120px}
+.t-lines th,.t-lines td{padding:0 8px;height:64px;vertical-align:middle}.t-lines th{white-space:nowrap;font-size:.88rem}
+.t-lines thead th{height:48px}
+.t-lines input[type=text]{height:44px;padding:0 10px;box-sizing:border-box;width:100%}
+.t-lines th.n,.t-lines td.n{text-align:right;padding-right:18px}
+.t-lines td.n{font-variant-numeric:tabular-nums}
+.t-lines .qty,.t-lines .price{text-align:right}
+.t-lines td:nth-child(6) button{width:100%;min-width:0;box-sizing:border-box;height:44px;padding:0 8px}
+.sec>.dt+.tablewrap{margin-top:var(--s2)}
+.sec>.tablewrap+datalist+.btnrow{margin-top:var(--s2)}
+.sec>.btnrow+.box,.sec>.box+.status,.sec>.btnrow+.status{margin-top:var(--s2)}
+.t-log{min-width:1090px}.t-log th:nth-child(1){width:170px}.t-log th:nth-child(2){width:130px}.t-log th:nth-child(4){width:170px}.t-log th:nth-child(5){width:100px}.t-log th:nth-child(6){width:160px}.t-log th:nth-child(7){width:90px}.t-log th:nth-child(8){width:140px}.t-log th{white-space:nowrap}
+.t-day{min-width:960px}.t-day th:nth-child(1){width:var(--w-med)}.t-day th:nth-child(4){width:150px}.t-day th{white-space:nowrap}.t-day th:nth-child(5){width:var(--w-status)}.t-day td:nth-child(5),.t-day th:nth-child(5){padding-left:var(--s1);padding-right:var(--s1)}
+.t-sup{min-width:960px}.t-sup th:nth-child(2){width:var(--w-code)}.t-sup th:nth-child(3){width:140px}.t-sup th:nth-child(4){width:var(--w-med)}.t-sup th:nth-child(5){width:var(--w-status)}.t-sup th:nth-child(7){width:var(--w-action)}
+.odrow{grid-template-columns:minmax(0,1fr) var(--w-med) var(--w-status) 176px}
+@media(max-width:1160px){
+  .tablewrap:has(table:not(.t-lines)){border:0;overflow:visible}
+  .tablewrap table:not(.t-lines){min-width:0;display:block}
+  .tablewrap table:not(.t-lines) thead{display:none}
+  .tablewrap table:not(.t-lines) tbody{display:block}
+  .tablewrap table:not(.t-lines) tr{display:block;border:1px solid var(--line);border-radius:8px;margin-bottom:var(--s2);padding:var(--s1) 0;background:#fff}
+  .tablewrap table:not(.t-lines) td{display:grid;grid-template-columns:112px minmax(0,1fr);gap:var(--s1);padding:var(--s1) var(--s2);border:0;text-align:left;background:none}
+  .tablewrap table:not(.t-lines) td::before{content:attr(data-label);font-weight:700;color:var(--muted);font-size:.88rem}
+  .tablewrap table:not(.t-lines) td.n{text-align:left}
+  .t-party td:nth-child(3),.t-prod td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+  .tablewrap table:not(.t-lines) td.e{display:none}
+  .tablewrap table:not(.t-lines) tr.low{border-color:var(--teal);border-width:2px}
+  .t-day td:nth-child(5){padding-left:var(--s2);padding-right:var(--s2)}
+  .odrow{grid-template-columns:minmax(0,1fr) 1fr}
+}
+
+td{overflow-wrap:anywhere}
+@media print{
+  body *{visibility:hidden}
+  #previewBox,#previewBox *{visibility:visible}
+  #previewBox{position:absolute;left:0;top:0;width:100%;border:0}
+}
+
+/* ===== Layout, header, footer and spacing tokens (same system as the submission portal) ===== */
+:root{--sp-above:2.5rem;--sp-below:.75rem;--sp-label:.5rem;--sp-field:1.5rem;--sp-hint:.5rem;--navy:#111D36;--teal:#007B80}
+@media(max-width:640px){:root{--sp-above:2rem}}
+.sr,.skip{position:absolute;left:-9999px}
+.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:10}
+header.top{background:var(--navy);color:#fff;padding:1.25rem 0 0}
+header .hdr{position:relative}
+header.top .brand{font-family:'Cormorant Garamond',Georgia,serif;font-size:2rem;font-weight:700;margin:0;line-height:1.15;padding-right:230px}
+header.top p.sub{margin:0 0 1rem;color:#fff;font-size:.95rem;padding-right:230px}
+.logo-h{position:absolute;top:-4px;right:1rem;height:64px;width:auto}
+.tabs{display:flex;gap:.25rem;flex-wrap:wrap;margin:0;border:0}
+[role=tab]{font:inherit;font-weight:600;background:transparent;color:#fff;border:0;border-bottom:4px solid transparent;border-radius:0;padding:.7rem 1rem;min-height:48px;cursor:pointer}
+[role=tab][aria-selected=true]{border-bottom-color:#F5D698;background:rgba(255,255,255,.1);color:#fff}
+[role=tab]:focus-visible{outline:3px solid #F5D698;outline-offset:-3px}
+main.wrap{padding-top:2rem;padding-bottom:3rem}
+.panel{background:none;border:0;padding:0}
+.panel[hidden]{display:none}
+.panel>h1{margin:0 0 var(--sp-below)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.5rem}
+.needs{border-left:6px solid var(--navy)}
+.needs h2{margin:0 0 var(--sp-below);font-size:1.5rem}
+.needs p{margin:0;font-size:1.05rem}
+.needs .warnline{color:var(--primary)}
+.sec{margin:var(--sp-above) 0 0;padding:0}
+.sec>h2{margin:0 0 var(--sp-below);font-size:1.8rem}
+.sec>h2+*{margin-top:0}
+.sec>*+*{margin-top:var(--sp-field)}
+.sec>h2+*{margin-top:0}
+.cols{margin-top:var(--sp-above);display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.col>.sec:first-child{margin-top:0}
+.col+.col{margin-top:var(--sp-above)}
+.preview,.sec>.btnrow{max-width:760px}
+.field{display:block}
+.field>label,.lbl{display:block;font-weight:600;margin:0 0 var(--sp-label);font-size:.95rem}
+.field+.field{margin-top:var(--sp-field)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-field)}
+.grid2>.field{margin-top:0}
+@media(max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.field>.fe,.field>.err{margin:var(--sp-hint) 0 0}
+.dt{min-height:1.6rem;margin:0}
+.sec>.dt{margin-top:var(--sp-field)}
+.sec>h2+.dt{margin-top:var(--sp-below)}
+#docType:empty{display:none}
+.btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s2)}
+.btnrow.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px}
+.status{font-weight:600}
+.status:empty{display:none}
+#cashBody>*+*{margin-top:var(--sp-field)}
+#cashBody details{margin-top:var(--sp-field)}
+details{margin:0;padding:0 var(--s3);border:1px solid var(--line);border-radius:8px;background:#fff}
+details[open]{padding-bottom:var(--s3)}
+details>summary{min-height:56px;display:flex;align-items:center;cursor:pointer;font-weight:600;padding:var(--s2) 0}
+details>*+*:not(summary){margin-top:var(--sp-field)}
+details>summary+*{margin-top:0}
+.count{font-size:.9rem}
+.panel>.needs{margin-top:0}
+footer{background:var(--navy);color:#fff;padding:2rem 0 2.5rem;font-size:.92rem;margin:0}
+footer .footrow{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.logo-f{display:block;height:88px;width:auto;margin:0 0 .5rem}
+footer .slogan{display:block;margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.3rem;font-weight:600}
+footer .slogan b{color:#31D6CF;font-weight:700}
+.tools{margin-left:auto;text-align:right;font-size:.85rem;border:0;background:none;padding:0}
+.tools[open]{padding:0}
+.tools>summary{display:inline-flex;min-height:44px;padding:.5rem 0;color:#fff;text-decoration:underline;font-weight:400;cursor:pointer}
+.toolpanel{text-align:left;background:#fff;color:#262626;border-radius:8px;padding:1.5rem;margin-top:.5rem;width:min(26rem,86vw)}
+.toolpanel>*+*{margin-top:var(--sp-field)}
+.toolpanel .hint{margin:0}
+.toolpanel label{color:#262626}
+.toolpanel button{width:100%}
+.hint{font-size:.9rem;margin:0}
+body{background:#F2F5FA}
+.ico{display:none}
+@media(max-width:640px){.wrap{padding:0 1.25rem}header.top .brand{padding-right:0;font-size:1.7rem}header.top p.sub{padding-right:0}.logo-h{position:static;display:block;height:48px;margin:0 0 .5rem auto}.logo-f{height:64px}.card{padding:1.25rem}}
+
+.grid4>.field{margin-top:0}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:var(--sp-field);align-items:end}
+@media(max-width:900px){.grid4{grid-template-columns:minmax(0,1fr)}}
+details h3{margin:var(--sp-field) 0 var(--sp-below);font-size:1.3rem}
+.field input[type=text],.field input[type=date],.field select{width:100%}
+.sec>.field{max-width:24rem}
+.grid2 .field{max-width:none}
+.btnrow,.status,.stats,.tablewrap,.errlist,.count,.dt,.box{margin-bottom:0}
+.sec>*+*{margin-top:var(--sp-field)}
+.sec>h2+*{margin-top:0}
+.sec>.status:empty{display:none}
+@media(max-width:720px){
+  .attn li{grid-template-columns:minmax(0,1fr);gap:var(--s1)}
+  .attn li .pill{justify-self:start}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat .box{height:80px}.stat .v{font-size:1.45rem}
+  .tablewrap table:not(.t-lines) td{grid-template-columns:140px minmax(0,1fr)}
+  .t-prod td:nth-child(4),.t-prod td:nth-child(5),.t-prod td:nth-child(6){display:none!important}
+  .tablewrap table.t-prod:not(.t-lines) tr{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;align-items:center}
+  .tablewrap table.t-prod:not(.t-lines) td:nth-child(1){grid-column:1;grid-row:1/span 2;grid-template-columns:minmax(0,1fr)!important;align-self:start}
+  .tablewrap table.t-prod:not(.t-lines) td:nth-child(2),.tablewrap table.t-prod:not(.t-lines) td:nth-child(3){grid-column:2;grid-template-columns:minmax(0,1fr)!important}
+  .tablewrap table.t-prod:not(.t-lines) td:nth-child(7),.tablewrap table.t-prod:not(.t-lines) td:nth-child(8){grid-column:1/-1}
+  .tablewrap table.t-prod:not(.t-lines) td:nth-child(9){grid-column:1/-1;grid-template-columns:minmax(0,1fr)!important}
+  .tablewrap table.t-prod:not(.t-lines) td:nth-child(1)::before,.tablewrap table.t-prod:not(.t-lines) td:nth-child(2)::before,.tablewrap table.t-prod:not(.t-lines) td:nth-child(3)::before,.tablewrap table.t-prod:not(.t-lines) td:nth-child(9)::before{display:none}
+  .t-party:not(.t-sup) td:nth-child(2),.t-party td:nth-child(3),.t-party td:nth-child(6){display:none!important}
+}
+@media(max-width:1000px){
+  .t-lines{min-width:0;table-layout:auto}.t-lines thead{display:none}.t-lines,.t-lines tbody{display:block}
+  .t-lines tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s2);align-items:end;padding:var(--s2);height:auto;border-bottom:1px solid var(--line)}
+  .t-lines td{display:block;padding:0;border:0;background:none;height:auto}
+  .t-lines input[type=text]{width:100%}
+  .t-lines td:nth-child(1){grid-column:1/3}
+  .t-lines td:nth-child(-n+3)::before{content:attr(data-label);display:block;font-weight:600;font-size:.88rem;margin-bottom:var(--sp-label)}
+  .t-lines td.n{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:0;min-height:24px}
+  .t-lines td.n::before{content:attr(data-label);font-weight:600;font-size:.88rem}
+  .t-lines td:last-child{grid-column:1/3}.t-lines td:last-child button{width:100%;height:44px}
+  .t-lines .qty,.t-lines .price{text-align:left}
+}
+/* KPI cards: only the number inside the block, label and count line centred below it */
+.stat{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:0;border:0;background:transparent}
+.stat .box{width:100%;height:96px;box-sizing:border-box;padding:0 var(--s1);display:flex;align-items:center;justify-content:center;border:1px solid #B7F1EE;border-radius:8px;background:#fff}
+.stat .v{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.7rem;font-weight:700;color:var(--primary);line-height:1.2;white-space:nowrap}
+.stat .k{font-size:.95rem;font-weight:600;color:var(--ink);line-height:1.4}
+.stat .sub{font-size:.88rem;line-height:1.4;color:var(--muted);min-height:1.4em}
+.stat.warn .box{border:2px solid #F5D698;background:#fff}
+.stat.err .box{border:2px solid var(--maroon);background:#fff}.stat.err .v{color:var(--maroon)}
+.stats{align-items:start}
+/* same look across demos */
+input[type=checkbox],input[type=radio]{accent-color:#007B80}
+th,td,.odrow{border-bottom-color:#B7F1EE}
+.tablewrap th{background:#111D36;color:#fff;font-weight:700}
+.odhead{background:#111D36;color:#fff;font-weight:700;border-bottom:0;border-radius:6px 6px 0 0;padding-left:12px;padding-right:12px}
+/* ---- roles and pages ---- */
+.roles{display:flex;gap:.25rem;flex-wrap:wrap;margin:0;border:0}
+.subtabs{display:flex;gap:.25rem;flex-wrap:wrap;margin:0;padding:.5rem 0;border:0;background:rgba(255,255,255,.06)}
+header.top .subwrap{background:rgba(255,255,255,.07)}
+.subtabs [role=tab]{font-weight:600;font-size:.92rem;min-height:44px;padding:.5rem .9rem;border-bottom-width:3px;color:#fff}
+.subtabs [role=tab][aria-selected=true]{background:transparent;border-bottom-color:#31D6CF}
+.subtabs [hidden]{display:none}
+textarea{font:inherit;border:1.5px solid var(--teal);border-radius:6px;padding:10px;width:100%;min-height:150px;box-sizing:border-box;resize:vertical;background:#fff;color:var(--ink);line-height:1.5}
+@media(max-width:640px){.roles{flex-wrap:nowrap;gap:0}.roles [role=tab],.roles button{padding-left:.55rem;padding-right:.55rem;font-size:.95rem;white-space:nowrap}.btnrow.two:has(#allDrafts){display:block;max-width:none}#allDrafts{width:100%}}
+.sec>.field:has(textarea){max-width:none}
+#impChecks>:first-child{margin-top:0}
+.checklist{list-style:none;margin:0;padding:0;display:grid;gap:var(--s1)}
+.checklist>li{display:grid;grid-template-columns:28px minmax(0,1fr) 120px;gap:var(--s1);align-items:center;padding:var(--s1) var(--s2);border:1px solid var(--line);border-radius:8px;background:#fff;min-height:56px}
+.checklist>li.bad{border-color:var(--maroon);background:var(--maroonbg)}
+.checklist>li .st{font-weight:700;text-align:right}
+.checklist>li.bad .st{color:var(--maroon)}
+.checklist>li.ok .st{color:var(--teal)}
+.checklist .fixes{grid-column:2/4;margin:0;padding:0;list-style:none;display:grid;gap:6px;color:var(--maroon);font-weight:600}
+.remtext{white-space:pre-wrap;line-height:1.6}
+.t-pay{min-width:760px}.t-pay th:nth-child(1){width:110px}.t-pay th:nth-child(2){width:170px}.t-pay th:nth-child(3){width:150px}.t-pay th:nth-child(4){width:130px}
+.t-od,.t-age{min-width:900px}.t-od th:nth-child(1),.t-age th:nth-child(1){width:170px}.t-od th:nth-child(3),.t-age th:nth-child(3){width:150px}.t-od th:nth-child(4),.t-age th:nth-child(4){width:120px}.t-od th:nth-child(5),.t-age th:nth-child(5){width:150px}.t-od th:nth-child(6){width:190px}.t-age th:nth-child(6){width:152px}
+.t-vat{min-width:640px}.t-vat th:nth-child(2),.t-vat th:nth-child(3){width:190px}
+.t-sc,.t-sp{min-width:720px}.t-sc th:nth-child(2){width:120px}.t-sc th:nth-child(3),.t-sp th:nth-child(4){width:190px}.t-sp th:nth-child(1){width:190px}.t-sp th:nth-child(3){width:120px}
+.t-pack{min-width:960px}.t-pack th:nth-child(1){width:240px}.t-pack th:nth-child(2){width:190px}.t-pack th:nth-child(4){width:152px}
+.t-vat th,.t-sc th,.t-sp th,.t-pay th,.t-od th,.t-age th,.t-pack th{white-space:nowrap}
+.t-vat tr.total td,.t-vat tr.total th{font-weight:700;border-top:2px solid var(--primary)}
+.sec>.field,.sec>.sublist{max-width:24rem}
+.sublist{display:block}
+details:not(.tools)>summary{list-style:none;position:relative;padding-left:2rem}
+details>summary::-webkit-details-marker{display:none}
+details:not(.tools)>summary::before{content:"";position:absolute;left:.25rem;top:50%;width:.6rem;height:.6rem;margin-top:-.45rem;border-right:3px solid #007B80;border-bottom:3px solid #007B80;transform:rotate(-45deg)}
+details[open]:not(.tools)>summary::before{transform:rotate(45deg);margin-top:-.6rem}
+.tools>summary{list-style:none}.tools>summary::-webkit-details-marker{display:none}
+/* QA round 1: one shared look */
+body{min-height:100vh;display:flex;flex-direction:column}
+main#main{flex:1 0 auto;width:100%}
+footer{flex-shrink:0}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid #111D36;outline-offset:2px}
+[role=tab]:focus-visible{outline:2px solid #F5D698;outline-offset:-3px}
+button:disabled,button.primary:disabled{background:#F2F5FA;color:#262626;border-color:#111D36;opacity:.6;cursor:not-allowed}
+input[type=file]{font:inherit;color:#111D36;max-width:100%}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;margin-right:12px;border:1px solid #111D36;border-radius:6px;background:#fff;color:#111D36;cursor:pointer}
+.roles [role=tab]{border-bottom-width:3px;border-radius:6px 6px 0 0}
+th,td{font-variant-numeric:tabular-nums}
+.t-day td:nth-child(2),.t-day td:nth-child(3){text-align:right}.t-day .item label{text-align:left}
+.t-log{min-width:1000px}
+.t-log th:nth-child(1){width:140px}.t-log th:nth-child(2){width:115px}.t-log th:nth-child(4){width:125px}.t-log th:nth-child(5){width:150px}.t-log th:nth-child(6){width:80px}.t-log th:nth-child(7){width:140px}.t-log th:nth-child(8){width:125px}
+.t-log details{margin:0;padding:0;border:0;background:transparent}
+.t-log summary{min-height:32px;padding:4px 0}
+.t-log ul{margin:0;padding:0;list-style:none;font-size:.88rem;line-height:1.5}
+@media(max-width:640px){
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .roles [role=tab]{min-height:44px;font-size:15px;text-align:center;padding:.5rem}
+  .btnrow,.btnrow.two,.btnrow.two:has(#allDrafts){display:grid;grid-template-columns:1fr;max-width:none;gap:16px}
+  .sec>.btnrow{max-width:none}
+  .btnrow button,#allDrafts{width:100%;min-height:44px}
+}
+/* QA round 2 */
+tbody tr:nth-child(even) td{background:transparent}
+.odrow{padding:0;min-height:49px}.odrow .item{margin:0}details>.odrow+.odrow{margin-top:0}details>.odhead{margin-top:var(--sp-field);min-height:48px;padding:0 12px}details>.odrow:not(.odhead){padding:0 12px}
+@media(max-width:640px){
+  .subtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:.5rem}
+  .subtabs [role=tab]{min-height:44px;text-align:center;font-size:15px;padding:.5rem;white-space:normal}
+  .subtabs [role=tab].odd{grid-column:1/3}
+  details>.odrow:not(.odhead){padding:var(--s2) 0;row-gap:var(--s1)}
+}
+/* round 3 */
+.odrow{grid-template-columns:minmax(0,1fr) 130px 150px 110px 130px}
+.odrow .t{white-space:nowrap}.odrow .m{font-weight:400}
+.sec .field input,.sec .field select,.toolpanel .field input,.toolpanel .field select,#cashBody .field input,#cashBody .field select{width:100%;max-width:none}
+.sec .field,.grid2 .field,.sec .grid2>.field{max-width:24rem;width:100%}
+.sec .grid2,.grid2{grid-template-columns:repeat(2,minmax(0,24rem));gap:var(--sp-field) var(--s3)}
+.grid4{grid-template-columns:repeat(2,minmax(0,24rem))}
+.sec .field input[type=date]{width:100%}
+@media(max-width:640px){.sec .grid2,.grid2,.grid4{grid-template-columns:minmax(0,1fr)}.sec .field,.grid2 .field{max-width:none}}
+@media(max-width:640px){.odrow,details>.odrow{grid-template-columns:minmax(0,1fr) 1fr}.sec .field input[type=date]{width:100%}.odrow .t,.odrow .m{text-align:left}}
+.field>.hint{margin:0 0 var(--sp-label);font-size:.92rem;font-weight:400}
+/* final QA: controls and reference numbers */
+.nb{white-space:nowrap}
+h1,h2,h3{text-wrap:balance}
+select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%23007B80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;padding-right:40px}
+input[type=date]{appearance:none;-webkit-appearance:none;position:relative;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Crect x='2' y='3.5' width='14' height='12' rx='2' fill='none' stroke='%23007B80' stroke-width='1.6'/%3E%3Cpath d='M2 7.5h14M6 2v3M12 2v3' stroke='%23007B80' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:40px}
+input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.filerow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative}
+.filein{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1px solid #111D36;border-radius:6px;background:#fff;color:#111D36;font-weight:600;cursor:pointer}
+.filein:focus-visible+.filebtn{outline:2px solid #111D36;outline-offset:2px}
+.filename{color:var(--ink);font-size:.95rem;overflow-wrap:anywhere}
+@media(max-width:640px){
+  .checklist>li{grid-template-columns:28px minmax(0,1fr);row-gap:4px}
+  .checklist>li .st{grid-column:2;text-align:left}
+  .checklist .fixes{grid-column:2}
+  .t-vat{min-width:0;table-layout:auto}
+  .tablewrap table.t-vat{display:table}
+  .tablewrap table.t-vat thead{display:table-header-group}
+  .tablewrap table.t-vat tbody{display:table-row-group}
+  .tablewrap table.t-vat tr{display:table-row;border:0;margin:0;padding:0;border-radius:0}
+  .tablewrap table.t-vat th,.tablewrap table.t-vat td{display:table-cell;padding:12px 8px;white-space:normal}
+  .tablewrap table.t-vat td::before{content:none}
+  .tablewrap table.t-vat th:nth-child(n),.tablewrap table.t-vat td:nth-child(n){width:auto}
+  .t-vat th{font-size:.85rem}
+}
+.tablewrap{background:#fff}
+@media(max-width:1160px){.tablewrap{background:transparent}}
+@media(max-width:640px){.tablewrap table.t-vat td.n,.tablewrap table.t-vat th.n{text-align:right}.tablewrap table.t-vat td:first-child{text-align:left}}
+.pill.today{width:auto;height:auto;padding:1px 10px;margin-left:8px;background:#E0F9F8;color:#111D36;border-color:#31D6CF;font-size:.75rem;display:inline-flex}
+.t-day td:first-child{white-space:nowrap}
+@media(max-width:640px){
+  .checklist>li{grid-template-columns:28px minmax(0,1fr) auto;row-gap:4px}
+  .checklist>li .st{grid-column:3;grid-row:1;text-align:right;white-space:nowrap}
+  .checklist .fixes{grid-column:2/4}
+  .tablewrap table.t-vat th{white-space:normal}
+  .tablewrap table.t-vat th:nth-child(2){white-space:nowrap}
+  .tablewrap table.t-vat th,.tablewrap table.t-vat td{padding:12px 6px}
+  .tablewrap table.t-vat th{font-size:.78rem}
+}
+/* product images */
+.thumb{display:block;width:48px;height:48px;border-radius:6px;object-fit:contain;background:#fff;border:1px solid #B7F1EE;box-sizing:border-box;flex:none}
+.thumb.ph{display:inline-flex;align-items:center;justify-content:center;background:#F2F5FA;border:1px solid #B7F1EE;box-sizing:border-box}
+.skuwrap{display:flex;align-items:center;gap:12px}.skuwrap>span{flex:none;display:inline-flex}
+#impImgHint{max-width:none}.imgbtns{display:flex;gap:8px;flex-wrap:nowrap}.imgbtns button{width:auto;min-width:72px;padding:6px 14px;font-size:.84rem;white-space:nowrap;min-height:44px}@media(max-width:1160px){.imgbtns{flex-wrap:wrap}.imgbtns button{width:auto;padding:6px 16px}.t-prod td:nth-child(5){white-space:normal}}
+.imgprev{color:var(--ink)}
+#imgMsg{background:#fff;border-color:#B7F1EE}#imgMsg.errbox{background:var(--maroonbg);border-color:var(--maroon)}
+#impText{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;min-height:12.5rem}
+@media(max-width:720px){#impText.has{min-height:28rem}}
+#pMoreWrap{margin-top:var(--s2)}
+.imgprev{display:flex;align-items:center;gap:12px}.imgprev .thumb{width:64px;height:64px}
+.box.errbox{border-color:var(--maroon);background:var(--maroonbg);color:var(--maroon)}
+#imgMsg{margin:var(--s2) 0}
+@media(max-width:1160px){.t-prod td:nth-child(1) .thumb{width:64px;height:64px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+ <div class="wrap hdr">
+  <img class="logo-h" src="assets/internova-logo.png" alt="InterNova">
+  <p class="brand">Linden and Moss Supplies</p>
+  <p class="sub">Invoices and cash flow</p>
+  <nav class="tabs roles" role="tablist" aria-label="Roles" id="roleNav">
+   <button role="tab" id="r-sales" aria-selected="true">Sales</button>
+   <button role="tab" id="r-office" aria-selected="false" tabindex="-1">Back office</button>
+   <button role="tab" id="r-pay" aria-selected="false" tabindex="-1">Payments</button>
+   <button role="tab" id="r-reports" aria-selected="false" tabindex="-1">Reports</button>
+  </nav>
+ </div>
+ <div class="subwrap"><div class="wrap">
+  <nav class="subtabs" role="tablist" aria-label="Pages" id="subNav"></nav>
+ </div></div>
+</header>
+
+<main id="main" class="wrap">
+  <section class="panel" id="p-product" role="tabpanel" aria-labelledby="t-product">
+    <h1>Products and prices</h1>
+    <div class="card needs" id="pNeeds" role="status"></div>
+    <div class="sec">
+      <h2>Import a price list</h2>
+      <div class="field"><label for="impText">Price list</label><p class="hint" id="impHint">Paste the supplier's list with the columns Product code, Name, Category, Size, Colour, Unit price, VAT rate.</p><textarea id="impText" aria-describedby="impHint" spellcheck="false" autocomplete="off"></textarea></div>
+      <div class="field"><label for="impFile">Or choose a CSV file</label><div class="filerow"><input type="file" id="impFile" accept=".csv,.txt,text/csv" class="filein"><label for="impFile" class="filebtn">Choose a file</label><span id="impName" class="filename"></span></div></div>
+      <div class="field"><label for="impImgs">Add product images</label><p class="hint" id="impImgHint">Optional. Name each image after its product code, for example BX-KRAFT-M-NAT.jpg.</p><div class="filerow"><input type="file" id="impImgs" class="filein" accept="image/jpeg,image/png" multiple><label for="impImgs" class="filebtn">Choose images</label><span id="impImgName" class="filename"></span></div></div>
+    </div>
+    <div class="sec">
+      <h2>Data checks</h2>
+      <div id="impChecks"></div>
+      <div class="btnrow two"><button type="button" id="impApprove" class="primary" disabled>Approve import</button><button type="button" id="impClear">Clear the list</button></div>
+      <div id="impStatus" class="status" role="status"></div>
+    </div>
+    <div class="sec">
+      <h2>All products</h2>
+      <details id="filtersBox"><summary id="pSum">Products</summary>
+        <div class="grid2">
+          <div class="field"><label for="pSearch">Search</label><input type="text" id="pSearch"></div>
+          <div class="field"><label for="pCat">Category</label><select id="pCat"></select></div>
+        </div>
+      <div class="box" id="imgMsg" role="status" hidden></div>
+      <input type="file" id="imgPick" class="filein" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true">
+      <div class="tablewrap"><table class="t-prod"><thead><tr><th>Image</th><th>Product code</th><th>Name</th><th>Category</th><th>Size</th><th>Colour</th><th class="n">Unit price</th><th class="n">VAT rate</th><th>Image options</th></tr></thead><tbody id="pBody"></tbody></table></div>
+      <p class="count" id="pCount"></p>
+      <div class="btnrow two" id="pMoreWrap" hidden><button type="button" id="pMore">Show all products</button></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel" id="p-parties" role="tabpanel" aria-labelledby="t-parties" hidden>
+    <h1>Clients and suppliers</h1>
+    <div class="card needs" id="cNeedsP" role="status"></div>
+    <div class="sec">
+      <h2>Clients</h2>
+      <div class="tablewrap"><table class="t-party"><thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Payment terms</th><th>Country</th><th>Invoice folder</th></tr></thead><tbody id="cBody"></tbody></table></div>
+    </div>
+    <div class="sec">
+      <details><summary>Suppliers (4)</summary>
+        <div class="tablewrap"><table class="t-party"><thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Payment terms</th><th>Country</th><th>Invoice folder</th></tr></thead><tbody id="sBody"></tbody></table></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel" id="p-issue" role="tabpanel" aria-labelledby="t-issue" hidden>
+    <h1>Issue an invoice</h1>
+    <div class="card needs" id="iNeeds" role="status"></div>
+    <div class="cols">
+      <div class="col">
+        <div class="sec">
+          <h2>Invoice details</h2>
+          <div class="grid2">
+            <div class="field"><label for="iClient">Client</label><select id="iClient"></select></div>
+            <div class="field"><label for="iDate">Invoice date</label><input type="date" lang="en-GB" id="iDate"></div>
+          </div>
+          <p id="docType" class="dt" aria-live="polite"></p>
+        </div>
+        <div class="sec">
+          <h2>Product lines</h2>
+          <p class="dt">Unit price and amount are before VAT.</p>
+          <div class="tablewrap"><table class="lines t-lines"><thead><tr><th>Product code<span class="sr"> and image</span></th><th class="n">Quantity</th><th class="n">Unit price excl. VAT</th><th class="n">VAT rate</th><th class="n">Amount excl. VAT</th><th class="a"><span class="sr">Remove</span></th></tr></thead><tbody id="iLines"></tbody></table></div>
+          <datalist id="skuList"></datalist>
+          <div class="btnrow two">
+            <button type="button" id="addLine">Add a line</button>
+            <button type="button" id="issueBtn" class="primary">Issue invoice</button>
+          </div>
+          <div class="box" aria-live="polite" id="checks" hidden></div>
+          <div id="issueStatus" class="status" role="status"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="sec">
+          <h2 id="pvTitle">Draft preview</h2>
+          <div id="previewBox" class="preview"></div>
+          <div class="btnrow">
+            <button type="button" id="printBtn" disabled>Print or save as PDF</button>
+            <button type="button" id="driveBtn" disabled>Save PDF to Drive</button>
+            <button type="button" id="draftBtn" disabled>Make Gmail draft</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-log" role="tabpanel" aria-labelledby="t-log" hidden>
+    <h1>Sales log</h1>
+    <div class="card needs" id="lNeeds" role="status"></div>
+    <div class="sec">
+      <h2>All invoices</h2>
+      <details id="logDet"><summary id="logSum">Invoices</summary>
+        <div class="tablewrap"><table class="t-log"><thead><tr><th>Invoice no</th><th>Invoice date</th><th>Client</th><th>Type</th><th class="n">Amount excl. VAT</th><th class="n">VAT</th><th class="n">Total incl. VAT</th><th>Lines</th></tr></thead><tbody id="logBody"></tbody></table></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel" id="p-record" role="tabpanel" aria-labelledby="t-record" hidden>
+    <h1>Record a payment</h1>
+    <div class="card needs" id="rNeeds" role="status"></div>
+    <div class="sec">
+      <h2>Payment details</h2>
+      <div class="grid2">
+        <div class="field"><label for="pInv">Invoice</label><select id="pInv"></select></div>
+        <div class="field"><label for="pDate">Payment date</label><input type="date" lang="en-GB" id="pDate"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="pAmt">Amount (£)</label><input type="text" id="pAmt" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="pMethod">Method</label><select id="pMethod"></select></div>
+      </div>
+      <div class="btnrow two"><button type="button" id="payBtn" class="primary">Record payment</button></div>
+      <div class="box" id="payChecks" aria-live="polite" hidden></div>
+      <div id="payStatus" class="status" role="status"></div>
+    </div>
+    <div class="sec">
+      <h2>Payments recorded</h2>
+      <details id="payDet"><summary id="paySum">Payments</summary>
+        <div class="tablewrap"><table class="t-pay"><thead><tr><th>Payment ID</th><th>Invoice no</th><th>Payment date</th><th class="n">Amount</th><th>Method</th></tr></thead><tbody id="payBody"></tbody></table></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel" id="p-overdue" role="tabpanel" aria-labelledby="t-overdue" hidden>
+    <h1>Overdue and reminders</h1>
+    <div class="card needs" id="oNeeds" role="status"></div>
+    <div class="sec">
+      <h2>Overdue invoices</h2>
+      <div class="tablewrap"><table class="t-od"><thead><tr><th>Invoice no</th><th>Client</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th class="a"><span class="sr">Reminder</span></th></tr></thead><tbody id="odBody"></tbody></table></div>
+      <div class="btnrow two"><button type="button" id="allDrafts" class="primary">Draft all reminders</button></div>
+      <div id="odStatus" class="status" role="status"></div>
+    </div>
+    <div class="sec" id="remSec" hidden>
+      <h2 id="remTitle">Reminder draft</h2>
+      <div class="box remtext" id="remBox"></div>
+      <div class="btnrow two"><button type="button" id="copyRem">Copy text</button><button type="button" id="draftRem" class="primary">Make Gmail draft</button></div>
+      <div id="remStatus" class="status" role="status"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-ageing" role="tabpanel" aria-labelledby="t-ageing" hidden>
+    <h1>Aged receivables</h1>
+    <div class="card needs" id="aNeeds" role="status"></div>
+    <div class="sec">
+      <h2>Days overdue</h2>
+      <div class="stats" id="ageStats"></div>
+    </div>
+    <div class="sec">
+      <h2>Invoices still owed</h2>
+      <details id="ageDet"><summary id="ageSum">Invoices</summary>
+      <div class="tablewrap"><table class="t-age"><thead><tr><th>Invoice no</th><th>Client</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th>Band</th></tr></thead><tbody id="ageBody"></tbody></table></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="panel" id="p-vat" role="tabpanel" aria-labelledby="t-vat" hidden>
+    <h1>VAT summary</h1>
+    <div class="card needs" id="vNeeds" role="status"></div>
+    <div class="sec">
+      <h2>Month</h2>
+      <div class="field"><label for="mVat">Invoices issued in</label><select id="mVat" data-month></select></div>
+    </div>
+    <div class="sec">
+      <h2>VAT on sales</h2>
+      <div class="tablewrap"><table class="t-vat"><thead><tr><th>VAT rate</th><th class="n">Amount excl. VAT</th><th class="n">VAT</th></tr></thead><tbody id="vatBody"></tbody></table></div>
+      <p class="small" id="vatNote"></p>
+    </div>
+  </section>
+
+  <section class="panel" id="p-salesby" role="tabpanel" aria-labelledby="t-salesby" hidden>
+    <h1>Sales by client</h1>
+    <div class="card needs" id="sNeeds" role="status"></div>
+    <div class="sec">
+      <h2>Month</h2>
+      <div class="field"><label for="mSales">Invoices issued in</label><select id="mSales" data-month></select></div>
+    </div>
+    <div class="sec">
+      <h2>By client</h2>
+      <div class="tablewrap"><table class="t-sc"><thead><tr><th>Client</th><th class="n">Invoices</th><th class="n">Amount excl. VAT</th></tr></thead><tbody id="scBody"></tbody></table></div>
+    </div>
+    <div class="sec">
+      <h2>By product</h2>
+      <div class="tablewrap"><table class="t-sp"><thead><tr><th>Product code</th><th>Description</th><th class="n">Quantity</th><th class="n">Amount excl. VAT</th></tr></thead><tbody id="spBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-pack" role="tabpanel" aria-labelledby="t-pack" hidden>
+    <h1>Month-end pack</h1>
+    <div class="card needs" id="kNeeds" role="status"></div>
+    <div class="sec">
+      <h2>Month</h2>
+      <div class="field"><label for="mPack">Month-end for</label><select id="mPack" data-month></select></div>
+    </div>
+    <div class="sec">
+      <h2>What goes to your accountant</h2>
+      <div class="tablewrap"><table class="t-pack"><thead><tr><th>Item</th><th>Where it comes from</th><th>What is in it</th><th>Status</th><th>Note</th></tr></thead><tbody id="packBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-cash" role="tabpanel" aria-labelledby="t-cash" hidden>
+    <h1>Cash flow</h1>
+    <div class="card needs" id="cNeeds" role="status"></div>
+    <div class="sec">
+      <h2>The next 13 days</h2>
+      <div class="field"><label for="opening">Opening balance (£)</label><input type="text" id="opening" inputmode="decimal" autocomplete="off"><div id="openErr" role="alert"></div></div>
+      <div id="cashBody"></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><div class="footrow">
+  <div class="brandblock"><img class="logo-f" src="assets/internova-logo.png" alt="InterNova"><p class="slogan"><b>Connecting</b> what is. <b>Creating</b> what's next.</p></div>
+  <details class="tools" id="demo-tools"><summary>Demo tools</summary><div class="toolpanel">
+    <p class="hint">InterNova demo build with invented data and no real client. Nothing is saved or sent.</p>
+    <div class="field"><label for="today">Pretend today is</label><input type="date" lang="en-GB" id="today"><div id="todayMsg" class="err" role="alert"></div></div>
+    <div class="field"><button type="button" id="sampleErr">Load a price list with errors</button></div>
+    <div class="field"><button type="button" id="sampleOk">Load a clean price list</button></div>
+    <div class="field"><button type="button" id="resetBtn">Reset data</button></div>
+  </div></details>
+</div></div></footer>
+
+<script>
+/**
+ * Linden and Moss Supplies (demo build with made-up data)
+ * Core.gs: the shared rules. No Google services in here, only plain maths and text.
+ * The same file is used by the Apps Script project, the Node tests and the demo page.
+ * Money is held as whole pence (integers) so that sums never drift.
+ */
+
+var CORE_VERSION = '1.0';
+var MAX_QTY = 99999;
+var CASHFLOW_DAYS = 13;
+var DOC_TAX = 'VAT invoice';
+var DOC_EXPORT = 'Export invoice';
+/* Country list and VAT treatment, in one place. Edit here to add a country.
+   Local = charge UK VAT (VAT invoice). EU and Outside EU = no VAT charged (Export invoice). */
+var COUNTRIES = {
+  'United Kingdom': 'Local',
+  'Ireland': 'EU', 'Germany': 'EU', 'France': 'EU', 'Netherlands': 'EU', 'Spain': 'EU',
+  'United States': 'Outside EU', 'Canada': 'Outside EU', 'Australia': 'Outside EU'
+};
+function countryList() { return Object.keys(COUNTRIES); }
+/** 'Local', 'EU' or 'Outside EU' for a country name; null if blank or not on the list. */
+function vatTreatmentFor(country) {
+  return Object.prototype.hasOwnProperty.call(COUNTRIES, country) ? COUNTRIES[country] : null;
+}
+var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/* ---------- Money ---------- */
+
+/** Turns 12.5, "12.50", "£1,234.5" into whole pence. Returns null if it is not a clean amount. */
+function toPence(v) {
+  if (typeof v === 'number') {
+    if (!isFinite(v)) return null;
+    var sign = v < 0 ? -1 : 1;
+    return sign * Math.round(Math.abs(v) * 100 + 1e-7);
+  }
+  if (typeof v !== 'string') return null;
+  var s = v.replace(/[£\s,]/g, '');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
+  var neg = s.charAt(0) === '-';
+  if (neg) s = s.slice(1);
+  var parts = s.split('.');
+  var pence = parseInt(parts[0], 10) * 100 + (parts[1] ? parseInt((parts[1] + '0').slice(0, 2), 10) : 0);
+  return neg ? -pence : pence;
+}
+
+function penceToNumber(p) { return p / 100; }
+
+function formatMoney(pence) {
+  var neg = pence < 0;
+  var abs = Math.abs(pence);
+  var pounds = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  var pp = String(abs % 100);
+  if (pp.length < 2) pp = '0' + pp;
+  return (neg ? '-' : '') + '£' + pounds + '.' + pp;
+}
+
+/** VAT on a net amount in pence, rounded half up to the nearest penny. ratePct can be 20, 5, 0, 12.5. */
+function vatPence(netPence, ratePct) {
+  if (typeof ratePct !== 'number' || !isFinite(ratePct) || ratePct < 0 || ratePct > 100) return null;
+  var rate100 = Math.round(ratePct * 100);
+  var sign = netPence < 0 ? -1 : 1;
+  return sign * Math.floor((Math.abs(netPence) * rate100 + 5000) / 10000);
+}
+
+function lineAmounts(qty, unitPence, ratePct, chargeVat) {
+  var net = qty * unitPence;
+  var vat = chargeVat ? vatPence(net, ratePct) : 0;
+  return { net: net, vat: vat, gross: net + vat };
+}
+
+/* ---------- Quantities and country ---------- */
+
+function parseQty(v) {
+  if (v === null || v === undefined) return { ok: false, reason: 'missing' };
+  var s = String(v).trim();
+  if (s === '') return { ok: false, reason: 'missing' };
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return { ok: false, reason: 'notnumber' };
+  var n = Number(s);
+  if (Math.floor(n) !== n) return { ok: false, reason: 'notwhole' };
+  if (n < 1) return { ok: false, reason: 'toosmall' };
+  if (n > MAX_QTY) return { ok: false, reason: 'toobig' };
+  return { ok: true, value: n };
+}
+
+/** UK clients (Local) get a VAT invoice. EU and Outside EU get an Export invoice. Anything else is not allowed. */
+function docTypeFor(country) {
+  var t = vatTreatmentFor(country);
+  if (t === 'Local') return DOC_TAX;
+  if (t === 'EU' || t === 'Outside EU') return DOC_EXPORT;
+  return null;
+}
+
+/** "30 days" -> 30, "Due on receipt" -> 0. Anything else -> null. */
+function parseTerms(text) {
+  if (text === null || text === undefined) return null;
+  var s = String(text).trim().toLowerCase();
+  if (s === 'due on receipt' || s === 'on receipt') return 0;
+  var m = /^(\d{1,3})\s*days?$/.exec(s);
+  return m ? parseInt(m[1], 10) : null;
+}
+
+/* ---------- Dates (all dates travel as "YYYY-MM-DD" text, worked out in UTC so clock changes cannot shift a day) ---------- */
+
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+/** Strict check. Returns the same text if it is a real calendar date, otherwise null. */
+function parseISODate(s) {
+  if (typeof s !== 'string') return null;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim());
+  if (!m) return null;
+  var y = +m[1], mo = +m[2], d = +m[3];
+  var t = new Date(Date.UTC(y, mo - 1, d));
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null;
+  return m[1] + '-' + m[2] + '-' + m[3];
+}
+
+/** Accepts "2026-12-14", "14/12/2026" (UK order) or a Date object (read with its local parts). */
+function normaliseDate(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    if (isNaN(v.getTime())) return null;
+    return parseISODate(v.getFullYear() + '-' + pad2(v.getMonth() + 1) + '-' + pad2(v.getDate()));
+  }
+  if (typeof v !== 'string') return null;
+  var s = v.trim();
+  var uk = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  if (uk) return parseISODate(uk[3] + '-' + pad2(+uk[2]) + '-' + pad2(+uk[1]));
+  return parseISODate(s);
+}
+
+function dayNumber(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
+}
+
+function addDays(iso, n) {
+  var t = new Date((dayNumber(iso) + n) * 86400000);
+  return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
+}
+
+/** Whole days from a to b (b minus a). */
+function daysBetween(a, b) { return dayNumber(b) - dayNumber(a); }
+
+function weekdayOf(iso) { return WEEKDAYS[new Date(dayNumber(iso) * 86400000).getUTCDay()]; }
+
+function formatUK(iso, withWeekday) {
+  var p = iso.split('-');
+  var core = parseInt(p[2], 10) + ' ' + MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0];
+  return withWeekday ? weekdayOf(iso) + ' ' + core : core;
+}
+
+function dueDate(issueIso, termsText) {
+  var days = parseTerms(termsText);
+  if (days === null || !parseISODate(issueIso)) return null;
+  return addDays(issueIso, days);
+}
+
+/* ---------- Invoice numbers ---------- */
+
+function formatInvoiceNumber(year, seq) {
+  var s = String(seq);
+  while (s.length < 4) s = '0' + s;
+  return 'INV-' + year + '-' + s;
+}
+
+function parseInvoiceNumber(text) {
+  var m = /^INV-(\d{4})-(\d{4,})$/.exec(String(text || '').trim());
+  return m ? { year: +m[1], seq: parseInt(m[2], 10) } : null;
+}
+
+/**
+ * Next number for a year. Looks at BOTH the saved counter and every number already logged,
+ * and takes the higher. So a lost counter or a deleted log row can never cause a repeat.
+ */
+function nextInvoiceNumber(year, counterSeq, existingNumbers) {
+  var top = Number(counterSeq) > 0 ? Math.floor(Number(counterSeq)) : 0;
+  (existingNumbers || []).forEach(function (n) {
+    var p = parseInvoiceNumber(n);
+    if (p && p.year === year && p.seq > top) top = p.seq;
+  });
+  return { seq: top + 1, number: formatInvoiceNumber(year, top + 1) };
+}
+
+/** Reports repeats and gaps in a list of numbers. Used by "Check invoice numbers" in the menu.
+ *  A year's list may start at any number (the Sheet may have been started part-way through the year),
+ *  so gaps are looked for between the lowest and the highest number seen. */
+function findNumberProblems(numbers) {
+  var out = [];
+  var byYear = {};
+  var seen = {};
+  numbers.forEach(function (n) {
+    var p = parseInvoiceNumber(n);
+    if (!p) { out.push({ type: 'badformat', number: n }); return; }
+    if (seen[n]) { out.push({ type: 'repeat', number: n }); return; }
+    seen[n] = true;
+    (byYear[p.year] = byYear[p.year] || []).push(p.seq);
+  });
+  Object.keys(byYear).forEach(function (y) {
+    var seqs = byYear[y].sort(function (a, b) { return a - b; });
+    for (var i = seqs[0]; i <= seqs[seqs.length - 1]; i++) {
+      if (seqs.indexOf(i) === -1) out.push({ type: 'gap', number: formatInvoiceNumber(+y, i) });
+    }
+  });
+  return out;
+}
+
+/* ---------- Checks before issuing ---------- */
+
+function findByKey(list, key, value) {
+  var v = String(value === null || value === undefined ? '' : value).trim().toLowerCase();
+  if (v === '') return null;
+  for (var i = 0; i < list.length; i++) {
+    if (String(list[i][key]).trim().toLowerCase() === v) return list[i];
+  }
+  return null;
+}
+
+/**
+ * input: { clientId, issueDate, lines: [{ sku, qty, price }] }
+ * ctx:   { products: [{sku, name, pricePence, vatRate}], clients: [{id, name, terms, country}], today }
+ * Returns a list of { line, text }. An empty list means it is fine to issue.
+ */
+function checkInvoice(input, ctx) {
+  var errs = [];
+  function add(line, text) { errs.push({ line: line, text: text }); }
+
+  var client = findByKey(ctx.clients, 'id', input.clientId);
+  if (!input.clientId) {
+    add(0, 'No client chosen. Fix: pick a client from the list.');
+  } else if (!client) {
+    add(0, 'That client is not on the Clients and suppliers tab. Fix: pick one from the list or add them first.');
+  } else {
+    if (!docTypeFor(client.country)) {
+      add(0, client.name + ' has no country set. Fix: pick a country from the list on the Clients and suppliers tab.');
+    }
+    if (parseTerms(client.terms) === null) {
+      add(0, client.name + ' has payment terms we cannot read. Fix: write them like "30 days" or "Due on receipt".');
+    }
+  }
+
+  var issue = normaliseDate(input.issueDate);
+  if (!issue) {
+    add(0, 'The invoice date is missing or is not a real date. Fix: pick a date such as 2026-12-14.');
+  } else if (ctx.today) {
+    var age = daysBetween(issue, ctx.today);
+    if (age < 0) add(0, 'The invoice date is in the future. Fix: use today\'s date or an earlier one.');
+    else if (age > 30) add(0, 'The invoice date is more than 30 days ago. Fix: use a recent date so the number order stays sensible.');
+  }
+
+  var used = 0;
+  var seenSku = {};
+  (input.lines || []).forEach(function (ln, i) {
+    var n = i + 1;
+    var skuText = String(ln.sku === undefined || ln.sku === null ? '' : ln.sku).trim();
+    var qtyText = String(ln.qty === undefined || ln.qty === null ? '' : ln.qty).trim();
+    var priceText = String(ln.price === undefined || ln.price === null ? '' : ln.price).trim();
+    if (skuText === '' && qtyText === '' && priceText === '') return; // empty row, ignore
+    used++;
+    var prod = null;
+    if (skuText === '') {
+      add(n, 'Line ' + n + ': no product chosen. Fix: pick a product code from the list.');
+    } else {
+      prod = findByKey(ctx.products, 'sku', skuText);
+      if (!prod) add(n, 'Line ' + n + ': "' + skuText + '" is not on the Product list. Fix: pick a code from the list or add the product first.');
+      else {
+        var key = prod.sku.toLowerCase();
+        if (seenSku[key]) add(n, 'Line ' + n + ': ' + prod.sku + ' is already on line ' + seenSku[key] + '. Fix: combine them into one line.');
+        else seenSku[key] = n;
+        if (typeof prod.vatRate !== 'number' || !isFinite(prod.vatRate) || prod.vatRate < 0) {
+          add(n, 'Line ' + n + ': ' + prod.sku + ' has no VAT rate. Fix: add one on the Product list.');
+        }
+      }
+    }
+    var q = parseQty(qtyText);
+    if (!q.ok) {
+      var why = {
+        missing: 'quantity is missing. Fix: type how many, for example 12.',
+        notnumber: 'quantity "' + qtyText + '" is not a number. Fix: type digits only, for example 12.',
+        notwhole: 'quantity must be a whole number. Fix: round it, for example 12.',
+        toosmall: 'quantity must be at least 1. Fix: type 1 or more.',
+        toobig: 'quantity is too large (over ' + MAX_QTY + '). Fix: check for a typing slip.'
+      }[q.reason];
+      add(n, 'Line ' + n + ': ' + why);
+    }
+    if (priceText !== '') {
+      var pp = toPence(priceText);
+      if (pp === null) add(n, 'Line ' + n + ': unit price "' + priceText + '" is not an amount. Fix: type it like 4.50.', 'price');
+      else if (pp <= 0) add(n, 'Line ' + n + ': unit price is zero or less. Fix: type the real unit price, or clear the box to use the Product list unit price.');
+    } else if (prod && prod.pricePence <= 0) {
+      add(n, 'Line ' + n + ': the Product list unit price for ' + prod.sku + ' is zero. Fix: type a unit price here or correct the Product list.');
+    }
+  });
+  if (used === 0) add(0, 'There are no product lines. Fix: add at least one line.');
+  return errs;
+}
+
+/* ---------- Building an invoice ---------- */
+
+/** Call only after checkInvoice returns no errors. */
+/**
+ * Amount excl. VAT for one entry line: quantity times unit price, in whole pence.
+ * Null when it cannot be known yet (unknown product, bad quantity, bad or zero price).
+ */
+function lineAmountPence(ln, ctx) {
+  var prod = findByKey(ctx.products, 'sku', String(ln.sku || '').trim());
+  var q = parseQty(ln.qty);
+  if (!prod || !q.ok) return null;
+  var priceText = String(ln.price === undefined || ln.price === null ? '' : ln.price).trim();
+  var unit = priceText === '' ? prod.pricePence : toPence(priceText);
+  if (unit === null || unit <= 0) return null;
+  return q.value * unit;
+}
+
+/**
+ * VAT rate (a number, in percent) that the invoice will use for this product and client.
+ * Overseas clients (EU and Outside EU) get 0. With no client or country yet, the product's own rate.
+ * Null for an unknown product.
+ */
+function lineVatRatePct(sku, ctx, clientId) {
+  var prod = findByKey(ctx.products, 'sku', String(sku || '').trim());
+  if (!prod || typeof prod.vatRate !== 'number' || !isFinite(prod.vatRate)) return null;
+  var client = findByKey(ctx.clients, 'id', clientId);
+  var treatment = client ? vatTreatmentFor(client.country) : null;
+  return treatment && treatment !== 'Local' ? 0 : prod.vatRate;
+}
+
+function buildInvoice(input, ctx, number) {
+  var client = findByKey(ctx.clients, 'id', input.clientId);
+  var docType = docTypeFor(client.country);
+  var chargeVat = docType === DOC_TAX;
+  var issue = normaliseDate(input.issueDate);
+  var lines = [];
+  var totals = { net: 0, vat: 0, gross: 0 };
+  var byRate = {};
+  input.lines.forEach(function (ln) {
+    var skuText = String(ln.sku || '').trim();
+    if (skuText === '' && String(ln.qty || '').trim() === '') return;
+    var prod = findByKey(ctx.products, 'sku', skuText);
+    var unit = String(ln.price === undefined || ln.price === null ? '' : ln.price).trim() === '' ? prod.pricePence : toPence(String(ln.price));
+    var qty = parseQty(ln.qty).value;
+    var a = lineAmounts(qty, unit, prod.vatRate, chargeVat);
+    var rate = chargeVat ? prod.vatRate : 0;
+    lines.push({ sku: prod.sku, description: prod.name, qty: qty, unitPence: unit, ratePct: rate, net: a.net, vat: a.vat, gross: a.gross });
+    totals.net += a.net; totals.vat += a.vat; totals.gross += a.gross;
+    var k = String(rate);
+    byRate[k] = byRate[k] || { ratePct: rate, net: 0, vat: 0 };
+    byRate[k].net += a.net; byRate[k].vat += a.vat;
+  });
+  var rates = Object.keys(byRate).map(function (k) { return byRate[k]; }).sort(function (a, b) { return b.ratePct - a.ratePct; });
+  return {
+    number: number,
+    docType: docType,
+    issueDate: issue,
+    dueDate: dueDate(issue, client.terms),
+    terms: client.terms,
+    client: { id: client.id, name: client.name, email: client.email || '', country: client.country },
+    lines: lines,
+    totals: totals,
+    vatSummary: rates
+  };
+}
+
+/* ---------- Invoice page (used for the preview and for the PDF) ---------- */
+
+function escapeHtml(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+var COMPANY = {
+  name: 'Linden and Moss Supplies',
+  address: ['Unit 4, Quarry Yard', 'Sampleton, SA1 2AB'],
+  vatNo: 'VAT no. GB 000 0000 00',
+  bank: 'Bank: sort code 00-00-00, account 00000000'
+};
+
+function renderInvoiceHtml(inv) {
+  var isTax = inv.docType === DOC_TAX;
+  var rows = inv.lines.map(function (l) {
+    return '<tr><td class="c" data-label="Product code">' + escapeHtml(l.sku) + '</td><td class="d" data-label="Description">' + escapeHtml(l.description) + '</td><td class="n" data-label="Quantity">' + l.qty +
+      '</td><td class="n" data-label="Unit price excl. VAT">' + formatMoney(l.unitPence) + '</td>' + (isTax ? '<td class="n" data-label="VAT rate">' + l.ratePct + '%</td>' : '') +
+      '<td class="n" data-label="Amount excl. VAT">' + formatMoney(l.net) + '</td></tr>';
+  }).join('');
+  var vatRows = '<tr><td>VAT</td><td class="n">None charged</td></tr>';
+  if (isTax) {
+    vatRows = '<tr><td>Total VAT</td><td class="n">' + formatMoney(inv.totals.vat) + '</td></tr>';
+  }
+  return '<div class="inv"><style>' +
+    '.inv{font-family:"Open Sans",Arial,sans-serif;color:#262626;font-size:12.5px;line-height:1.45;padding:20px 16px;background:#fff}' +
+    '.inv h2{font-family:"Cormorant Garamond",Georgia,serif;font-size:30px;margin:0 0 2px;color:#007B80}' +
+    '.inv .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:2px solid #111D36;padding-bottom:12px;margin-bottom:14px}' +
+    '.inv table{width:100%;border-collapse:collapse;margin:10px 0}' +
+    '.inv th{text-align:left;background:#111D36;color:#fff;font-weight:700;padding:6px 4px;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.inv td{padding:6px 4px;border-bottom:1px solid #B7F1EE}' +
+    '.inv .n{text-align:right;white-space:nowrap}.inv td{overflow-wrap:anywhere}.inv .tot td:first-child{white-space:normal}' +
+    '.inv .tot td{border:0;padding:3px 4px}.inv .grand td{font-weight:700;font-size:15px;border-top:2px solid #111D36}' +
+    '.inv .small{font-size:11.5px;color:#262626}' +
+    '.inv .c{white-space:nowrap;overflow-wrap:normal}' +
+    '@media(max-width:560px){.inv .items thead{display:none}.inv .items,.inv .items tbody{display:block}.inv .items tr{display:block;border:1px solid #B7F1EE;border-radius:6px;margin:8px 0;padding:6px 10px}.inv .items td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right;overflow-wrap:normal}.inv .items td::before{content:attr(data-label);font-weight:700;text-align:left;white-space:nowrap}.inv .items td.d{overflow-wrap:anywhere}}' +
+    '</style>' +
+    '<div class="top"><div><h2>' + escapeHtml(inv.docType) + '</h2><div><strong>' + escapeHtml(inv.number) + '</strong></div>' +
+    '<div>Date: ' + formatUK(inv.issueDate) + '</div><div>Payment due: ' + formatUK(inv.dueDate) + ' (' + escapeHtml(inv.terms) + ')</div></div>' +
+    '<div><strong>' + escapeHtml(COMPANY.name) + '</strong><br>' + COMPANY.address.map(escapeHtml).join('<br>') + '<br>' + escapeHtml(COMPANY.vatNo) + '</div></div>' +
+    '<div><strong>Bill to</strong><br>' + escapeHtml(inv.client.name) + '<br><span class="small">Country: ' + escapeHtml(inv.client.country) + '</span></div>' +
+    '<div><table class="items"><thead><tr><th>Product code</th><th class="d">Description</th><th class="n">Quantity</th><th class="n">Unit price excl. VAT</th>' + (isTax ? '<th class="n">VAT rate</th>' : '') + '<th class="n">Amount excl. VAT</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<table class="tot" style="width:100%;max-width:440px;margin-left:auto"><tbody><tr><td>Total excl. VAT</td><td class="n">' + formatMoney(inv.totals.net) + '</td></tr>' + vatRows +
+    '<tr class="grand"><td>Total incl. VAT</td><td class="n">' + formatMoney(inv.totals.gross) + '</td></tr></tbody></table>' +
+    (isTax ? '' : '<p class="small">Export invoice: no VAT charged.</p>') +
+    '<p class="small">' + escapeHtml(COMPANY.bank) + '</p></div>';
+}
+
+/* ---------- Cash flow ---------- */
+
+/**
+ * opts: { today, opening, days (default 13), items: [{ id, kind: 'in'|'out', label, due, amount | amountPence, paid, check }] }
+ * Paid items are left out. Items due before today are "overdue" and are listed apart from the running balance.
+ * Items due after the last day are counted in "later".
+ */
+function buildCashflow(opts) {
+  var problems = [];
+  var today = normaliseDate(opts.today);
+  if (!today) return { ok: false, problems: ['Today\'s date is not a real date. Fix: pick a date such as 2026-12-14.'] };
+  var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
+  if (open === null) return { ok: false, problems: ['The opening balance is not an amount. Fix: type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  var n = opts.days || CASHFLOW_DAYS;
+  var days = [];
+  for (var i = 0; i < n; i++) days.push({ date: addDays(today, i), items: [], inPence: 0, outPence: 0, closingPence: 0 });
+  var overdue = [], later = [];
+  (opts.items || []).forEach(function (it) {
+    if (it.paid) return;
+    var due = normaliseDate(it.due);
+    var amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount);
+    var name = it.label || it.id || 'An item';
+    if (!due) { problems.push(name + ' has no usable due date. Fix: enter a real date. It is left out until then.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ' has an amount that is missing or not above zero. Fix: enter the amount. It is left out until then.'); return; }
+    var copy = { id: it.id, kind: it.kind, label: it.label, due: due, amountPence: amt, check: !!it.check };
+    var d = daysBetween(today, due);
+    if (d < 0) overdue.push(copy);
+    else if (d >= n) later.push(copy);
+    else days[d].items.push(copy);
+  });
+  var bal = open, lowest = null;
+  days.forEach(function (day, idx) {
+    day.items.forEach(function (it) { if (it.kind === 'in') day.inPence += it.amountPence; else day.outPence += it.amountPence; });
+    bal = bal + day.inPence - day.outPence;
+    day.closingPence = bal;
+    if (lowest === null || bal < lowest.closingPence) lowest = { index: idx, date: day.date, closingPence: bal };
+  });
+  var odIn = 0, odOut = 0;
+  overdue.forEach(function (it) { if (it.kind === 'in') odIn += it.amountPence; else odOut += it.amountPence; });
+  overdue.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+  return {
+    ok: true, today: today, openingPence: open, days: days, overdue: overdue, later: later,
+    overdueInPence: odIn, overdueOutPence: odOut, lowest: lowest, endPence: bal,
+    goesBelowZero: lowest.closingPence < 0, problems: problems
+  };
+}
+
+/* ===================== Payments, ageing, VAT summary, sales analysis, month end ===================== */
+
+var PAYMENT_METHODS = ['Bank transfer', 'Card', 'Cheque', 'Cash'];
+var PRODUCT_CATEGORIES = ['Boxes', 'Bags', 'Ribbon', 'Paper', 'Labels', 'Craft'];
+/* Ageing bands, in days past the due date. Not yet due is listed apart. */
+var AGEING_BANDS = [
+  { key: 'current', label: 'Not yet due' },
+  { key: '0-30', label: '0-30 days' },
+  { key: '31-60', label: '31-60 days' },
+  { key: '61+', label: '61+ days' }
+];
+
+/** Total of the payments recorded against one invoice number, in whole pence. */
+function paidPence(number, payments) {
+  var t = 0;
+  (payments || []).forEach(function (p) { if (p.invoice === number) t += p.amountPence; });
+  return t;
+}
+/** What is still owed on an invoice (total incl. VAT less payments). */
+function outstandingPence(inv, payments) { return inv.totals.gross - paidPence(inv.number, payments); }
+/** 'Paid', 'Part paid' or 'Unpaid'. */
+function paymentStatus(inv, payments) {
+  var paid = paidPence(inv.number, payments);
+  if (inv.totals.gross - paid <= 0) return 'Paid';
+  return paid > 0 ? 'Part paid' : 'Unpaid';
+}
+
+/**
+ * input: { invoice, date, amount, method }. Returns a list of { line, text }. Empty means fine to record.
+ * A partial payment is fine. More than is owed is not.
+ */
+function checkPayment(input, invoices, payments, today) {
+  var errs = [];
+  function add(text) { errs.push({ line: 0, text: text }); }
+  var inv = findByKey(invoices, 'number', input.invoice);
+  var owed = null;
+  if (!input.invoice) add('No invoice chosen. Fix: pick the invoice the money is for.');
+  else if (!inv) add('That invoice is not in the Sales log. Fix: pick one from the list.');
+  else {
+    owed = outstandingPence(inv, payments);
+    if (owed <= 0) { add(inv.number + ' is already paid in full. Fix: pick another invoice.'); owed = null; }
+  }
+  var d = normaliseDate(input.date);
+  if (!d) add('The payment date is missing or is not a real date. Fix: pick a date such as 2026-12-14.');
+  else {
+    if (today && daysBetween(today, d) > 0) add('The payment date is in the future. Fix: record a payment on the day the money arrives.');
+    if (inv && daysBetween(inv.issueDate, d) < 0) add('The payment date is before the invoice date (' + formatUK(inv.issueDate) + '). Fix: check the date.');
+  }
+  var amt = toPence(input.amount === undefined ? null : input.amount);
+  if (String(input.amount === undefined || input.amount === null ? '' : input.amount).trim() === '') add('The amount is missing. Fix: type the amount received, like 250.00.');
+  else if (amt === null) add('The amount "' + input.amount + '" is not an amount. Fix: type it like 250.00.');
+  else if (amt <= 0) add('The amount is zero or less. Fix: type the amount received, above zero.');
+  else if (owed !== null && amt > owed) add('The amount is more than the ' + formatMoney(owed) + ' still owed on ' + inv.number + '. Fix: type ' + formatMoney(owed) + ' or less.');
+  if (PAYMENT_METHODS.indexOf(input.method) < 0) add('No payment method chosen. Fix: pick one from the list.');
+  return errs;
+}
+
+/** Makes the payment record. Call checkPayment first. */
+function buildPayment(input, payments) {
+  var max = 0;
+  (payments || []).forEach(function (p) { var m = /^P(\d+)$/.exec(p.id); if (m) max = Math.max(max, parseInt(m[1], 10)); });
+  return { id: 'P' + pad2(max + 1), invoice: input.invoice, date: normaliseDate(input.date), amountPence: toPence(input.amount), method: input.method };
+}
+
+/**
+ * Debtor ageing: every invoice with something still owed, sorted into bands by days past its due date.
+ * Returns { rows: [{ number, client, due, daysLate, owedPence, band }], bands: { key: { count, pence } }, totalPence }.
+ */
+function buildAgeing(invoices, payments, today) {
+  var rows = [], bands = {}, total = 0;
+  AGEING_BANDS.forEach(function (b) { bands[b.key] = { count: 0, pence: 0 }; });
+  invoices.forEach(function (inv) {
+    var owed = outstandingPence(inv, payments);
+    if (owed <= 0) return;
+    var late = daysBetween(inv.dueDate, today);
+    var band = late < 0 ? 'current' : late <= 30 ? '0-30' : late <= 60 ? '31-60' : '61+';
+    rows.push({ number: inv.number, client: inv.client.name, clientId: inv.client.id, due: inv.dueDate, daysLate: late, owedPence: owed, band: band });
+    bands[band].count++; bands[band].pence += owed; total += owed;
+  });
+  rows.sort(function (a, b) { return b.daysLate - a.daysLate; });
+  return { rows: rows, bands: bands, totalPence: total };
+}
+
+/** 'YYYY-MM' of an ISO date. */
+function monthOf(iso) { return String(iso).slice(0, 7); }
+
+/**
+ * VAT summary for the invoices ISSUED in one month ('YYYY-MM'): VAT on sales by rate.
+ * Sales to overseas clients carry no VAT and are shown on their own line.
+ */
+function buildVatSummary(invoices, month) {
+  var byRate = {}, overseasNet = 0, count = 0, net = 0, vat = 0;
+  invoices.forEach(function (inv) {
+    if (monthOf(inv.issueDate) !== month) return;
+    count++;
+    inv.lines.forEach(function (l) {
+      net += l.net; vat += l.vat;
+      if (inv.docType !== DOC_TAX) { overseasNet += l.net; return; }
+      var k = String(l.ratePct);
+      byRate[k] = byRate[k] || { ratePct: l.ratePct, net: 0, vat: 0 };
+      byRate[k].net += l.net; byRate[k].vat += l.vat;
+    });
+  });
+  var rates = Object.keys(byRate).map(function (k) { return byRate[k]; }).sort(function (a, b) { return b.ratePct - a.ratePct; });
+  return { month: month, invoiceCount: count, byRate: rates, overseasNetPence: overseasNet, totalNetPence: net, totalVatPence: vat, totalGrossPence: net + vat };
+}
+
+/** Sales (Amount excl. VAT) by client and by product for one month, biggest first. */
+function buildSalesBy(invoices, month) {
+  var cl = {}, pr = {}, net = 0;
+  invoices.forEach(function (inv) {
+    if (month && monthOf(inv.issueDate) !== month) return;
+    var c = cl[inv.client.id] = cl[inv.client.id] || { id: inv.client.id, name: inv.client.name, invoices: 0, netPence: 0 };
+    c.invoices++;
+    inv.lines.forEach(function (l) {
+      c.netPence += l.net; net += l.net;
+      var p = pr[l.sku] = pr[l.sku] || { sku: l.sku, description: l.description, qty: 0, netPence: 0 };
+      p.qty += l.qty; p.netPence += l.net;
+    });
+  });
+  function list(o) { return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) {
+      if (b.netPence !== a.netPence) return b.netPence - a.netPence;
+      var x = a.name || a.sku, y = b.name || b.sku; return x < y ? -1 : x > y ? 1 : 0;
+    });
+  }
+  return { byClient: list(cl), byProduct: list(pr), totalNetPence: net };
+}
+
+/**
+ * The month-end pack: what goes to the accountant, and whether each part is ready.
+ * opts: { month, today, invoices, payments, bills, clients }
+ * Returns { rows: [{ item, source, detail, status, note }], ready, total }. status is 'Ready' or 'Check'.
+ */
+function buildMonthEnd(opts) {
+  var m = opts.month, rows = [];
+  var inv = opts.invoices.filter(function (i) { return monthOf(i.issueDate) === m; });
+  var nums = inv.map(function (i) { return i.number; });
+  var np = findNumberProblems(opts.invoices.map(function (i) { return i.number; }));
+  rows.push({ item: 'Sales invoices issued', source: 'Sales log', detail: inv.length + (inv.length === 1 ? ' invoice' : ' invoices'),
+    status: np.length ? 'Check' : 'Ready', note: np.length ? 'Fix: look at the invoice numbers: ' + np[0] : 'Numbers run without gaps or repeats.' });
+  var pay = (opts.payments || []).filter(function (p) { return monthOf(p.date) === m; });
+  var payTotal = 0; pay.forEach(function (p) { payTotal += p.amountPence; });
+  var orphan = pay.filter(function (p) { return !findByKey(opts.invoices, 'number', p.invoice); });
+  rows.push({ item: 'Payments received', source: 'Payments', detail: pay.length + (pay.length === 1 ? ' payment, ' : ' payments, ') + formatMoney(payTotal),
+    status: orphan.length ? 'Check' : 'Ready', note: orphan.length ? 'Fix: ' + orphan.length + ' payment(s) have no matching invoice.' : 'Every payment is matched to an invoice.' });
+  var vs = buildVatSummary(opts.invoices, m);
+  rows.push({ item: 'VAT summary', source: 'Reports', detail: 'VAT on sales ' + formatMoney(vs.totalVatPence), status: 'Ready', note: 'Rates are those in the Product list. Your accountant files the return.' });
+  var ag = buildAgeing(opts.invoices, opts.payments, opts.today);
+  var old = ag.bands['61+'];
+  rows.push({ item: 'Aged receivables', source: 'Reports', detail: ag.rows.length + ' open, ' + formatMoney(ag.totalPence),
+    status: old.count ? 'Check' : 'Ready', note: old.count ? 'Fix: decide what to do about ' + old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue (' + formatMoney(old.pence) + ').' : 'Nothing is over 60 days overdue.' });
+  var bills = (opts.bills || []).filter(function (b) { return monthOf(b.due) === m; });
+  var unsure = bills.filter(function (b) { return b.check; });
+  rows.push({ item: 'Supplier invoices', source: 'Cash flow', detail: bills.length + (bills.length === 1 ? ' invoice' : ' invoices') + ' due this month',
+    status: unsure.length ? 'Check' : 'Ready', note: unsure.length ? 'Fix: confirm ' + unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' marked Check.' : 'No amounts marked Check.' });
+  var noCountry = (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
+  rows.push({ item: 'Client details', source: 'Clients and suppliers', detail: (opts.clients || []).length + ' clients',
+    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'Fix: set a country for ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : 'Every client has a country.' });
+  var ready = rows.filter(function (r) { return r.status === 'Ready'; }).length;
+  return { month: m, rows: rows, ready: ready, total: rows.length };
+}
+
+/** A reminder for an overdue invoice. A draft only: nothing is sent. */
+function reminderText(inv, owedPence, today, companyName) {
+  var late = daysBetween(inv.dueDate, today);
+  var firm = late > 30;
+  var subject = (firm ? 'Overdue: ' : 'Reminder: ') + 'invoice ' + inv.number;
+  var body = 'Hello,\n\n' +
+    (firm ? 'Invoice ' + inv.number + ' for ' + formatMoney(inv.totals.gross) + ' was due on ' + formatUK(inv.dueDate) + ' and is now ' + late + ' days late.'
+          : 'A quick reminder that invoice ' + inv.number + ' for ' + formatMoney(inv.totals.gross) + ' was due on ' + formatUK(inv.dueDate) + '.') + '\n' +
+    (owedPence < inv.totals.gross ? 'Thank you for the payment already made. The amount still owed is ' + formatMoney(owedPence) + '.' : 'The amount owed is ' + formatMoney(owedPence) + '.') + '\n\n' +
+    (firm ? 'Please pay it this week, or tell us when we can expect payment.' : 'If you have already paid, please ignore this note.') + '\n\n' +
+    'Thank you,\n' + companyName;
+  return { subject: subject, body: body };
+}
+
+/* ===================== Price list import and data checks ===================== */
+
+var PRICE_HEADINGS = ['Product code', 'Name', 'Category', 'Size', 'Colour', 'Unit price', 'VAT rate'];
+/* Optional extra heading: the file name of the product image, such as BX-KRAFT-M-NAT.jpg. */
+var IMAGE_HEADING = 'Image';
+var IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Checks one image file: { name, type, size } (type is the MIME type, size is bytes).
+ * Returns a list of plain messages. An empty list means the file is fine.
+ * Only JPEG and PNG are accepted, up to 2 MB.
+ */
+function checkImageFile(file) {
+  var out = [], name = String(file.name || ''), ext = (name.match(/\.([A-Za-z0-9]+)$/) || [])[1];
+  ext = ext ? ext.toLowerCase() : '';
+  var okExt = ext === 'jpg' || ext === 'jpeg' || ext === 'png';
+  var okType = file.type === 'image/jpeg' || file.type === 'image/png';
+  if (!okExt || (file.type && !okType)) out.push('The file ' + name + ' is not a JPEG or PNG picture. Fix: save it as .jpg or .png and add it again.');
+  else if (file.size > IMAGE_MAX_BYTES) out.push('The file ' + name + ' is ' + (Math.ceil(file.size / 1024 / 1024 * 10) / 10) + ' MB. Fix: make it 2 MB or smaller and add it again.');
+  else if (!(file.size > 0)) out.push('The file ' + name + ' is empty. Fix: choose the picture again.');
+  return out;
+}
+
+/** Splits pasted text (commas or tabs, quotes allowed) into rows of cells. */
+function splitDelimited(text) {
+  var s = String(text === null || text === undefined ? '' : text).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  var first = s.split('\n')[0];
+  var delim = first.indexOf('\t') >= 0 ? '\t' : ',';
+  var rows = [], row = [], cell = '', q = false, i, ch;
+  for (i = 0; i < s.length; i++) {
+    ch = s.charAt(i);
+    if (q) { if (ch === '"') { if (s.charAt(i + 1) === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim) { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  row.push(cell); rows.push(row);
+  return rows;
+}
+
+var SAFE_TEXT = new RegExp("^[\\p{L}\\p{N} .,'&%+()/\\-]*$", 'u');
+
+/**
+ * The data checks for a price list.
+ * text: the pasted CSV or tab text, with a heading row. categories: the allowed category names.
+ * Returns { rows: [...clean rows], problems: [{ line, text }], ok }. ok is true only when there are no problems.
+ * A "line" is the line number in the pasted text (the heading row is line 1).
+ */
+function checkPriceList(text, categories, files) {
+  files = files || [];
+  var problems = [];
+  function add(line, t, kind) { problems.push({ line: line, text: t, kind: kind || 'format' }); }
+  var grid = splitDelimited(text).map(function (r, i) { return { line: i + 1, cells: r }; })
+    .filter(function (r) { return r.cells.join('').trim() !== ''; });
+  if (!grid.length) return { rows: [], problems: [{ line: 0, text: 'Nothing was pasted. Fix: paste the price list with its heading row, or choose a file.', kind: 'format' }], ok: false };
+  var head = grid[0].cells.map(function (c) { return c.trim().toLowerCase().replace(/ %$/, ''); });
+  var idx = {};
+  PRICE_HEADINGS.forEach(function (h) { idx[h] = head.indexOf(h.toLowerCase()); });
+  var missing = PRICE_HEADINGS.filter(function (h) { return idx[h] < 0; });
+  if (missing.length) {
+    return { rows: [], problems: [{ line: grid[0].line, text: 'The heading row is missing ' + missing.join(', ') + '. Fix: the first line must be: ' + PRICE_HEADINGS.join(', ') + '.', kind: 'format' }], ok: false };
+  }
+  var imgIdx = head.indexOf(IMAGE_HEADING.toLowerCase());
+  var byName = {}, used = {};
+  files.forEach(function (f) { byName[String(f.name).toLowerCase()] = f; });
+  var rows = [], seen = {};
+  grid.slice(1).forEach(function (r) {
+    var ln = r.line, g = function (h) { return String(r.cells[idx[h]] === undefined ? '' : r.cells[idx[h]]).trim(); };
+    var code = g('Product code'), name = g('Name'), cat = g('Category'), size = g('Size'), colour = g('Colour'), priceText = g('Unit price'), rateText = g('VAT rate');
+    var before = problems.length, imageName = imgIdx >= 0 && r.cells[imgIdx] !== undefined ? String(r.cells[imgIdx]).trim() : '';
+    if (imageName) {
+      var f = byName[imageName.toLowerCase()];
+      if (!f) add(ln, 'Line ' + ln + ': the image file ' + imageName + ' was not added. Fix: add it with Add product images, or clear the Image cell.', 'image');
+      else { used[imageName.toLowerCase()] = true; checkImageFile(f).forEach(function (m) { add(ln, 'Line ' + ln + ': ' + m, 'image'); }); }
+    }
+    if (!code) add(ln, 'Line ' + ln + ': the product code is missing. Fix: give every product a code.', 'code');
+    else {
+      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': the code "' + code + '" has a character we cannot use. Fix: use letters, numbers and hyphens only, with no spaces.', 'characters');
+      var key = code.toUpperCase();
+      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': the code ' + code + ' is already on line ' + seen[key] + '. Fix: keep one line for each code.', 'code');
+      else seen[key] = ln;
+    }
+    if (!name) add(ln, 'Line ' + ln + ': the name is missing. Fix: type a name for ' + (code || 'this product') + '.', 'name');
+    [['name', name], ['size', size], ['colour', colour]].forEach(function (p) {
+      if (p[1] && !SAFE_TEXT.test(p[1])) {
+        var bad = p[1].split('').filter(function (c) { return !SAFE_TEXT.test(c); })[0];
+        add(ln, 'Line ' + ln + ': the ' + p[0] + ' has a character we cannot use (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + '). Fix: remove it.', 'characters');
+      }
+    });
+    if (categories.indexOf(cat) < 0) add(ln, 'Line ' + ln + ': the category "' + cat + '" is not one we use. Fix: choose one of ' + categories.join(', ') + '.', 'category');
+    var price = toPence(priceText);
+    if (priceText === '') add(ln, 'Line ' + ln + ': the unit price is missing. Fix: type the price before VAT, like 4.50.', 'price');
+    else if (price === null) add(ln, 'Line ' + ln + ': the unit price "' + priceText + '" is not an amount. Fix: type it like 4.50.', 'price');
+    else if (price <= 0) add(ln, 'Line ' + ln + ': the unit price is zero or less. Fix: type the real price, above zero.', 'price');
+    var rate = rateText === '' ? null : Number(rateText.replace(/%$/, ''));
+    if (rateText === '') add(ln, 'Line ' + ln + ': the VAT rate is missing. Fix: type the rate, like 20, 5 or 0.', 'vat');
+    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': the VAT rate "' + rateText + '" is not a rate. Fix: type a number from 0 to 100.', 'vat');
+    if (problems.length === before) rows.push({ sku: code.toUpperCase(), name: name, category: cat, size: size, colour: colour, pricePence: price, vatRate: rate, image: imageName });
+  });
+  if (!grid.slice(1).length) add(0, 'The list has a heading row but no products. Fix: add at least one product line.');
+  files.forEach(function (f) {
+    if (!used[String(f.name).toLowerCase()]) add(0, 'The image ' + f.name + ' matches no row. Fix: put its exact file name in the Image column, or remove it from the added images.', 'image');
+  });
+  return { rows: rows, problems: problems, ok: problems.length === 0, hasImages: imgIdx >= 0 || files.length > 0 };
+}
+
+/** Adds new products and updates the price, name and details of codes already in the list. */
+function applyPriceList(products, rows, images) {
+  images = images || {};
+  var list = products.map(function (p) { return p; }), added = 0, updated = 0;
+  rows.forEach(function (r) {
+    var at = -1;
+    list.forEach(function (p, i) { if (p.sku.toUpperCase() === r.sku) at = i; });
+    var rec = { sku: r.sku, name: r.name, pricePence: r.pricePence, vatRate: r.vatRate, category: r.category, size: r.size, colour: r.colour };
+    var img = r.image ? images[r.image.toLowerCase()] : null;
+    if (img) rec.image = img; else if (at >= 0 && list[at].image) rec.image = list[at].image;
+    if (at < 0) { list.push(rec); added++; } else { list[at] = rec; updated++; }
+  });
+  return { products: list, added: added, updated: updated };
+}
+
+</script>
+<script>
+var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAFT-S-NAT","name":"Postal box, kraft, small","pricePence":62,"vatRate":20,"category":"Boxes","size":"20 x 15 x 8 cm","colour":"Natural","image":"assets/products/BX-KRAFT-S-NAT.jpg"},{"sku":"BX-KRAFT-M-NAT","name":"Postal box, kraft, medium","pricePence":94,"vatRate":20,"category":"Boxes","size":"30 x 22 x 10 cm","colour":"Natural","image":"assets/products/BX-KRAFT-M-NAT.jpg"},{"sku":"BX-KRAFT-L-NAT","name":"Postal box, kraft, large","pricePence":138,"vatRate":20,"category":"Boxes","size":"40 x 30 x 12 cm","colour":"Natural","image":"assets/products/BX-KRAFT-L-NAT.jpg"},{"sku":"BX-GIFT-S-WHT","name":"Gift box with lid, small","pricePence":110,"vatRate":20,"category":"Boxes","size":"15 x 15 x 6 cm","colour":"White","image":"assets/products/BX-GIFT-S-WHT.jpg"},{"sku":"BX-GIFT-M-BLK","name":"Gift box with lid, medium","pricePence":155,"vatRate":20,"category":"Boxes","size":"25 x 18 x 8 cm","colour":"Black","image":"assets/products/BX-GIFT-M-BLK.jpg"},{"sku":"BG-PAPER-S-NAT","name":"Paper bag with handles, small","pricePence":21,"vatRate":20,"category":"Bags","size":"18 x 8 x 22 cm","colour":"Natural","image":"assets/products/BG-PAPER-S-NAT.jpg"},{"sku":"BG-PAPER-M-WHT","name":"Paper bag with handles, medium","pricePence":29,"vatRate":20,"category":"Bags","size":"26 x 11 x 32 cm","colour":"White","image":"assets/products/BG-PAPER-M-WHT.jpg"},{"sku":"BG-COTTON-M-NAT","name":"Cotton tote bag","pricePence":240,"vatRate":20,"category":"Bags","size":"38 x 42 cm","colour":"Natural","image":"assets/products/BG-COTTON-M-NAT.jpg"},{"sku":"RB-SATIN-10-RED","name":"Satin ribbon, 25 m roll","pricePence":285,"vatRate":20,"category":"Ribbon","size":"10 mm","colour":"Red","image":"assets/products/RB-SATIN-10-RED.jpg"},{"sku":"RB-SATIN-10-IVY","name":"Satin ribbon, 25 m roll","pricePence":285,"vatRate":20,"category":"Ribbon","size":"10 mm","colour":"Ivory","image":"assets/products/RB-SATIN-10-IVY.jpg"},{"sku":"RB-JUTE-15-NAT","name":"Jute ribbon, 20 m roll","pricePence":310,"vatRate":20,"category":"Ribbon","size":"15 mm","colour":"Natural","image":"assets/products/RB-JUTE-15-NAT.jpg"},{"sku":"TP-TISSUE-50-WHT","name":"Tissue paper, 50 sheets","pricePence":390,"vatRate":20,"category":"Paper","size":"50 x 75 cm","colour":"White","image":""},{"sku":"TP-TISSUE-50-SAG","name":"Tissue paper, 50 sheets","pricePence":420,"vatRate":20,"category":"Paper","size":"50 x 75 cm","colour":"Sage","image":""},{"sku":"LB-ROUND-30-GLD","name":"Round labels, roll of 250","pricePence":475,"vatRate":20,"category":"Labels","size":"30 mm","colour":"Gold","image":"assets/products/LB-ROUND-30-GLD.jpg"},{"sku":"CR-TWINE-100-NAT","name":"Cotton twine ball, 100 m","pricePence":120,"vatRate":5,"category":"Craft","size":"100 m","colour":"Natural","image":""},{"sku":"CR-GUIDE-A5","name":"Gift wrapping guide booklet","pricePence":350,"vatRate":0,"category":"Craft","size":"A5","colour":"Mixed","image":""}],"parties":[{"id":"C01","type":"Client","name":"Aldwick Gifts","contact":"Mina Harlow","email":"mina.harlow@example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Clients > Aldwick Gifts"},{"id":"C02","type":"Client","name":"Marlow Craft Co","contact":"Joss Tarn","email":"joss.tarn@example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Clients > Marlow Craft Co"},{"id":"C03","type":"Client","name":"Quayside Studio","contact":"Ruth Penhale","email":"ruth.penhale@example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Clients > Quayside Studio"},{"id":"C04","type":"Client","name":"Tern Hill Stationers","contact":"Abel Crane","email":"abel.crane@example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Clients > Tern Hill Stationers"},{"id":"C05","type":"Client","name":"Hartley and Finch Papeterie","contact":"Ilse Brandt","email":"ilse.brandt@example.com","terms":"30 days","country":"Germany","drive":"Drive > Clients > Hartley and Finch Papeterie"},{"id":"C06","type":"Client","name":"Pacific Parcel Studio","contact":"Noor Vance","email":"noor.vance@example.com","terms":"45 days","country":"United States","drive":"Drive > Clients > Pacific Parcel Studio"},{"id":"C07","type":"Client","name":"Birchwell Gifts","contact":"Tamsin Rook","email":"tamsin.rook@example.com","terms":"30 days","country":"","drive":"Drive > Clients > Birchwell Gifts"},{"id":"S01","type":"Supplier","name":"Pennine Board Mills","contact":"Orla Finch","email":"accounts@pennine-board.example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Suppliers > Pennine Board Mills"},{"id":"S02","type":"Supplier","name":"Corrie Ribbon Works","contact":"Davy Lowe","email":"accounts@corrie-ribbon.example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Suppliers > Corrie Ribbon Works"},{"id":"S03","type":"Supplier","name":"Harbour Print and Label","contact":"Sunil Ward","email":"accounts@harbour-print.example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Suppliers > Harbour Print and Label"},{"id":"S04","type":"Supplier","name":"Delaney Adhesives","contact":"Greta Moss","email":"accounts@delaney-adhesives.example.com","terms":"30 days","country":"Netherlands","drive":"Drive > Suppliers > Delaney Adhesives"}],"invoices":[{"number":"INV-2026-0036","docType":"Export invoice","issueDate":"2026-08-19","dueDate":"2026-10-03","terms":"45 days","client":{"id":"C06","name":"Pacific Parcel Studio","email":"noor.vance@example.com","country":"United States"},"lines":[{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll","qty":600,"unitPence":285,"ratePct":0,"net":171000,"vat":0,"gross":171000},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets","qty":180,"unitPence":390,"ratePct":0,"net":70200,"vat":0,"gross":70200}],"totals":{"net":241200,"vat":0,"gross":241200},"vatSummary":[{"ratePct":0,"net":241200,"vat":0}]},{"number":"INV-2026-0037","docType":"VAT invoice","issueDate":"2026-10-04","dueDate":"2026-11-03","terms":"30 days","client":{"id":"C04","name":"Tern Hill Stationers","email":"abel.crane@example.com","country":"United Kingdom"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small","qty":1200,"unitPence":62,"ratePct":20,"net":74400,"vat":14880,"gross":89280},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small","qty":1500,"unitPence":21,"ratePct":20,"net":31500,"vat":6300,"gross":37800}],"totals":{"net":105900,"vat":21180,"gross":127080},"vatSummary":[{"ratePct":20,"net":105900,"vat":21180}]},{"number":"INV-2026-0038","docType":"Export invoice","issueDate":"2026-11-07","dueDate":"2026-12-22","terms":"45 days","client":{"id":"C06","name":"Pacific Parcel Studio","email":"noor.vance@example.com","country":"United States"},"lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag","qty":750,"unitPence":240,"ratePct":0,"net":180000,"vat":0,"gross":180000},{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets","qty":240,"unitPence":420,"ratePct":0,"net":100800,"vat":0,"gross":100800}],"totals":{"net":280800,"vat":0,"gross":280800},"vatSummary":[{"ratePct":0,"net":280800,"vat":0}]},{"number":"INV-2026-0039","docType":"VAT invoice","issueDate":"2026-11-08","dueDate":"2026-12-08","terms":"30 days","client":{"id":"C01","name":"Aldwick Gifts","email":"mina.harlow@example.com","country":"United Kingdom"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium","qty":600,"unitPence":94,"ratePct":20,"net":56400,"vat":11280,"gross":67680},{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll","qty":120,"unitPence":285,"ratePct":20,"net":34200,"vat":6840,"gross":41040},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small","qty":450,"unitPence":21,"ratePct":20,"net":9450,"vat":1890,"gross":11340}],"totals":{"net":100050,"vat":20010,"gross":120060},"vatSummary":[{"ratePct":20,"net":100050,"vat":20010}]},{"number":"INV-2026-0040","docType":"VAT invoice","issueDate":"2026-11-10","dueDate":"2026-11-24","terms":"14 days","client":{"id":"C02","name":"Marlow Craft Co","email":"joss.tarn@example.com","country":"United Kingdom"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium","qty":450,"unitPence":94,"ratePct":20,"net":42300,"vat":8460,"gross":50760},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets","qty":60,"unitPence":390,"ratePct":20,"net":23400,"vat":4680,"gross":28080}],"totals":{"net":65700,"vat":13140,"gross":78840},"vatSummary":[{"ratePct":20,"net":65700,"vat":13140}]},{"number":"INV-2026-0041","docType":"Export invoice","issueDate":"2026-11-19","dueDate":"2026-12-19","terms":"30 days","client":{"id":"C05","name":"Hartley and Finch Papeterie","email":"ilse.brandt@example.com","country":"Germany"},"lines":[{"sku":"BX-KRAFT-L-NAT","description":"Postal box, kraft, large","qty":900,"unitPence":138,"ratePct":0,"net":124200,"vat":0,"gross":124200},{"sku":"RB-JUTE-15-NAT","description":"Jute ribbon, 20 m roll","qty":180,"unitPence":310,"ratePct":0,"net":55800,"vat":0,"gross":55800},{"sku":"CR-GUIDE-A5","description":"Gift wrapping guide booklet","qty":150,"unitPence":350,"ratePct":0,"net":52500,"vat":0,"gross":52500}],"totals":{"net":232500,"vat":0,"gross":232500},"vatSummary":[{"ratePct":0,"net":232500,"vat":0}]},{"number":"INV-2026-0042","docType":"VAT invoice","issueDate":"2026-11-24","dueDate":"2026-12-24","terms":"30 days","client":{"id":"C04","name":"Tern Hill Stationers","email":"abel.crane@example.com","country":"United Kingdom"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium","qty":1500,"unitPence":29,"ratePct":20,"net":43500,"vat":8700,"gross":52200},{"sku":"CR-TWINE-100-NAT","description":"Cotton twine ball, 100 m","qty":240,"unitPence":120,"ratePct":5,"net":28800,"vat":1440,"gross":30240}],"totals":{"net":72300,"vat":10140,"gross":82440},"vatSummary":[{"ratePct":20,"net":43500,"vat":8700},{"ratePct":5,"net":28800,"vat":1440}]},{"number":"INV-2026-0043","docType":"VAT invoice","issueDate":"2026-12-02","dueDate":"2026-12-16","terms":"14 days","client":{"id":"C03","name":"Quayside Studio","email":"ruth.penhale@example.com","country":"United Kingdom"},"lines":[{"sku":"BX-GIFT-M-BLK","description":"Gift box with lid, medium","qty":360,"unitPence":155,"ratePct":20,"net":55800,"vat":11160,"gross":66960},{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250","qty":90,"unitPence":475,"ratePct":20,"net":42750,"vat":8550,"gross":51300}],"totals":{"net":98550,"vat":19710,"gross":118260},"vatSummary":[{"ratePct":20,"net":98550,"vat":19710}]},{"number":"INV-2026-0044","docType":"VAT invoice","issueDate":"2026-12-03","dueDate":"2027-01-02","terms":"30 days","client":{"id":"C01","name":"Aldwick Gifts","email":"mina.harlow@example.com","country":"United Kingdom"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small","qty":900,"unitPence":62,"ratePct":20,"net":55800,"vat":11160,"gross":66960},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets","qty":75,"unitPence":390,"ratePct":20,"net":29250,"vat":5850,"gross":35100}],"totals":{"net":85050,"vat":17010,"gross":102060},"vatSummary":[{"ratePct":20,"net":85050,"vat":17010}]},{"number":"INV-2026-0045","docType":"VAT invoice","issueDate":"2026-12-12","dueDate":"2026-12-26","terms":"14 days","client":{"id":"C02","name":"Marlow Craft Co","email":"joss.tarn@example.com","country":"United Kingdom"},"lines":[{"sku":"BX-GIFT-S-WHT","description":"Gift box with lid, small","qty":750,"unitPence":110,"ratePct":20,"net":82500,"vat":16500,"gross":99000},{"sku":"RB-SATIN-10-IVY","description":"Satin ribbon, 25 m roll","qty":150,"unitPence":285,"ratePct":20,"net":42750,"vat":8550,"gross":51300}],"totals":{"net":125250,"vat":25050,"gross":150300},"vatSummary":[{"ratePct":20,"net":125250,"vat":25050}]}],"payments":[{"id":"P01","invoice":"INV-2026-0037","date":"2026-10-31","amountPence":50000,"method":"Bank transfer"},{"id":"P02","invoice":"INV-2026-0040","date":"2026-11-21","amountPence":78840,"method":"Bank transfer"}],"bills":[{"id":"SI01","supplier":"Pennine Board Mills","ref":"PBM-8841","amountPence":118400,"due":"2026-12-11","check":false,"paid":false,"note":""},{"id":"SI02","supplier":"Corrie Ribbon Works","ref":"CRW-2207","amountPence":31250,"due":"2026-12-15","check":true,"paid":false,"note":"Total was blurred on the scan"},{"id":"SI03","supplier":"Harbour Print and Label","ref":"HPL-5530","amountPence":46800,"due":"2026-12-17","check":false,"paid":false,"note":""},{"id":"SI04","supplier":"Pennine Board Mills","ref":"PBM-8902","amountPence":193020,"due":"2026-12-20","check":false,"paid":false,"note":""},{"id":"SI05","supplier":"Delaney Adhesives","ref":"DA-3119","amountPence":27690,"due":"2026-12-22","check":true,"paid":false,"note":"Due date digits were faint"},{"id":"SI06","supplier":"Corrie Ribbon Works","ref":"CRW-2231","amountPence":54000,"due":"2026-12-25","check":false,"paid":false,"note":""},{"id":"SI07","supplier":"Harbour Print and Label","ref":"HPL-5588","amountPence":39500,"due":"2027-01-04","check":false,"paid":false,"note":""},{"id":"SI08","supplier":"Pennine Board Mills","ref":"PBM-8790","amountPence":86000,"due":"2026-11-29","check":false,"paid":true,"note":""}],"samples":{"errors":"Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image\nBX-MAILER-S-WHT,Mailer box small,Boxes,18 x 12 x 5 cm,White,0.85,20,BX-MAILER-S-WHT.jpg\nBX-MAILER-S-WHT,Mailer box small (repeat),Boxes,18 x 12 x 5 cm,White,0.85,20,\nBG-KRAFT-L-NAT,Kraft paper bag large,Bags,32 x 14 x 42 cm,Natural,0.00,20,\nRB-GROSS-25-BLU,Grosgrain ribbon 25 m,Ribbon,25 mm,Blue,3.40,,\nGF-CARD-A6,Gift card pack,Cards,A6,Mixed,2.10,20,\nTP-SILK-50-PNK,Silk paper <pink>,Paper,50 x 75 cm,Pink,4.60,20,\n","clean":"Product code,Name,Category,Size,Colour,Unit price,VAT rate\nBX-MAILER-S-WHT,Mailer box small,Boxes,18 x 12 x 5 cm,White,0.85,20\nBG-KRAFT-L-NAT,Kraft paper bag large,Bags,32 x 14 x 42 cm,Natural,0.34,20\nRB-GROSS-25-BLU,Grosgrain ribbon 25 m,Ribbon,25 mm,Blue,3.40,20\nBX-KRAFT-M-NAT,Postal box kraft medium,Boxes,30 x 22 x 10 cm,Natural,0.97,20\nTP-SILK-50-PNK,Silk paper pink,Paper,50 x 75 cm,Pink,4.60,20\n"}};
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var S;
+
+  function fresh() {
+    var seed = JSON.parse(JSON.stringify(SEED));
+    var counters = {};
+    seed.invoices.forEach(function (i) { var p = parseInvoiceNumber(i.number); counters[p.year] = Math.max(counters[p.year] || 0, p.seq); });
+    return {
+      today: seed.demoToday, opening: (seed.opening / 100).toFixed(2), products: seed.products, parties: seed.parties,
+      invoices: seed.invoices, payments: seed.payments, bills: seed.bills, samples: seed.samples, counters: counters, lastIssued: null,
+      month: seed.demoToday.slice(0, 7), reminder: null, payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'issue', lastTab: {},
+      form: { clientId: '', date: seed.demoToday, lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] },
+      open: {}, touched: false, locked: false, billErr: [], billDraft: { supplier: 'Pennine Board Mills', ref: '', amount: '', due: '' }
+    };
+  }
+  function ctx() {
+    return {
+      products: S.products,
+      clients: S.parties.filter(function (p) { return p.type === 'Client'; }).map(function (p) { return { id: p.id, name: p.name, email: p.email, terms: p.terms, country: p.country }; }),
+      today: S.today
+    };
+  }
+  var esc = escapeHtml;
+  var money = formatMoney;
+
+  /* ---------- roles and pages ---------- */
+  var ROLES = [
+    { id: 'sales', label: 'Sales', tabs: ['issue', 'log'] },
+    { id: 'office', label: 'Back office', tabs: ['product', 'parties'] },
+    { id: 'pay', label: 'Payments', tabs: ['record', 'overdue'] },
+    { id: 'reports', label: 'Reports', tabs: ['cash', 'ageing', 'vat', 'salesby', 'pack'] }
+  ];
+  var TABNAME = { issue: 'Issue an invoice', log: 'Sales log', product: 'Products and prices', parties: 'Clients and suppliers', record: 'Record a payment', overdue: 'Overdue and reminders',
+    cash: 'Cash flow', ageing: 'Aged receivables', vat: 'VAT summary', salesby: 'Sales by client', pack: 'Month-end pack' };
+  var tabs = Object.keys(TABNAME);
+  function roleOf(tab) { return ROLES.filter(function (r) { return r.tabs.indexOf(tab) >= 0; })[0]; }
+  $('subNav').innerHTML = tabs.map(function (t) {
+    return '<button role="tab" id="t-' + t + '" aria-controls="p-' + t + '" aria-selected="false" tabindex="-1" data-role="' + roleOf(t).id + '" hidden>' + TABNAME[t] + '</button>';
+  }).join('');
+  function showTab(name, focus) {
+    var role = roleOf(name); S.tab = name; S.lastTab[role.id] = name;
+    ROLES.forEach(function (r) { var on = r.id === role.id; $('r-' + r.id).setAttribute('aria-selected', on); $('r-' + r.id).tabIndex = on ? 0 : -1; });
+    tabs.forEach(function (t) {
+      var on = t === name, btn = $('t-' + t);
+      btn.hidden = roleOf(t).id !== role.id; btn.setAttribute('aria-selected', on); btn.tabIndex = on ? 0 : -1; $('p-' + t).hidden = !on;
+    });
+    var vis = tabs.filter(function (t) { return roleOf(t).id === role.id; });
+    tabs.forEach(function (t) { $('t-' + t).classList.toggle('odd', vis.length % 2 === 1 && t === vis[vis.length - 1]); });
+    if (focus) $('t-' + name).focus();
+    renderAll();
+  }
+  $('subNav').addEventListener('click', function (e) { var b = e.target.closest('[role=tab]'); if (b) showTab(b.id.slice(2)); });
+  $('subNav').addEventListener('keydown', function (e) {
+    var b = e.target.closest('[role=tab]'); if (!b) return;
+    var list = roleOf(b.id.slice(2)).tabs, i = list.indexOf(b.id.slice(2));
+    var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : null;
+    if (j === null) return; e.preventDefault(); showTab(list[(j + list.length) % list.length], true);
+  });
+  ROLES.forEach(function (r, i) {
+    $('r-' + r.id).addEventListener('click', function () { showTab(S.lastTab[r.id] || r.tabs[0]); });
+    $('r-' + r.id).addEventListener('keydown', function (e) {
+      var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? ROLES.length - 1 : null;
+      if (j === null) return; e.preventDefault(); var t = ROLES[(j + ROLES.length) % ROLES.length]; showTab(S.lastTab[t.id] || t.tabs[0]); $('r-' + t.id).focus();
+    });
+  });
+
+  /* ---------- 1. products ---------- */
+  var PH_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="#007B80" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="#007B80"/><path d="M4 18l5-5 3 3 3-4 5 6" fill="none" stroke="#007B80" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  function thumb(src) {
+    return src ? '<img class="thumb" src="' + esc(src) + '" alt="">' : '<span class="thumb ph" aria-hidden="true">' + PH_ICON + '</span>';
+  }
+  document.addEventListener('error', function (e) {
+    var t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('thumb')) { var sp = document.createElement('span'); sp.className = 'thumb ph'; sp.setAttribute('aria-hidden', 'true'); sp.innerHTML = PH_ICON; t.replaceWith(sp); }
+  }, true);
+  function productFor(sku) { var k = String(sku || '').trim().toUpperCase(); return S.products.filter(function (p) { return p.sku.toUpperCase() === k; })[0]; }
+  var imgTarget = null;
+  function showImgMsg(html, bad) { var b = $('imgMsg'); b.hidden = !html; b.className = 'box' + (bad ? ' errbox' : ''); b.innerHTML = html; }
+  $('pBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.img) { imgTarget = b.dataset.img; $('imgPick').value = ''; $('imgPick').click(); }
+    if (b.dataset.imgrm) { var p = productFor(b.dataset.imgrm); if (p) { p.image = ''; renderProducts(); showImgMsg('Image removed for ' + esc(p.sku) + '.', false); } }
+  });
+  $('imgPick').addEventListener('change', function () {
+    var f = this.files && this.files[0], p = productFor(imgTarget); if (!f || !p) return;
+    var errs = checkImageFile({ name: f.name, type: f.type, size: f.size });
+    if (errs.length) { showImgMsg('<strong>&#9888; Image not added</strong><ul class="errlist">' + errs.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>', true); return; }
+    var rd = new FileReader();
+    rd.onload = function () { p.image = String(rd.result); renderProducts(); showImgMsg('<div class="imgprev">' + thumb(p.image) + '<span>&#10003; Image added for ' + esc(p.sku) + '.</span></div>', false); };
+    rd.readAsDataURL(f);
+  });
+  function PAGE_N() { return window.matchMedia("(max-width:720px)").matches ? 4 : 8; }
+  function renderProducts() {
+    var cats = ['All categories'].concat(S.products.map(function (p) { return p.category; }).filter(function (v, i, a) { return a.indexOf(v) === i; }));
+    var sel = $('pCat'), cur = sel.value || cats[0];
+    sel.innerHTML = cats.map(function (c) { return '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
+    var q = $('pSearch').value.trim().toLowerCase();
+    var rows = S.products.filter(function (p) {
+      return (cur === cats[0] || p.category === cur) && (!q || (p.sku + ' ' + p.name + ' ' + p.colour).toLowerCase().indexOf(q) > -1);
+    });
+    $('pBody').innerHTML = rows.map(function (p) {
+      return '<tr><td>' + thumb(p.image) + '</td><td>' + esc(p.sku) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.category) + '</td><td>' + esc(p.size) + '</td><td>' + esc(p.colour) +
+        '</td><td class="n">' + money(p.pricePence) + '</td><td class="n">' + p.vatRate + '%</td><td><div class="imgbtns"><button type="button" class="small" data-img="' + esc(p.sku) + '" aria-label="' + (p.image ? 'Change' : 'Add') + ' image for ' + esc(p.sku) + '">' + (p.image ? 'Change' : 'Add image') + '</button>' +
+        (p.image ? '<button type="button" class="small" data-imgrm="' + esc(p.sku) + '" aria-label="Remove image for ' + esc(p.sku) + '">Remove</button>' : '') + '</div></td></tr>';
+    }).slice(0, S.showAll || rows.length <= PAGE_N() ? rows.length : PAGE_N()).join('') || '<tr><td colspan="9">Nothing matches. Fix: clear the search or pick "All categories".</td></tr>';
+    var cut = !S.showAll && rows.length > PAGE_N(); $('pCount').textContent = (cut ? PAGE_N() : rows.length) + ' of ' + S.products.length + ' products shown'; $('pMoreWrap').hidden = !cut; $('pMore').textContent = 'Show all ' + rows.length + ' products';
+    var ncat = cats.length - 1;
+    $('pSum').textContent = 'Products (' + S.products.length + ')';
+    $('pNeeds').innerHTML = '<h2>' + S.products.length + ' products in ' + ncat + ' categories</h2><p>Unit prices are before VAT. Import a new price list when your supplier sends one.</p>';
+  }
+  $('pMore').addEventListener('click', function () { S.showAll = true; renderProducts(); });
+  $('pSearch').addEventListener('input', renderProducts);
+  $('pCat').addEventListener('change', renderProducts);
+
+  /* ---------- 2. parties ---------- */
+  function statusCell(p) {
+    var opts = [''].concat(countryList()).map(function (v) { return '<option value="' + v + '"' + (p.country === v ? ' selected' : '') + '>' + (v || 'Not set') + '</option>'; }).join('');
+    var warn = !p.country;
+    return '<span class="vswrap">' + (warn ? '<span class="wi" aria-hidden="true">&#9888;</span>' : '') + '<label class="sr" for="vs-' + p.id + '">Country for ' + esc(p.name) + '</label><select class="vs' + (warn ? ' none' : '') + '" id="vs-' + p.id + '" data-id="' + p.id + '">' + opts + '</select></span>';
+  }
+  function renderParties() {
+    function rows(type) {
+      return S.parties.filter(function (p) { return p.type === type; }).map(function (p) {
+        return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.contact) + '</td><td>' + esc(p.email) + '</td><td>' + esc(p.terms) + '</td><td>' + statusCell(p) + '</td><td>' + esc(p.drive) + '</td></tr>';
+      }).join('');
+    }
+    $('cBody').innerHTML = rows('Client'); $('sBody').innerHTML = rows('Supplier');
+    var nc = S.parties.filter(function (p) { return p.type === 'Client'; }), miss = nc.filter(function (p) { return !p.country; });
+    $('cNeedsP').innerHTML = '<h2>' + nc.length + ' clients, ' + (S.parties.length - nc.length) + ' suppliers</h2><p' + (miss.length ? ' class="warnline">&#9888; ' + miss.map(function (p) { return esc(p.name); }).join(', ') + (miss.length === 1 ? ' has' : ' have') + ' no country set. Set it before you invoice them, so we charge the right VAT.' : '>Every client has a country set.') + '</p>';
+    labelCells($('p-parties'));
+  }
+  $('p-parties').addEventListener('change', function (e) {
+    if (!e.target.classList.contains('vs')) return;
+    var p = S.parties.filter(function (x) { return x.id === e.target.dataset.id; })[0];
+    p.country = e.target.value; renderParties();
+    var again = $('vs-' + p.id); if (again) again.focus();
+  });
+
+  /* ---------- 3. issue ---------- */
+  function renderClientSelect() {
+    var c = ctx();
+    $('iClient').innerHTML = '<option value="">Choose a client</option>' + c.clients.map(function (cl) {
+      return '<option value="' + cl.id + '"' + (S.form.clientId === cl.id ? ' selected' : '') + '>' + esc(cl.name) + '</option>';
+    }).join('');
+    $('iDate').value = S.form.date;
+    $('skuList').innerHTML = S.products.map(function (p) { return '<option value="' + esc(p.sku) + '">' + esc(p.name + ', ' + p.colour) + '</option>'; }).join('');
+  }
+  function renderLines() {
+    $('iLines').innerHTML = S.form.lines.map(function (l, i) {
+      return '<tr data-i="' + i + '"><td><div class="skuwrap"><span id="th' + i + '">' + thumb((productFor(l.sku) || {}).image) + '</span><label class="sr" for="sku' + i + '">Product code, line ' + (i + 1) + '</label><input type="text" class="sku" id="sku' + i + '" list="skuList" autocomplete="off" value="' + esc(l.sku) + '" data-f="sku"></div></td>' +
+        '<td><label class="sr" for="qty' + i + '">Quantity, line ' + (i + 1) + '</label><input type="text" class="qty" id="qty' + i + '" inputmode="numeric" autocomplete="off" value="' + esc(l.qty) + '" data-f="qty"></td>' +
+        '<td><label class="sr" for="pr' + i + '">Unit price, line ' + (i + 1) + '</label><input type="text" class="price" id="pr' + i + '" inputmode="decimal" autocomplete="off" placeholder="list price" value="' + esc(l.price) + '" data-f="price"></td>' +
+        '<td class="n" id="vr' + i + '"></td><td class="n" id="lt' + i + '"></td><td><button type="button" class="small" data-remove="' + i + '" aria-label="Remove line ' + (i + 1) + '">Remove</button></td></tr>';
+    }).join('');
+  }
+  function currentInput() { return { clientId: S.form.clientId, issueDate: S.form.date, lines: S.form.lines }; }
+  function refreshIssue() {
+    var c = ctx(), input = currentInput(), errs = checkInvoice(input, c);
+    if (S.touched && !refreshIssue.fromIssue) $('issueStatus').textContent = '';
+    S.form.lines.forEach(function (l, i) { var el = $('lt' + i), vr = $('vr' + i); if (!el || !vr) return; var ts = $('th' + i), tp = productFor(l.sku), tk = tp ? (tp.image || '') + '|1' : '|0'; if (ts && ts.dataset.k !== tk) { ts.dataset.k = tk; ts.innerHTML = thumb(tp && tp.image); } var g = lineAmountPence(l, c), r = lineVatRatePct(l.sku, c, S.form.clientId); el.textContent = g === null ? '\u2013' : money(g); vr.textContent = r === null ? '\u2013' : r + '%'; });
+    var cl = findByKey(c.clients, 'id', S.form.clientId), dt = cl ? docTypeFor(cl.country) : null;
+    $('docType').innerHTML = !cl ? '' : dt ?
+      'This will be a <strong>' + dt + '</strong> (' + esc(cl.country) + ': ' + vatTreatmentFor(cl.country) + '). Payment terms: ' + esc(cl.terms) + '.' :
+      '';
+    var box = $('checks');
+    box.hidden = !S.touched;
+    if (!S.touched) box.innerHTML = '';
+    else if (errs.length) box.innerHTML = '<strong>&#9888; ' + errs.length + (errs.length === 1 ? ' thing' : ' things') + ' to fix before issuing</strong><ul class="errlist">' + errs.map(function (e) { return '<li>' + esc(e.text) + '</li>'; }).join('') + '</ul>';
+    else box.innerHTML = '<div class="ok">&#10003; All checks passed. Ready to issue.</div>';
+    // preview
+    var pv = $('previewBox');
+    if (S.lastIssued && !S.touched) {
+      $('pvTitle').textContent = 'Issued ' + S.lastIssued.number; pv.innerHTML = renderInvoiceHtml(S.lastIssued);
+    } else if (!errs.length) {
+      $('pvTitle').textContent = 'Draft preview';
+      pv.innerHTML = renderInvoiceHtml(buildInvoice(input, c, 'Number given when issued'));
+    } else {
+      $('pvTitle').textContent = 'Draft preview';
+      pv.innerHTML = '<p class="muted" style="padding:24px;margin:0">Your invoice appears here once the form is complete.</p>';
+    }
+    var haveIssued = !!S.lastIssued && !S.touched;
+    ['printBtn', 'driveBtn', 'draftBtn'].forEach(function (b) { $(b).disabled = !haveIssued; });
+  }
+  function renderLog() {
+    var rows = [], net = 0;
+    S.invoices.slice().reverse().forEach(function (inv) {
+      net += inv.totals.net;
+      var lines = inv.lines.map(function (l) { return '<li>' + esc(l.sku) + ', ' + l.qty + ' at ' + money(l.unitPence) + ' = ' + money(l.net) + '</li>'; }).join('');
+      rows.push('<tr><td>' + esc(inv.number) + '</td><td>' + formatUK(inv.issueDate) + '</td><td>' + esc(inv.client.name) + '</td><td>' + esc(inv.docType) +
+        '</td><td class="n">' + money(inv.totals.net) + '</td><td class="n">' + money(inv.totals.vat) + '</td><td class="n">' + money(inv.totals.gross) +
+        '</td><td><details><summary>Lines (' + inv.lines.length + ')</summary><ul>' + lines + '</ul></details></td></tr>');
+    });
+    $('logBody').innerHTML = rows.join(''); labelCells($('logBody').closest('table').parentNode);
+    $('logSum').textContent = 'Invoices (' + S.invoices.length + ')';
+    var nums = S.invoices.map(function (i) { return i.number; }), probs = findNumberProblems(nums);
+    $('lNeeds').innerHTML = '<h2>' + S.invoices.length + ' invoices, ' + money(net) + ' excl. VAT</h2><p' + (probs.length ? ' class="warnline">&#9888; Look at the invoice numbers: ' + esc(probs[0].type + ' ' + probs[0].number) + '. Fix: a gap may be a deleted line. Put it back.' : '>Numbers run from ' + esc(nums[0]) + ' to ' + esc(nums[nums.length - 1]) + ' with no gaps or repeats.') + '</p>';
+  }
+  function renderIssueNeeds() {
+    var last = S.invoices[S.invoices.length - 1];
+    $('iNeeds').innerHTML = '<h2>Ready for the next invoice</h2><p>Last invoice: ' + esc(last.number) + ' for ' + esc(last.client.name) + ', ' + money(last.totals.gross) + '.</p>';
+  }
+  function renderIssue() { renderClientSelect(); renderLines(); refreshIssue(); renderIssueNeeds(); labelCells($('p-issue')); }
+
+  $('iClient').addEventListener('change', function () { S.touched = true; S.form.clientId = this.value; refreshIssue(); });
+  $('iDate').addEventListener('change', function () { S.touched = true; S.form.date = this.value; refreshIssue(); });
+  $('iLines').addEventListener('input', function (e) {
+    var f = e.target.dataset.f; if (!f) return;
+    S.touched = true; S.form.lines[+e.target.closest('tr').dataset.i][f] = e.target.value; refreshIssue();
+  });
+  $('iLines').addEventListener('click', function (e) {
+    var r = e.target.dataset.remove; if (r === undefined) return;
+    S.form.lines.splice(+r, 1); if (!S.form.lines.length) S.form.lines.push({ sku: '', qty: '', price: '' });
+    S.touched = true; renderLines(); labelCells($('iLines')); refreshIssue(); var f = $('sku' + Math.max(0, +r - 1)); if (f) f.focus();
+  });
+  $('addLine').addEventListener('click', function () {
+    if (S.form.lines.length >= 15) { $('issueStatus').innerHTML = '<span class="err">&#9888; The Sheet has room for 15 lines. Fix: issue this invoice first, then start another.</span>'; return; }
+    S.form.lines.push({ sku: '', qty: '', price: '' }); renderLines(); labelCells($('iLines')); refreshIssue(); $('sku' + (S.form.lines.length - 1)).focus();
+  });
+  $('issueBtn').addEventListener('click', function () {
+    S.touched = true; var c = ctx(), input = currentInput(), errs = checkInvoice(input, c);
+    if (errs.length) { refreshIssue.fromIssue = true; refreshIssue(); refreshIssue.fromIssue = false; $('issueStatus').innerHTML = '<span class="err">&#9888; Not issued. No number was used. Fix the ' + errs.length + (errs.length === 1 ? ' item' : ' items') + ' above.</span>'; return; }
+    if (S.locked) { $('issueStatus').innerHTML = '<span class="err">&#9888; Someone else is issuing an invoice. Fix: wait a moment and press again.</span>'; return; }
+    S.locked = true; var inv;
+    try { // in the real Sheet this block runs inside LockService
+      var year = +normaliseDate(input.issueDate).slice(0, 4);
+      var next = nextInvoiceNumber(year, S.counters[year] || 0, S.invoices.map(function (i) { return i.number; }));
+      inv = buildInvoice(input, c, next.number);
+      S.invoices.push(inv); S.counters[year] = next.seq;
+    } finally { S.locked = false; }
+    S.lastIssued = inv; S.touched = false;
+    S.form = { clientId: '', date: S.today, lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] };
+    renderIssue();
+    $('issueStatus').innerHTML = '<span style="color:var(--good)">&#10003; Issued ' + esc(inv.number) + ' (' + esc(inv.docType) + ') for ' + esc(inv.client.name) + ': ' + money(inv.totals.gross) + '. Due ' + formatUK(inv.dueDate) + '.</span>';
+  });
+  $('printBtn').addEventListener('click', function () { window.print(); });
+  $('driveBtn').addEventListener('click', function () { $('issueStatus').textContent = 'Saved ' + S.lastIssued.number + '.pdf to your invoices folder in Drive.'; });
+  $('draftBtn').addEventListener('click', function () { $('issueStatus').textContent = 'Draft created in Gmail for ' + S.lastIssued.client.name + ' (' + S.lastIssued.client.email + ') with the PDF attached. Open Gmail to read it and press Send.'; });
+
+  /* ---------- 4. cash flow ---------- */
+  function statHtml(tone, label, value, sub) {
+    if (tone === 'warn' && sub.indexOf('&#9888;') < 0) sub = '&#9888; ' + sub;
+    return '<div class="stat' + (tone ? ' ' + tone : '') + '"><div class="box"><div class="v">' + value + '</div></div><div class="k">' + label + '</div><div class="sub">' + sub + '</div></div>';
+  }
+  var focusKey = null;
+  function cashItems() {
+    var items = [];
+    S.invoices.forEach(function (i) {
+      var owed = outstandingPence(i, S.payments), part = owed > 0 && owed < i.totals.gross;
+      var manual = S.payments.some(function (p) { return p.invoice === i.number && !p.auto; });
+      items.push({ id: i.number, kind: 'in', label: i.number + ' ' + i.client.name + (part ? ' (part paid)' : ''), due: i.dueDate, amountPence: owed > 0 ? owed : i.totals.gross, paid: owed <= 0, locked: owed <= 0 && manual, check: false });
+    });
+    S.bills.forEach(function (b) { items.push({ id: b.id, kind: 'out', label: b.ref + ' ' + b.supplier, due: b.due, amountPence: b.amountPence, paid: !!b.paid, check: !!b.check }); });
+    return items;
+  }
+  function itemHtml(it) {
+    var key = it.kind + '|' + it.id;
+    return '<div class="item"><input type="checkbox" id="pd-' + esc(key) + '" data-key="' + esc(key) + '"' + (it.paid ? ' checked' : '') + (it.locked ? ' disabled' : '') + '><label for="pd-' + esc(key) + '"><span class="sr">Paid: </span>' + esc(it.label) + '</label>' +
+      '<span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
+  }
+  function renderCash() {
+    var all = cashItems();
+    var openingText = $('opening').value;
+    var r = buildCashflow({ today: S.today, opening: openingText, items: all });
+    $('openErr').innerHTML = r.ok ? '' : '<p class="err">&#9888; ' + esc(r.problems[0]) + '</p>';
+    var out = [];
+    if (!r.ok) { $('cNeeds').className = 'card needs'; $('cNeeds').innerHTML = '<h2>Type your bank balance</h2><p>The next 13 days appear once the opening balance is an amount.</p>'; $('cashBody').innerHTML = ''; return; }
+    var lowIdx = r.lowest.index;
+    var all2 = all, paid = all2.filter(function (x) { return x.paid; });
+    var checks = S.bills.filter(function (b) { return b.check && !b.paid; });
+    var od = r.overdue, odOpen = S.open.od === undefined ? od.length > 0 : S.open.od;
+    function det(key, label, open, body) { return '<details data-sec="' + key + '"' + (open ? ' open' : '') + '><summary>' + label + '</summary>' + body + '</details>'; }
+    out.push('<div class="stats">' +
+      statHtml('', 'Opening balance', money(r.openingPence), 'Typed by you, on ' + formatUK(r.today)) +
+      statHtml(r.lowest.closingPence < 0 ? 'err' : '', 'Lowest point', money(r.lowest.closingPence), (r.lowest.closingPence < 0 ? '&#9888; Below zero on ' : 'On ') + formatUK(r.lowest.date)) +
+      statHtml(r.endPence < 0 ? 'err' : '', 'End of day 13', money(r.endPence), (r.endPence < 0 ? '&#9888; Below zero on ' : 'On ') + formatUK(r.days[r.days.length - 1].date)) +
+      statHtml(od.length ? 'warn' : '', 'Overdue receivables', money(r.overdueInPence), (od.length ? '&#9888; ' : '') + money(r.overdueOutPence) + ' payable, ' + od.length + (od.length === 1 ? ' item' : ' items')) + '</div>');
+    // what needs your attention (at most 5 lines)
+    var att = [];
+    var li = function (cls, pill, text) { return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + pill + '<span class="tx">' + text + '</span></li>'; };
+    var neg = r.lowest.closingPence < 0;
+    att.push(li(neg ? 'bad' : '', '<span class="pill ' + (neg ? 'err' : 'low') + '">' + (neg ? '&#9888; Below zero' : '&#9660; Lowest') + '</span>', (neg ? 'Money runs out: ' : 'Lowest point: ') + money(r.lowest.closingPence) + ' on ' + formatUK(r.lowest.date, true) + '.'));
+    if (od.length) att.push(li('warn', '<span class="pill warn">&#9888; Overdue</span>', od.length + (od.length === 1 ? ' item is' : ' items are') + ' overdue: ' + money(r.overdueInPence) + ' receivable, ' + money(r.overdueOutPence) + ' payable. Open "Overdue and unpaid" below.'));
+    checks.slice(0, checks.length > 3 ? 2 : 3).forEach(function (b) { att.push(li('chk', '<span class="pill check">&#9888; Check</span>', esc(b.ref + ' ' + b.supplier) + ', ' + money(b.amountPence) + ' due ' + formatUK(b.due) + (b.note ? '. ' + esc(b.note) + '.' : '.'))); });
+    if (checks.length > 3) att.push(li('chk', '<span class="pill check">&#9888; Check</span>', (checks.length - 2) + ' more supplier invoices need a check. Open "Supplier invoices" below.'));
+    if (r.problems.length) att.push(li('bad', '<span class="pill err">&#9888; Fix</span>', esc(r.problems[0]) + (r.problems.length > 1 ? ' (and ' + (r.problems.length - 1) + ' more)' : '')));
+    att = att.slice(0, 5);
+    $('cNeeds').className = 'card needs attn';
+    $('cNeeds').innerHTML = '<h2>What needs your attention</h2><ul>' + att.join('') + '</ul>';
+    if (r.later.length) out.push('<p class="small">' + r.later.length + ' more item' + (r.later.length === 1 ? ' is' : 's are') + ' due after these 13 days and ' + (r.later.length === 1 ? 'is' : 'are') + ' not counted yet.</p>');
+    // day by day
+    var t = ['<div class="tablewrap"><table class="t-day"><caption class="sr">Day by day for 13 days</caption><thead><tr><th>Date</th><th class="n">Cash in</th><th class="n">Cash out</th><th class="n">Closing balance</th><th>Flag</th></tr></thead><tbody>'];
+    r.days.forEach(function (d, i) {
+      var ins = d.items.filter(function (x) { return x.kind === 'in'; }), outs = d.items.filter(function (x) { return x.kind === 'out'; });
+      var neg = d.closingPence < 0;
+      var flags = (i === lowIdx ? '<span class="pill low">&#9660; Lowest point</span>' : '') + (neg ? '<span class="pill err">&#9888; Below zero</span>' : '') + (d.items.some(function (x) { return x.check; }) ? '<span class="pill check">&#9888; Check</span>' : '');
+      t.push('<tr' + (i === lowIdx ? ' class="low"' : '') + '><td>' + formatUK(d.date, true) + (i === 0 ? ' <span class="pill today">Today</span>' : '') + '</td><td>' +
+        ins.map(function (x) { return itemHtml(Object.assign({ paid: false }, x, { label: labelFor(x) })); }).join('') + '</td><td>' +
+        outs.map(function (x) { return itemHtml(Object.assign({ paid: false }, x, { label: labelFor(x) })); }).join('') + '</td><td class="n' + (neg ? ' neg' : '') + '">' + money(d.closingPence) + '</td><td><div class="flags">' + flags + '</div></td></tr>');
+    });
+    t.push('</tbody></table></div>');
+    out.push(det('day', 'Day by day for the next 13 days', !!S.open.day, '<p class="small">Tick an item when it is paid.</p>' + t.join('')));
+    // overdue
+    var odBody = '<p class="small">Not in the running balance. Tick an item when it is settled.</p>';
+    if (!od.length) odBody += '<div class="ok">&#10003; Nothing overdue.</div>';
+    else {
+      odBody += '<div class="odrow odhead small"><span>Item</span><span class="d">Due date</span><span class="l">Days overdue</span><span class="t">Type</span><span class="m">Amount</span></div>';
+      od.forEach(function (x) {
+        odBody += '<div class="odrow">' + itemHtml(Object.assign({ paid: false }, x, { label: labelFor(x), amountPence: 0 })).replace(/<span class="amt[^>]*>[^<]*<\/span>/, '<span class="amt"></span>') +
+          '<span class="d">' + formatUK(x.due) + '</span><span class="l"><span class="pill warn">&#9888; ' + daysBetween(x.due, r.today) + ' days</span></span><span class="t">' + (x.kind === 'in' ? 'Receivable' : 'Payable') + '</span><span class="m">' + money(x.amountPence) + '</span></div>';
+      });
+    }
+    out.push(det('od', 'Overdue and unpaid (' + od.length + ')', odOpen, odBody));
+    // supplier invoices
+    var sb = '<p class="small">Check means the reader was unsure. The amount still counts.</p><div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th><th>Note</th><th>Action</th></tr></thead><tbody>';
+    S.bills.forEach(function (b) {
+      sb += '<tr><td>' + esc(b.supplier) + '</td><td>' + esc(b.ref) + '</td><td class="n">' + money(b.amountPence) + '</td><td>' + formatUK(b.due) + '</td><td>' +
+        (b.paid ? '<span class="pill home">Paid</span>' : b.check ? '<span class="pill check">&#9888; Check</span>' : '<span class="muted small">Looks fine</span>') + '</td><td class="small">' + esc(b.check ? b.note : '') + '</td><td>' +
+        (b.check && !b.paid ? '<button type="button" class="small" data-checked="' + esc(b.id) + '">I checked it</button>' : '') + '</td></tr>';
+    });
+    sb += '</tbody></table></div>';
+    var d = S.billDraft;
+    sb += '<h3>Add a supplier invoice</h3><form id="billForm" novalidate><div class="grid4">' +
+      '<div class="field"><label for="bSup">Supplier</label><select id="bSup">' + S.parties.filter(function (p) { return p.type === 'Supplier'; }).map(function (p) { return '<option' + (p.name === d.supplier ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label for="bRef">Invoice no</label><input type="text" id="bRef" value="' + esc(d.ref) + '"></div>' +
+      '<div class="field"><label for="bAmt">Amount due (£)</label><input type="text" id="bAmt" inputmode="decimal" value="' + esc(d.amount) + '"></div>' +
+      '<div class="field"><label for="bDue">Due date</label><input type="date" lang="en-GB" id="bDue" value="' + esc(d.due) + '"></div>' +
+      '<button type="submit" class="primary small">Add</button></div></form>' +
+      (S.billErr.length ? '<ul class="errlist" role="alert">' + S.billErr.map(function (e) { return '<li>&#9888; ' + esc(e) + '</li>'; }).join('') + '</ul>' : '');
+    out.push(det('sup', 'Supplier invoices (' + S.bills.length + (checks.length ? ', ' + checks.length + ' to check' : '') + ')', !!S.open.sup || S.billErr.length > 0, sb));
+    out.push(det('paid', 'Marked as paid (' + paid.length + ')', !!S.open.paid, '<p class="small">Untick to put an item back.</p><div class="paidlist">' + (paid.map(function (x) { return itemHtml(x); }).join('') || '<p class="small muted">None yet.</p>') + '</div>'));
+    $('cashBody').innerHTML = out.join('');
+    labelCells($('cashBody'));
+    if (focusKey) { var el = document.querySelector('[data-key="' + focusKey.replace(/"/g, '') + '"]'); if (el) el.focus(); focusKey = null; }
+  }
+  function labelFor(x) {
+    if (x.kind === 'in') { var i = S.invoices.filter(function (v) { return v.number === x.id; })[0]; return x.id + ' ' + (i ? i.client.name : ''); }
+    var b = S.bills.filter(function (v) { return v.id === x.id; })[0]; return b ? b.ref + ' ' + b.supplier : x.id;
+  }
+  $('opening').addEventListener('input', renderCash);
+  $('p-cash').addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.sec; if (k) S.open[k] = e.target.open; }, true);
+  $('cashBody').addEventListener('change', function (e) {
+    var key = e.target.dataset.key; if (!key) return;
+    var parts = key.split('|'), kind = parts[0], id = parts.slice(1).join('|');
+    if (kind === 'in') S.invoices.forEach(function (i) {
+      if (i.number !== id) return;
+      if (e.target.checked) {
+        var left = outstandingPence(i, S.payments);
+        if (left > 0) S.payments.push({ id: 'P' + ('0' + (S.payments.length + 1)).slice(-2), invoice: id, date: S.today, amountPence: left, method: 'Bank transfer', auto: true });
+      } else S.payments = S.payments.filter(function (p) { return !(p.invoice === id && p.auto); });
+    });
+    else S.bills.forEach(function (b) { if (b.id === id) b.paid = e.target.checked; });
+    focusKey = null; renderCash();
+    var next = document.querySelector('[data-key="' + key + '"]'); if (next) next.focus();
+    else { var sm = document.querySelector('#cashBody details[data-sec="paid"] summary'); if (sm) sm.focus(); }
+  });
+  $('cashBody').addEventListener('click', function (e) {
+    var id = e.target.dataset && e.target.dataset.checked; if (!id) return;
+    S.bills.forEach(function (b) { if (b.id === id) { b.check = false; b.note = ''; } }); renderCash();
+  });
+  $('cashBody').addEventListener('input', function (e) {
+    var m = { bRef: 'ref', bAmt: 'amount', bDue: 'due' }[e.target.id]; if (m) S.billDraft[m] = e.target.value;
+    if (e.target.id === 'bSup') S.billDraft.supplier = e.target.value;
+  });
+  $('cashBody').addEventListener('submit', function (e) {
+    e.preventDefault(); var d = S.billDraft, errs = [];
+    d.supplier = $('bSup').value; d.ref = $('bRef').value; d.amount = $('bAmt').value; d.due = $('bDue').value;
+    if (!d.ref.trim()) errs.push('The reference is empty. Fix: copy it from the supplier invoice, for example PBM-8950.');
+    var p = toPence(d.amount);
+    if (p === null) errs.push('The amount is not a number. Fix: type it like 250.00.'); else if (p <= 0) errs.push('The amount must be above zero. Fix: type the total on the invoice.');
+    if (!normaliseDate(d.due)) errs.push('The due date is missing or not a real date. Fix: pick the date printed on the invoice.');
+    if (!errs.length && S.bills.some(function (b) { return b.supplier === d.supplier && b.ref.toLowerCase() === d.ref.trim().toLowerCase(); })) errs.push('That invoice number is already in the list for this supplier. Fix: check it is not a repeat.');
+    S.billErr = errs;
+    if (!errs.length) {
+      S.bills.push({ id: 'SI' + (S.bills.length + 1 + Math.floor(Math.random() * 1000)), supplier: d.supplier, ref: d.ref.trim(), amountPence: p, due: normaliseDate(d.due), check: false, paid: false, note: '' });
+      S.billDraft = { supplier: d.supplier, ref: '', amount: '', due: '' };
+    }
+    renderCash();
+  });
+
+  /* ---------- import a price list ---------- */
+  var CHECK_GROUPS = [
+    { label: 'Codes unique', kinds: ['code'] },
+    { label: 'Names present', kinds: ['name'] },
+    { label: 'Price above zero', kinds: ['price'] },
+    { label: 'VAT rate present', kinds: ['vat'] },
+    { label: 'Known category', kinds: ['category'] },
+    { label: 'No odd characters', kinds: ['characters'] },
+    { label: 'Images match', kinds: ['image'] },
+    { label: 'Headings present', kinds: ['format'] }
+  ];
+  var impResult = null;
+  function categories() { var c = PRODUCT_CATEGORIES.slice(); S.products.forEach(function (p) { if (c.indexOf(p.category) < 0) c.push(p.category); }); return c; }
+  function renderImport() {
+    $("impText").classList.toggle("has", !!$("impText").value);
+    var text = $('impText').value; impResult = null;
+    if (!text.trim() && !S.importFiles.length) { $('impChecks').innerHTML = '<p class="muted">The checks run as soon as you paste a list or choose a file.</p>'; $('impApprove').disabled = true; return; }
+    impResult = checkPriceList(text, categories(), S.importFiles.map(function (f) { return { name: f.name, type: f.type, size: f.size }; }));
+    var formatBad = impResult.problems.some(function (p) { return p.kind === 'format'; });
+    var groups = formatBad ? CHECK_GROUPS.slice(-1) : CHECK_GROUPS.slice(0, -1).filter(function (g) { return g.kinds[0] !== 'image' || impResult.hasImages; });
+    $('impChecks').innerHTML = '<ul class="checklist">' + groups.map(function (g) {
+      var probs = impResult.problems.filter(function (p) { return g.kinds.indexOf(p.kind) >= 0; });
+      if (!probs.length) return '<li class="ok"><span aria-hidden="true">&#10003;</span><span>' + g.label + '</span><span class="st">Passed</span></li>';
+      var more = probs.length > 4 ? '<li>And ' + (probs.length - 4) + ' more. Fix these first, then the rest show.</li>' : '';
+      return '<li class="bad"><span aria-hidden="true">&#9888;</span><span>' + g.label + '</span><span class="st">' + probs.length + ' to fix</span><ul class="fixes">' +
+        probs.slice(0, 4).map(function (p) { return '<li>' + esc(p.text) + '</li>'; }).join('') + more + '</ul></li>';
+    }).join('') + '</ul>';
+    $('impApprove').disabled = !impResult.ok;
+  }
+  $('impText').addEventListener('input', function () { $('impStatus').textContent = ''; renderImport(); });
+  $('impFile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return; $('impName').textContent = f.name;
+    var rd = new FileReader(); rd.onload = function () { $('impText').value = String(rd.result); $('impStatus').textContent = ''; renderImport(); }; rd.readAsText(f);
+  });
+  $('impClear').addEventListener('click', function () { S.importFiles = []; $('impImgs').value = ''; $('impImgName').textContent = ''; $('impText').value = ''; $('impFile').value = ''; $('impName').textContent = ''; $('impStatus').textContent = ''; renderImport(); });
+  $('impApprove').addEventListener('click', function () {
+    if (!impResult || !impResult.ok) return;
+    var imgs = {}; S.importFiles.forEach(function (f) { imgs[f.name.toLowerCase()] = f.dataUrl; });
+    var r = applyPriceList(S.products, impResult.rows, imgs); S.products = r.products; S.importFiles = []; $('impImgs').value = ''; $('impImgName').textContent = '';
+    $('impText').value = ''; $('impFile').value = ''; $('impName').textContent = '';
+    renderProducts(); renderImport();
+    $('impStatus').innerHTML = '<span style="color:var(--good)">&#10003; Price list imported: ' + r.added + ' added, ' + r.updated + ' updated.</span>';
+  });
+  $('impImgs').addEventListener('change', function () {
+    var list = Array.prototype.slice.call(this.files || []); if (!list.length) return;
+    var left = list.length; S.importFiles = [];
+    $('impImgName').textContent = list.length === 1 ? list[0].name : list.length + ' images chosen';
+    list.forEach(function (f) {
+      var rec = { name: f.name, type: f.type, size: f.size, dataUrl: '' }; S.importFiles.push(rec);
+      var rd = new FileReader(); rd.onload = function () { rec.dataUrl = String(rd.result); if (--left === 0) { $('impStatus').textContent = ''; renderImport(); } };
+      rd.onerror = function () { if (--left === 0) renderImport(); }; rd.readAsDataURL(f);
+    });
+  });
+  function loadSample(text) { $('impText').value = text; $('impStatus').textContent = ''; showTab('product'); }
+  $('sampleErr').addEventListener('click', function () { loadSample(S.samples.errors); });
+  $('sampleOk').addEventListener('click', function () { loadSample(S.samples.clean); });
+
+  /* ---------- payments ---------- */
+  function openInvoices() { return S.invoices.filter(function (i) { return outstandingPence(i, S.payments) > 0; }); }
+  function sumOwed(list) { var t = 0; list.forEach(function (i) { t += outstandingPence(i, S.payments); }); return t; }
+  function renderPay() {
+    var open = openInvoices(), d = S.payDraft;
+    $('rNeeds').innerHTML = '<h2>' + open.length + (open.length === 1 ? ' invoice' : ' invoices') + ' still owed, ' + money(sumOwed(open)) + '</h2><p>Record each payment as it arrives. A part payment is fine: type what arrived.</p>';
+    $('pInv').innerHTML = '<option value="">Choose an invoice</option>' + open.map(function (i) {
+      return '<option value="' + esc(i.number) + '"' + (d.invoice === i.number ? ' selected' : '') + '>' + esc(i.number) + ' ' + esc(i.client.name) + ', ' + money(outstandingPence(i, S.payments)) + ' owed</option>';
+    }).join('');
+    $('pMethod').innerHTML = PAYMENT_METHODS.map(function (m) { return '<option' + (d.method === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('');
+    $('pDate').value = d.date; $('pAmt').value = d.amount;
+    var list = S.payments.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    $('payBody').innerHTML = list.map(function (p) {
+      return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.invoice) + '</td><td>' + formatUK(p.date) + '</td><td class="n">' + money(p.amountPence) + '</td><td>' + esc(p.method) + '</td></tr>';
+    }).join('');
+    $('paySum').textContent = 'Payments (' + list.length + ')';
+    labelCells($('p-record'));
+  }
+  ['pInv', 'pDate', 'pAmt', 'pMethod'].forEach(function (id) {
+    $(id).addEventListener('input', function () { S.payDraft = { invoice: $('pInv').value, date: $('pDate').value, amount: $('pAmt').value, method: $('pMethod').value }; });
+  });
+  $('payBtn').addEventListener('click', function () {
+    var d = S.payDraft = { invoice: $('pInv').value, date: $('pDate').value, amount: $('pAmt').value, method: $('pMethod').value };
+    var errs = checkPayment(d, S.invoices, S.payments, S.today), box = $('payChecks');
+    $('payStatus').textContent = '';
+    if (errs.length) {
+      box.hidden = false;
+      box.innerHTML = '<strong>&#9888; ' + errs.length + (errs.length === 1 ? ' thing' : ' things') + ' to fix before recording</strong><ul class="errlist">' + errs.map(function (e) { return '<li>' + esc(e.text) + '</li>'; }).join('') + '</ul>';
+      $('payStatus').innerHTML = '<span class="err">&#9888; Not recorded.</span>'; return;
+    }
+    box.hidden = true; box.innerHTML = '';
+    var pay = buildPayment(d, S.payments); S.payments.push(pay);
+    var inv = S.invoices.filter(function (i) { return i.number === pay.invoice; })[0], left = outstandingPence(inv, S.payments);
+    S.payDraft = { invoice: '', date: S.today, amount: '', method: 'Bank transfer' };
+    renderPay();
+    $('payStatus').innerHTML = '<span style="color:var(--good)">&#10003; Recorded: ' + money(pay.amountPence) + ' against ' + esc(pay.invoice) + '. ' + (left > 0 ? 'Part paid, ' + money(left) + ' still owed.' : 'Paid in full.') + '</span>';
+  });
+
+  /* ---------- overdue and reminders ---------- */
+  function lateRows() { return buildAgeing(S.invoices, S.payments, S.today).rows.filter(function (r) { return r.daysLate >= 1; }); }
+  function reminderFor(number) {
+    var inv = S.invoices.filter(function (i) { return i.number === number; })[0]; if (!inv) return null;
+    var t = reminderText(inv, outstandingPence(inv, S.payments), S.today, COMPANY.name);
+    return { inv: inv, subject: t.subject, body: t.body };
+  }
+  function renderOverdue() {
+    var late = lateRows(), total = 0; late.forEach(function (r) { total += r.owedPence; });
+    $('oNeeds').innerHTML = late.length ?
+      '<h2>' + late.length + (late.length === 1 ? ' invoice is' : ' invoices are') + ' overdue, ' + money(total) + '</h2><p><strong>Decision:</strong> who to remind first. The oldest is at the top. A reminder is a draft: nothing is sent until you press Send in Gmail.</p>' :
+      '<h2>Nothing is overdue</h2><p>Every open invoice is still inside its payment terms.</p>';
+    $('odBody').innerHTML = late.length ? late.map(function (r) {
+      return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
+        '<td><button type="button" class="small" data-rem="' + esc(r.number) + '"' + (S.reminder === r.number ? ' aria-pressed="true"' : '') + '>Reminder draft</button></td></tr>';
+    }).join('') : '<tr><td colspan="6">Nothing is overdue.</td></tr>';
+    $('allDrafts').disabled = !late.length;
+    var rem = S.reminder && late.some(function (r) { return r.number === S.reminder; }) ? reminderFor(S.reminder) : null;
+    $('remSec').hidden = !rem;
+    if (rem) { $('remTitle').textContent = 'Reminder draft for ' + rem.inv.number; $('remBox').textContent = 'To: ' + rem.inv.client.email + '\nSubject: ' + rem.subject + '\n\n' + rem.body; }
+    labelCells($('p-overdue'));
+  }
+  $('odBody').addEventListener('click', function (e) {
+    var n = e.target.dataset && e.target.dataset.rem; if (!n) return;
+    S.reminder = n; $('remStatus').textContent = ''; renderOverdue(); $('remSec').scrollIntoView({ block: 'nearest' });
+  });
+  $('allDrafts').addEventListener('click', function () {
+    var late = lateRows(); if (!late.length) return;
+    $('odStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + late.length + (late.length === 1 ? ' reminder draft is' : ' reminder drafts are') + ' in Gmail > Drafts. Read each one and press Send yourself. Nothing has been sent.</span>';
+  });
+  $('draftRem').addEventListener('click', function () {
+    var r = S.reminder && reminderFor(S.reminder); if (!r) return;
+    $('remStatus').innerHTML = '<span style="color:var(--good)">&#10003; Draft created in Gmail for ' + esc(r.inv.client.name) + ' (' + esc(r.inv.client.email) + '). Open Gmail to read it and press Send.</span>';
+  });
+  $('copyRem').addEventListener('click', function () {
+    var t = $('remBox').textContent, ok = function () { $('remStatus').textContent = 'Copied. Paste it into an email.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { $('remStatus').textContent = 'Select the text above and copy it.'; });
+    else $('remStatus').textContent = 'Select the text above and copy it.';
+  });
+
+  /* ---------- reports ---------- */
+  var FULLMONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function monthLabel(m) { return FULLMONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
+  function renderMonths() {
+    var ms = S.invoices.map(function (i) { return monthOf(i.issueDate); }).concat([monthOf(S.today)]).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort().reverse();
+    if (ms.indexOf(S.month) < 0) S.month = ms[0];
+    document.querySelectorAll('select[data-month]').forEach(function (sel) {
+      sel.innerHTML = ms.map(function (m) { return '<option value="' + m + '"' + (m === S.month ? ' selected' : '') + '>' + monthLabel(m) + '</option>'; }).join('');
+    });
+  }
+  document.querySelectorAll('select[data-month]').forEach(function (sel) { sel.addEventListener('change', function () { S.month = this.value; renderAll(); var again = $(sel.id); if (again) again.focus(); }); });
+  function renderAgeing() {
+    var ag = buildAgeing(S.invoices, S.payments, S.today), od = ag.totalPence - ag.bands['current'].pence, old = ag.bands['61+'];
+    $('aNeeds').innerHTML = od > 0 ?
+      '<h2>' + money(od) + ' is overdue</h2><p>' + money(old.pence) + ' of it is more than 60 days overdue. <strong>Decision:</strong> who to chase first, and who needs a phone call.</p>' :
+      '<h2>Nothing is overdue</h2><p>' + money(ag.totalPence) + ' is still inside its payment terms.</p>';
+    $('ageStats').innerHTML = AGEING_BANDS.map(function (b) {
+      var x = ag.bands[b.key];
+      return statHtml(x.count && (b.key === '31-60' || b.key === '61+') ? 'warn' : '', b.label, money(x.pence), x.count + (x.count === 1 ? ' invoice' : ' invoices'));
+    }).join('');
+    $('ageBody').innerHTML = ag.rows.map(function (r) {
+      var label = AGEING_BANDS.filter(function (b) { return b.key === r.band; })[0].label;
+      return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + (r.daysLate < 0 ? '&ndash;' : r.daysLate) + '</td><td class="n">' + money(r.owedPence) + '</td>' +
+        '<td><span class="pill ' + (r.band === 'current' ? 'home' : 'check') + '">' + (r.band === 'current' ? '' : '&#9888; ') + label + '</span></td></tr>';
+    }).join('') || '<tr><td colspan="6">Nothing is owed.</td></tr>';
+    $('ageSum').textContent = 'Invoices (' + ag.rows.length + ')';
+    labelCells($('p-ageing'));
+  }
+  function renderVat() {
+    var v = buildVatSummary(S.invoices, S.month), rows = '';
+    v.byRate.forEach(function (r) { rows += '<tr><td>' + r.ratePct + '%</td><td class="n">' + money(r.net) + '</td><td class="n">' + money(r.vat) + '</td></tr>'; });
+    if (v.overseasNetPence) rows += '<tr><td>Overseas sales, no VAT charged</td><td class="n">' + money(v.overseasNetPence) + '</td><td class="n">' + money(0) + '</td></tr>';
+    if (!v.invoiceCount) rows = '<tr><td colspan="3">No invoices were issued in ' + monthLabel(S.month) + '.</td></tr>';
+    else rows += '<tr class="total"><td>All rates</td><td class="n">' + money(v.totalNetPence) + '</td><td class="n">' + money(v.totalVatPence) + '</td></tr>';
+    $('vatBody').innerHTML = rows;
+    $('vNeeds').innerHTML = '<h2>VAT on sales in ' + monthLabel(S.month) + ': ' + money(v.totalVatPence) + '</h2><p>On ' + money(v.totalNetPence) + ' of sales (excl. VAT) across ' + v.invoiceCount + (v.invoiceCount === 1 ? ' invoice' : ' invoices') + '. <strong>Decision:</strong> do these totals look right before they go to your accountant?</p>';
+    $('vatNote').textContent = 'VAT on sales only, from invoices issued in the month, at the rates in the Product list. VAT on purchases is not included. Your accountant files the return.';
+    labelCells($('p-vat'));
+  }
+  function renderSalesBy() {
+    var sb = buildSalesBy(S.invoices, S.month), top = sb.byClient[0];
+    $('sNeeds').innerHTML = top ? '<h2>' + esc(top.name) + ' bought the most in ' + monthLabel(S.month) + '</h2><p>' + money(top.netPence) + ' of ' + money(sb.totalNetPence) + ' sales (excl. VAT). <strong>Decision:</strong> where to spend your time next month.</p>' :
+      '<h2>No sales in ' + monthLabel(S.month) + '</h2><p>Pick another month above.</p>';
+    $('scBody').innerHTML = sb.byClient.map(function (c) { return '<tr><td>' + esc(c.name) + '</td><td class="n">' + c.invoices + '</td><td class="n">' + money(c.netPence) + '</td></tr>'; }).join('') || '<tr><td colspan="3">No sales this month.</td></tr>';
+    $('spBody').innerHTML = sb.byProduct.map(function (p) { return '<tr><td>' + esc(p.sku) + '</td><td>' + esc(p.description) + '</td><td class="n">' + p.qty + '</td><td class="n">' + money(p.netPence) + '</td></tr>'; }).join('') || '<tr><td colspan="4">No sales this month.</td></tr>';
+    labelCells($('p-salesby'));
+  }
+  function renderPack() {
+    var me = buildMonthEnd({ month: S.month, today: S.today, invoices: S.invoices, payments: S.payments, bills: S.bills, clients: ctx().clients });
+    var first = me.rows.filter(function (r) { return r.status === 'Check'; })[0];
+    $('kNeeds').innerHTML = '<h2>' + me.ready + ' of ' + me.total + ' items are ready</h2><p><strong>Decision:</strong> can the pack go to your accountant' + (first ? ', or must something be fixed first?' : '? Everything is ready.') + (first ? '</p><p class="warnline">&#9888; ' + esc(first.item) + ': ' + esc(first.note) : '') + '</p>';
+    $('packBody').innerHTML = me.rows.map(function (r) {
+      return '<tr><td>' + esc(r.item) + '</td><td>' + esc(r.source) + '</td><td>' + esc(r.detail) + '</td><td><span class="pill ' + (r.status === 'Ready' ? 'home' : 'check') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : '&#9888; Check') + '</span></td><td>' + esc(r.note) + '</td></tr>';
+    }).join('');
+    labelCells($('p-pack'));
+  }
+
+  /* ---------- today + reset ---------- */
+  $('today').addEventListener('change', function () {
+    var v = normaliseDate(this.value);
+    if (!v) { $('todayMsg').textContent = 'Fix: that is not a real date. The old date is kept.'; this.value = S.today; return; }
+    $('todayMsg').textContent = ''; S.today = v; S.form.date = v; S.month = v.slice(0, 7); S.payDraft.date = v; renderAll();
+  });
+  $('resetBtn').addEventListener('click', function () { var o = $('opening').value; S = fresh(); $('today').value = S.today; $('opening').value = S.opening; $('todayMsg').textContent = ''; $('issueStatus').textContent = ''; S.importFiles = []; $('impImgName').textContent = ''; $('impText').value = ''; $('pSearch').value = ''; $('pCat').value = ''; $('impStatus').textContent = ''; $('payStatus').textContent = ''; $('payChecks').hidden = true; $('remStatus').textContent = ''; $('odStatus').textContent = ''; showTab('issue'); });
+
+  function labelCells(root) {
+    root.querySelectorAll('table').forEach(function (t) {
+      var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.trim(); });
+      t.querySelectorAll('tbody tr').forEach(function (tr) {
+        Array.prototype.forEach.call(tr.children, function (td, i) {
+          td.setAttribute('data-label', heads[i] || '');
+          var empty = td.textContent.trim() === '' && !td.querySelector('input,select,button,.thumb');
+          td.classList.toggle('e', empty);
+        });
+      });
+    });
+  }
+  function renderAll() {
+    renderMonths();
+    if (!$('p-log').hidden) renderLog();
+    if (!$('p-record').hidden) renderPay();
+    if (!$('p-overdue').hidden) renderOverdue();
+    if (!$('p-ageing').hidden) renderAgeing();
+    if (!$('p-vat').hidden) renderVat();
+    if (!$('p-salesby').hidden) renderSalesBy();
+    if (!$('p-pack').hidden) renderPack();
+    if (!$('p-product').hidden) { renderProducts(); renderImport(); }
+    if (!$('p-parties').hidden) renderParties();
+    if (!$('p-issue').hidden) renderIssue();
+    if (!$('p-cash').hidden) renderCash();
+    labelCells(document);
+  }
+  function wrapRefs(root) {
+    var re = /\b[A-Z]{2,4}-\d{4}(?:-\d{4})?\b/, w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), hits = [], n;
+    while ((n = w.nextNode())) { var p = n.parentNode; if (p.classList && p.classList.contains('nb')) continue; if (/^(TEXTAREA|SCRIPT|STYLE|OPTION|SELECT)$/.test(p.nodeName)) continue; if (re.test(n.nodeValue)) hits.push(n); }
+    hits.forEach(function (t) {
+      var f = document.createDocumentFragment(), parts = t.nodeValue.split(/(\b[A-Z]{2,4}-\d{4}(?:-\d{4})?\b)/);
+      parts.forEach(function (x, i) { if (i % 2) { var sp = document.createElement('span'); sp.className = 'nb'; sp.textContent = x; f.appendChild(sp); } else if (x) f.appendChild(document.createTextNode(x)); });
+      t.parentNode.replaceChild(f, t);
+    });
+  }
+  new MutationObserver(function () { wrapRefs(document.getElementById('main')); }).observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true });
+  S = fresh(); $('today').value = S.today; $('opening').value = S.opening; showTab('issue');
+  window.__demo = { state: function () { return S; } };
+})();
+</script>
+</body>
+</html>

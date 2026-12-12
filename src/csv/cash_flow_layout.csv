@@ -1,0 +1,7 @@
+Cell,What goes there
+B1,"Opening balance, typed by you"
+B2,=TODAY()
+B3,13
+A5:F5,"Date, Cash in, Cash out, Net cash flow, Closing balance, Flag"
+A6:F18,"One row per day, made by ""Set up the Cash flow tab"""
+A21 onwards,Overdue lists (formulas)
