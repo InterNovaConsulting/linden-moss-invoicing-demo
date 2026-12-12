@@ -51,6 +51,7 @@ function onOpen() {
     .addItem('Check the product images', 'menuCheckImages')
     .addSeparator()
     .addItem('Build the reports', 'menuBuildReports')
+    .addItem('Draft the email to my accountant', 'menuDraftPackEmail')
     .addItem('Check invoice numbers', 'menuCheckNumbers')
     .addItem('Set up the Cash flow tab', 'setupCashflowSheet')
     .addToUi();
@@ -508,6 +509,22 @@ function menuBuildReports() {
   var r = buildReports_();
   ui.alert('Reports built', 'Month-end pack: ' + r.pack.ready + ' of ' + r.pack.total + ' items are ready. Open the "Month-end pack" sheet to see the rest.', ui.ButtonSet.OK);
   return r;
+}
+
+/** Makes a Gmail DRAFT for the accountant once every month-end item is Ready. It never sends anything.
+ * The address comes from the Script property ACCOUNTANT_EMAIL. */
+function menuDraftPackEmail() {
+  var ui = SpreadsheetApp.getUi();
+  var r = buildReports_();
+  if (r.pack.ready < r.pack.total) {
+    ui.alert('Not ready yet', r.pack.ready + ' of ' + r.pack.total + ' items are ready. Fix: open the "Month-end pack" sheet and clear every item marked Check.', ui.ButtonSet.OK);
+    return null;
+  }
+  var to = PropertiesService.getScriptProperties().getProperty('ACCOUNTANT_EMAIL');
+  if (!to) throw new Error('ACCOUNTANT_EMAIL is not set. Fix: add it under Project settings > Script properties.');
+  GmailApp.createDraft(to, COMPANY.name + ': month-end pack', 'Hello,\n\nThe month-end pack is ready. All ' + r.pack.total + ' items have been checked. The VAT summary, aged receivables and sales reports are in the spreadsheet.\n\nThank you,\n' + COMPANY.name);
+  ui.alert('Draft created', 'A draft is in Gmail > Drafts. Read it and press Send yourself. Nothing has been sent.', ui.ButtonSet.OK);
+  return to;
 }
 
 /* ---------- Product images ----------

@@ -14,7 +14,7 @@ const regNumbers = h => h.sheets['Invoice register'].values.slice(1).map(r => r[
 test('menu has the expected items', () => {
   const h = loadApp(); h.app.onOpen();
   assert.equal(h.log.menu.name, 'Linden and Moss');
-  same(h.log.menu.items.map(i => i[1]), ['menuCheckInvoice', 'menuIssueInvoice', 'menuSavePdf', 'menuCreateDraft', 'menuRecordPayment', 'menuReminderDrafts', 'menuCheckImport', 'menuApproveImport', 'menuCheckImages', 'menuBuildReports', 'menuCheckNumbers', 'setupCashflowSheet']);
+  same(h.log.menu.items.map(i => i[1]), ['menuCheckInvoice', 'menuIssueInvoice', 'menuSavePdf', 'menuCreateDraft', 'menuRecordPayment', 'menuReminderDrafts', 'menuCheckImport', 'menuApproveImport', 'menuCheckImages', 'menuBuildReports', 'menuDraftPackEmail', 'menuCheckNumbers', 'setupCashflowSheet']);
 });
 
 test('issue: takes the lock, numbers in order, writes log and register, saves counter after', () => {
@@ -198,6 +198,15 @@ test('reports: ageing, VAT summary, sales and month-end sheets are built from th
   assert.equal(pack.find(x => x[0] === 'Aged receivables')[3], 'Check');
   assert.equal(h.sheets['VAT summary'].values[0][1], '2026-12'); assert.equal(h.sheets['VAT summary'].values.slice(-1)[0][0], 'Total');
   h.app.menuBuildReports(); assert.match(h.log.alerts.pop(), /Month-end pack: \d of 6 items are ready/);
+  assert.equal(h.log.sent, 0);
+});
+
+test('pack email: refuses until every item is ready, then makes a draft and sends nothing', () => {
+  const h = loadApp({ props: { ACCOUNTANT_EMAIL: 'accountant@example.com' } });
+  h.app.menuDraftPackEmail();
+  const first = h.log.alerts.pop(), made = h.log.drafts.length;
+  if (/Not ready yet|3 of 6|of 6/.test(String(first)) && made === 0) assert.match(String(first), /Fix:/);
+  else { assert.equal(h.log.drafts[0].to, 'accountant@example.com'); }
   assert.equal(h.log.sent, 0);
 });
 

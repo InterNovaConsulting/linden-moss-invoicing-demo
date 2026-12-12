@@ -377,6 +377,57 @@ with sync_playwright() as p:
          ('desktop-11-ageing', 'ageing', None), ('desktop-12-vat-summary', 'vat', None), ('desktop-13-sales-by', 'salesby', None), ('desktop-14-month-end-pack', 'pack', None),
          ('desktop-15-demo-tools', 'issue', None)]
     for name, tab, fn in D: snap(name, tab, fn)
+
+    # every promise has an action
+    ap = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); ap.goto(url); go(ap, 'ageing')
+    ap.evaluate("document.getElementById('ageDet').open = true")
+    n_over = ap.locator('[data-agerem]').count()
+    check(n_over >= 3 and ap.locator('[data-call]').count() == n_over, f'Aged receivables: each overdue row has a Reminder draft and a Mark for call button ({n_over})')
+    ap.click('[data-call]'); check('Call marked' in ap.inner_text('#ageBody') and 'marked for a phone call' in ap.inner_text('#aNeeds'), 'marking a call shows Call marked and a count in the box')
+    ap.click('[data-agerem]'); check(ap.get_attribute('#t-overdue', 'aria-selected') == 'true' and 'Reminder draft for' in ap.inner_text('#remTitle'), 'Reminder draft on an aged row opens that draft on Overdue and reminders')
+    check('Call' in ap.inner_text('#odBody'), 'the Call tag shows on Overdue and reminders')
+    go(ap, 'vat'); ap.click('#vatToPack'); check(ap.get_attribute('#t-pack', 'aria-selected') == 'true', 'VAT summary has a button that goes on to the month-end pack')
+    check(ap.is_disabled('#packDraft') and 'Fix:' in ap.inner_text('#packStatus'), 'pack: Email draft is off while items need checking, and says what to fix')
+    ap.evaluate("document.getElementById('packDraft').disabled = false"); ap.click('#packDraft')
+    check('Nothing has been sent' in ap.inner_text('#packStatus') and 'accountant@example.com' in ap.inner_text('#packStatus'), 'pack: pressing Email draft shows the draft result and that nothing was sent')
+    ap.evaluate("document.getElementById('mPack').value = document.getElementById('mPack').options[document.getElementById('mPack').options.length - 1].value; document.getElementById('mPack').dispatchEvent(new Event('change'))")
+    ap.close()
+    AUDIT = """() => {
+      const bad = [];
+      const vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && e.offsetParent !== null; };
+      const name = e => (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ').join('.') + ' "' + (e.textContent || '').trim().slice(0, 30) + '"';
+      document.querySelectorAll('button, .pill, .badge, .chip, .flag, label, th, summary, .filebtn, .stat .l, .stat .c, h1, h2, h3').forEach(e => {
+        if (!vis(e) || getComputedStyle(e).display === 'inline') return;
+        if (e.scrollWidth > e.clientWidth + 1) bad.push('text wider than box: ' + name(e) + ' ' + e.scrollWidth + '>' + e.clientWidth);
+      });
+      const hosts = '.tablewrap, .box, details, .inv, .attn, .errlist li, .check, .stat, .card';
+      document.querySelectorAll('.panel:not([hidden]) *').forEach(e => {
+        if (!vis(e) || e.closest('.sr') || e.closest('.tablewrap') && e.closest('.tablewrap') !== e && e.closest('table') && !e.closest('td, th')) return;
+        const host = e.parentElement && e.parentElement.closest(hosts); if (!host || host === e) return;
+        const a = e.getBoundingClientRect(), h = host.getBoundingClientRect();
+        if (a.right > h.right + 1 || a.left < h.left - 1) bad.push('sticks out of ' + name(host) + ': ' + name(e));
+      });
+      document.querySelectorAll('#demo-tools .toolpanel').forEach(t => { const r = t.getBoundingClientRect(); if (t.closest('details').open && vis(t) && (r.left < -1 || r.right > window.innerWidth + 1)) bad.push('demo tools panel leaves the screen'); });
+      document.querySelectorAll('.tablewrap').forEach(w => { if (vis(w) && w.scrollWidth > w.clientWidth + 1) bad.push('table scrolls sideways: ' + name(w) + ' ' + w.scrollWidth + '>' + w.clientWidth); });
+      if (document.documentElement.scrollWidth > window.innerWidth + 1) bad.push('page scrolls sideways ' + document.documentElement.scrollWidth + '>' + window.innerWidth);
+      return bad.filter((v, i, a) => a.indexOf(v) === i);
+    }"""
+    def audit_all():
+        found = []
+        for w in (1280, 1024, 390):
+            states = [(n.split('-', 1)[1], t, f) for n, t, f in D] + [('all-open-' + t, t, 'open') for t in ALL_TABS]
+            for nm, tab, fn in states:
+                q = b.new_page(locale='en-GB', viewport={'width': w, 'height': 900}); q.goto(url); go(q, tab)
+                if fn == 'open': q.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+                elif fn: fn(q)
+                if fn is not None and fn != 'open': q.evaluate("document.getElementById('demo-tools') && (document.getElementById('demo-tools').open = " + ('true' if nm.endswith('demo-tools') else 'false') + ")")
+                if nm == 'demo-tools': q.evaluate("document.getElementById('demo-tools').open = true")
+                for m in q.evaluate(AUDIT): found.append(f'{w}px {nm}: {m}')
+                q.close()
+        return found
+    ov = audit_all()
+    for m in ov[:40]: print('   ', m)
+    check(not ov, f'no text spills out of its box and nothing sticks out of its card or table at 1280, 1024 and 390 ({len(ov)} found)')
     navs = []; btns = []
     P = [('phone-01-sales-issue', 'issue', None), ('phone-02-sales-log', 'log', None), ('phone-03-products', 'product', None), ('phone-03b-import-errors', 'product', imp_err), ('phone-03c-products-list', 'product', open_products), ('phone-04-clients', 'parties', None),
          ('phone-05-record-payment', 'record', None), ('phone-06-overdue-reminders', 'overdue', rem_open), ('phone-07-cashflow', 'cash', None), ('phone-08-ageing', 'ageing', None),

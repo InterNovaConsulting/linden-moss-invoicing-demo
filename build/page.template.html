@@ -86,7 +86,7 @@ td.n,th.n{text-align:right}
 .lines .qty,.lines .price{text-align:right;width:100%}
 .lines td{padding:var(--s1)}
 .lines .sku{min-width:0}
-.item{display:grid;grid-template-columns:24px minmax(0,1fr) 104px;gap:var(--s1);align-items:center;margin:4px 0}
+.item{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(104px,max-content);gap:var(--s1);align-items:center;margin:4px 0}
 .item input{margin:0}
 .item .amt{text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
 .paidlist{max-width:720px}
@@ -142,6 +142,8 @@ th,td{padding-left:12px;padding-right:12px}
   .tablewrap table:not(.t-lines) td.e{display:none}
   .tablewrap table:not(.t-lines) tr.low{border-color:var(--teal);border-width:2px}
   .t-day td:nth-child(5){padding-left:var(--s2);padding-right:var(--s2)}
+  .t-day .item{grid-template-columns:24px minmax(0,1fr)}.t-day .item .amt{grid-column:2;text-align:left}
+  .tablewrap table.t-day td{grid-template-columns:96px minmax(0,1fr)!important}
   .odrow{grid-template-columns:minmax(0,1fr) 1fr}
 }
 
@@ -252,7 +254,7 @@ details h3{margin:var(--sp-field) 0 var(--sp-below);font-size:1.3rem}
   .tablewrap table.t-prod:not(.t-lines) td:nth-child(1)::before,.tablewrap table.t-prod:not(.t-lines) td:nth-child(2)::before,.tablewrap table.t-prod:not(.t-lines) td:nth-child(3)::before,.tablewrap table.t-prod:not(.t-lines) td:nth-child(9)::before{display:none}
   .t-party:not(.t-sup) td:nth-child(2),.t-party td:nth-child(3),.t-party td:nth-child(6){display:none!important}
 }
-@media(max-width:1000px){
+@media(max-width:1080px){
   .t-lines{min-width:0;table-layout:auto}.t-lines thead{display:none}.t-lines,.t-lines tbody{display:block}
   .t-lines tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s2);align-items:end;padding:var(--s2);height:auto;border-bottom:1px solid var(--line)}
   .t-lines td{display:block;padding:0;border:0;background:none;height:auto}
@@ -298,7 +300,7 @@ textarea{font:inherit;border:1.5px solid var(--teal);border-radius:6px;padding:1
 .checklist .fixes{grid-column:2/4;margin:0;padding:0;list-style:none;display:grid;gap:6px;color:var(--maroon);font-weight:600}
 .remtext{white-space:pre-wrap;line-height:1.6}
 .t-pay{min-width:760px}.t-pay th:nth-child(1){width:110px}.t-pay th:nth-child(2){width:170px}.t-pay th:nth-child(3){width:150px}.t-pay th:nth-child(4){width:130px}
-.t-od,.t-age{min-width:900px}.t-od th:nth-child(1),.t-age th:nth-child(1){width:170px}.t-od th:nth-child(3),.t-age th:nth-child(3){width:150px}.t-od th:nth-child(4),.t-age th:nth-child(4){width:120px}.t-od th:nth-child(5),.t-age th:nth-child(5){width:150px}.t-od th:nth-child(6){width:190px}.t-age th:nth-child(6){width:152px}
+.t-od,.t-age{min-width:900px}.t-od th:nth-child(1),.t-age th:nth-child(1){width:170px}.t-od th:nth-child(3),.t-age th:nth-child(3){width:150px}.t-od th:nth-child(4),.t-age th:nth-child(4){width:120px}.t-od th:nth-child(5),.t-age th:nth-child(5){width:150px}.t-od th:nth-child(6){width:190px}.t-age th:nth-child(6){width:152px}.t-age th:nth-child(7){width:270px}.t-age{min-width:1060px}.t-age td:nth-child(7) .imgbtns button{min-width:0}
 .t-vat{min-width:640px}.t-vat th:nth-child(2),.t-vat th:nth-child(3){width:190px}
 .t-sc,.t-sp{min-width:720px}.t-sc th:nth-child(2){width:120px}.t-sc th:nth-child(3),.t-sp th:nth-child(4){width:190px}.t-sp th:nth-child(1){width:190px}.t-sp th:nth-child(3){width:120px}
 .t-pack{min-width:960px}.t-pack th:nth-child(1){width:240px}.t-pack th:nth-child(2){width:190px}.t-pack th:nth-child(4){width:152px}
@@ -578,7 +580,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
     <div class="sec">
       <h2>Invoices still owed</h2>
       <details id="ageDet"><summary id="ageSum">Invoices</summary>
-      <div class="tablewrap"><table class="t-age"><thead><tr><th>Invoice no</th><th>Client</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th>Band</th></tr></thead><tbody id="ageBody"></tbody></table></div>
+      <div class="tablewrap"><table class="t-age"><thead><tr><th>Invoice no</th><th>Client</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th>Band</th><th>Action</th></tr></thead><tbody id="ageBody"></tbody></table></div>
       </details>
     </div>
   </section>
@@ -594,6 +596,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
       <h2>VAT on sales</h2>
       <div class="tablewrap"><table class="t-vat"><thead><tr><th>VAT rate</th><th class="n">Amount excl. VAT</th><th class="n">VAT</th></tr></thead><tbody id="vatBody"></tbody></table></div>
       <p class="small" id="vatNote"></p>
+      <div class="btnrow"><button type="button" id="vatToPack">Check it in the month-end pack</button></div>
     </div>
   </section>
 
@@ -623,6 +626,8 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
     </div>
     <div class="sec">
       <h2>What goes to your accountant</h2>
+      <div class="btnrow two"><button type="button" id="packDraft" class="primary">Email draft</button></div>
+      <p id="packStatus" class="status" role="status"></p>
       <div class="tablewrap"><table class="t-pack"><thead><tr><th>Item</th><th>Where it comes from</th><th>What is in it</th><th>Status</th><th>Note</th></tr></thead><tbody id="packBody"></tbody></table></div>
     </div>
   </section>
@@ -668,7 +673,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
     return {
       today: seed.demoToday, opening: (seed.opening / 100).toFixed(2), products: seed.products, parties: seed.parties,
       invoices: seed.invoices, payments: seed.payments, bills: seed.bills, samples: seed.samples, counters: counters, lastIssued: null,
-      month: seed.demoToday.slice(0, 7), reminder: null, payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'issue', lastTab: {},
+      month: seed.demoToday.slice(0, 7), reminder: null, calls: {}, payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'issue', lastTab: {},
       form: { clientId: '', date: seed.demoToday, lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] },
       open: {}, touched: false, locked: false, billErr: [], billDraft: { supplier: 'Pennine Board Mills', ref: '', amount: '', due: '' }
     };
@@ -1144,7 +1149,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
       '<h2>' + late.length + (late.length === 1 ? ' invoice is' : ' invoices are') + ' overdue, ' + money(total) + '</h2><p><strong>Decision:</strong> who to remind first. The oldest is at the top. A reminder is a draft: nothing is sent until you press Send in Gmail.</p>' :
       '<h2>Nothing is overdue</h2><p>Every open invoice is still inside its payment terms.</p>';
     $('odBody').innerHTML = late.length ? late.map(function (r) {
-      return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
+      return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + (S.calls[r.number] ? ' <span class="pill check">&#9742; Call</span>' : '') + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
         '<td><button type="button" class="small" data-rem="' + esc(r.number) + '"' + (S.reminder === r.number ? ' aria-pressed="true"' : '') + '>Reminder draft</button></td></tr>';
     }).join('') : '<tr><td colspan="6">Nothing is overdue.</td></tr>';
     $('allDrafts').disabled = !late.length;
@@ -1171,6 +1176,13 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
     else $('remStatus').textContent = 'Select the text above and copy it.';
   });
 
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-agerem]'), c = e.target.closest && e.target.closest('[data-call]');
+    if (a) { S.reminder = a.getAttribute('data-agerem'); $('remStatus').textContent = ''; showTab('overdue'); renderOverdue(); $('remSec').scrollIntoView({ block: 'nearest' }); }
+    if (c) { var k = c.getAttribute('data-call'); S.calls[k] = !S.calls[k]; renderAgeing(); renderOverdue(); var again = document.querySelector('[data-call="' + k + '"]'); if (again) again.focus(); }
+  });
+  document.addEventListener('click', function (e) { if (e.target.id === 'packDraft' && !e.target.disabled) { $('packStatus').setAttribute('data-done', '1'); $('packStatus').innerHTML = '<span style="color:var(--good)">&#10003; Draft created in Gmail for your accountant (accountant@example.com) with the ' + $('packBody').rows.length + ' items listed. Open Gmail to read it and press Send. Nothing has been sent.</span>'; } });
+  document.addEventListener('click', function (e) { if (e.target.id === 'vatToPack') { showTab('pack'); } });
   /* ---------- reports ---------- */
   var FULLMONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function monthLabel(m) { return FULLMONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
@@ -1183,9 +1195,9 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
   }
   document.querySelectorAll('select[data-month]').forEach(function (sel) { sel.addEventListener('change', function () { S.month = this.value; renderAll(); var again = $(sel.id); if (again) again.focus(); }); });
   function renderAgeing() {
-    var ag = buildAgeing(S.invoices, S.payments, S.today), od = ag.totalPence - ag.bands['current'].pence, old = ag.bands['61+'];
+    var calls = Object.keys(S.calls).filter(function (k) { return S.calls[k]; }).length, ag = buildAgeing(S.invoices, S.payments, S.today), od = ag.totalPence - ag.bands['current'].pence, old = ag.bands['61+'];
     $('aNeeds').innerHTML = od > 0 ?
-      '<h2>' + money(od) + ' is overdue</h2><p>' + money(old.pence) + ' of it is more than 60 days overdue. <strong>Decision:</strong> who to chase first, and who needs a phone call.</p>' :
+      '<h2>' + money(od) + ' is overdue</h2><p>' + money(old.pence) + ' of it is more than 60 days overdue. <strong>Decision:</strong> who to chase first, and who needs a phone call.</p>' + (calls ? '<p>' + calls + (calls === 1 ? ' invoice is' : ' invoices are') + ' marked for a phone call. They show a Call tag on Overdue and reminders.</p>' : '') :
       '<h2>Nothing is overdue</h2><p>' + money(ag.totalPence) + ' is still inside its payment terms.</p>';
     $('ageStats').innerHTML = AGEING_BANDS.map(function (b) {
       var x = ag.bands[b.key];
@@ -1194,8 +1206,9 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
     $('ageBody').innerHTML = ag.rows.map(function (r) {
       var label = AGEING_BANDS.filter(function (b) { return b.key === r.band; })[0].label;
       return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + (r.daysLate < 0 ? '&ndash;' : r.daysLate) + '</td><td class="n">' + money(r.owedPence) + '</td>' +
-        '<td><span class="pill ' + (r.band === 'current' ? 'home' : 'check') + '">' + (r.band === 'current' ? '' : '&#9888; ') + label + '</span></td></tr>';
-    }).join('') || '<tr><td colspan="6">Nothing is owed.</td></tr>';
+        '<td><span class="pill ' + (r.band === 'current' ? 'home' : 'check') + '">' + (r.band === 'current' ? '' : '&#9888; ') + label + '</span></td>' +
+        '<td>' + (r.band === 'current' ? '&ndash;' : '<div class="imgbtns"><button type="button" class="small" data-agerem="' + esc(r.number) + '">Reminder draft</button><button type="button" class="small" data-call="' + esc(r.number) + '" aria-pressed="' + (S.calls[r.number] ? 'true' : 'false') + '">' + (S.calls[r.number] ? 'Call marked' : 'Mark for call') + '</button></div>') + '</td></tr>';
+    }).join('') || '<tr><td colspan="7">Nothing is owed.</td></tr>';
     $('ageSum').textContent = 'Invoices (' + ag.rows.length + ')';
     labelCells($('p-ageing'));
   }
@@ -1225,6 +1238,9 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
     $('packBody').innerHTML = me.rows.map(function (r) {
       return '<tr><td>' + esc(r.item) + '</td><td>' + esc(r.source) + '</td><td>' + esc(r.detail) + '</td><td><span class="pill ' + (r.status === 'Ready' ? 'home' : 'check') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : '&#9888; Check') + '</span></td><td>' + esc(r.note) + '</td></tr>';
     }).join('');
+    $('packDraft').disabled = !!first; $('packDraft').title = first ? 'Fix the items marked Check first.' : '';
+    if (first) $('packStatus').textContent = 'The draft email unlocks when every item is Ready. Fix: ' + first.item + '.';
+    else if (!$('packStatus').getAttribute('data-done')) $('packStatus').textContent = 'Every item is ready. The draft will not be sent: you press Send in Gmail.';
     labelCells($('p-pack'));
   }
 
@@ -1234,7 +1250,7 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
     if (!v) { $('todayMsg').textContent = 'Fix: that is not a real date. The old date is kept.'; this.value = S.today; return; }
     $('todayMsg').textContent = ''; S.today = v; S.form.date = v; S.month = v.slice(0, 7); S.payDraft.date = v; renderAll();
   });
-  $('resetBtn').addEventListener('click', function () { var o = $('opening').value; S = fresh(); $('today').value = S.today; $('opening').value = S.opening; $('todayMsg').textContent = ''; $('issueStatus').textContent = ''; S.importFiles = []; $('impImgName').textContent = ''; $('impText').value = ''; $('pSearch').value = ''; $('pCat').value = ''; $('impStatus').textContent = ''; $('payStatus').textContent = ''; $('payChecks').hidden = true; $('remStatus').textContent = ''; $('odStatus').textContent = ''; showTab('issue'); });
+  $('resetBtn').addEventListener('click', function () { var o = $('opening').value; S = fresh(); $('packStatus').removeAttribute('data-done'); $('today').value = S.today; $('opening').value = S.opening; $('todayMsg').textContent = ''; $('issueStatus').textContent = ''; S.importFiles = []; $('impImgName').textContent = ''; $('impText').value = ''; $('pSearch').value = ''; $('pCat').value = ''; $('impStatus').textContent = ''; $('payStatus').textContent = ''; $('payChecks').hidden = true; $('remStatus').textContent = ''; $('odStatus').textContent = ''; showTab('issue'); });
 
   function labelCells(root) {
     root.querySelectorAll('table').forEach(function (t) {
