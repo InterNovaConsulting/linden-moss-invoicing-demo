@@ -20,20 +20,20 @@ const products = [
   ['CR-GUIDE-A5', 'Gift wrapping guide booklet', 'Craft', 'A5', 'Mixed', 3.50, 0]
 ].map(r => ({ sku: r[0], name: r[1], category: r[2], size: r[3], colour: r[4], price: r[5], vatRate: r[6] }));
 
-// id, type, name, contact, email, terms, country, drive
+// id, type, name, contact, email, terms, country, drive, address (lines split by |)
 const parties = [
-  ['C01', 'Client', 'Aldwick Gifts', 'Mina Harlow', 'mina.harlow@example.com', '30 days', 'United Kingdom', 'Drive > Clients > Aldwick Gifts'],
-  ['C02', 'Client', 'Marlow Craft Co', 'Joss Tarn', 'joss.tarn@example.com', '14 days', 'United Kingdom', 'Drive > Clients > Marlow Craft Co'],
-  ['C03', 'Client', 'Quayside Studio', 'Ruth Penhale', 'ruth.penhale@example.com', '14 days', 'United Kingdom', 'Drive > Clients > Quayside Studio'],
-  ['C04', 'Client', 'Tern Hill Stationers', 'Abel Crane', 'abel.crane@example.com', '30 days', 'United Kingdom', 'Drive > Clients > Tern Hill Stationers'],
-  ['C05', 'Client', 'Hartley and Finch Papeterie', 'Ilse Brandt', 'ilse.brandt@example.com', '30 days', 'Germany', 'Drive > Clients > Hartley and Finch Papeterie'],
-  ['C06', 'Client', 'Pacific Parcel Studio', 'Noor Vance', 'noor.vance@example.com', '45 days', 'United States', 'Drive > Clients > Pacific Parcel Studio'],
-  ['C07', 'Client', 'Birchwell Gifts', 'Tamsin Rook', 'tamsin.rook@example.com', '30 days', '', 'Drive > Clients > Birchwell Gifts'],
-  ['S01', 'Supplier', 'Pennine Board Mills', 'Orla Finch', 'accounts@pennine-board.example.com', '30 days', 'United Kingdom', 'Drive > Suppliers > Pennine Board Mills'],
-  ['S02', 'Supplier', 'Corrie Ribbon Works', 'Davy Lowe', 'accounts@corrie-ribbon.example.com', '30 days', 'United Kingdom', 'Drive > Suppliers > Corrie Ribbon Works'],
-  ['S03', 'Supplier', 'Harbour Print and Label', 'Sunil Ward', 'accounts@harbour-print.example.com', '14 days', 'United Kingdom', 'Drive > Suppliers > Harbour Print and Label'],
-  ['S04', 'Supplier', 'Delaney Adhesives', 'Greta Moss', 'accounts@delaney-adhesives.example.com', '30 days', 'Netherlands', 'Drive > Suppliers > Delaney Adhesives']
-].map(r => ({ id: r[0], type: r[1], name: r[2], contact: r[3], email: r[4], terms: r[5], country: r[6], drive: r[7] }));
+  ['C01', 'Client', 'Aldwick Gifts', 'Mina Harlow', 'mina.harlow@example.com', '30 days', 'United Kingdom', 'Drive > Clients > Aldwick Gifts', '12 Harbour Row|Westmere|WM4 2LP'],
+  ['C02', 'Client', 'Marlow Craft Co', 'Joss Tarn', 'joss.tarn@example.com', '14 days', 'United Kingdom', 'Drive > Clients > Marlow Craft Co', 'Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT'],
+  ['C03', 'Client', 'Quayside Studio', 'Ruth Penhale', 'ruth.penhale@example.com', '14 days', 'United Kingdom', 'Drive > Clients > Quayside Studio', '5 Quayside Walk|Stanmouth|SM1 3DE'],
+  ['C04', 'Client', 'Tern Hill Stationers', 'Abel Crane', 'abel.crane@example.com', '30 days', 'United Kingdom', 'Drive > Clients > Tern Hill Stationers', '28 High Street|Tern Hill|TH2 6QA'],
+  ['C05', 'Client', 'Hartley and Finch Papeterie', 'Ilse Brandt', 'ilse.brandt@example.com', '30 days', 'Germany', 'Drive > Clients > Hartley and Finch Papeterie', 'Lindenstrasse 14|20459 Hartburg'],
+  ['C06', 'Client', 'Pacific Parcel Studio', 'Noor Vance', 'noor.vance@example.com', '45 days', 'United States', 'Drive > Clients > Pacific Parcel Studio', '400 Cedar Wharf Road|Port Harlow, CA 90000'],
+  ['C07', 'Client', 'Birchwell Gifts', 'Tamsin Rook', 'tamsin.rook@example.com', '30 days', '', 'Drive > Clients > Birchwell Gifts', '2 Birchwell Court|Ashby Green|AG5 1ZZ'],
+  ['S01', 'Supplier', 'Pennine Board Mills', 'Orla Finch', 'accounts@pennine-board.example.com', '30 days', 'United Kingdom', 'Drive > Suppliers > Pennine Board Mills', 'Board Mill Lane|Pennine Vale|PV2 8XE'],
+  ['S02', 'Supplier', 'Corrie Ribbon Works', 'Davy Lowe', 'accounts@corrie-ribbon.example.com', '30 days', 'United Kingdom', 'Drive > Suppliers > Corrie Ribbon Works', '4 Rope Walk|Corrie Bridge|CB1 4NN'],
+  ['S03', 'Supplier', 'Harbour Print and Label', 'Sunil Ward', 'accounts@harbour-print.example.com', '14 days', 'United Kingdom', 'Drive > Suppliers > Harbour Print and Label', 'Unit 9, Harbour Estate|Hexford|HX6 2FD'],
+  ['S04', 'Supplier', 'Delaney Adhesives', 'Greta Moss', 'accounts@delaney-glue.example.com', '30 days', 'Netherlands', 'Drive > Suppliers > Delaney Adhesives', 'Industrieweg 22|3500 Delaney Stad']
+].map(r => ({ id: r[0], type: r[1], name: r[2], contact: r[3], email: r[4], terms: r[5], country: r[6], drive: r[7], address: r[8] || '' }));
 
 // Existing invoices: client, days from demo today until due, lines [sku, qty], payments [[amount or 'full', days after the due date it was paid]]
 const invoiceSeeds = [
@@ -85,4 +85,11 @@ const importSamples = {
     'TP-SILK-50-PNK,Silk paper pink,Paper,50 x 75 cm,Pink,4.60,20'
   ].join('\n') + '\n'
 };
-module.exports = { DEMO_TODAY, products, parties, invoiceSeeds, FIRST_SEED_SEQ, QTY_SCALE, supplierSeeds, OPENING_BALANCE, importSamples };
+// Demo people. All invented, all example.com. One clerk has been removed, to show the lock-out.
+const users = [
+  { name: 'Hannah Linden', email: 'hannah.linden@example.com', role: 'owner', status: 'Active', lastActive: '2026-12-14' },
+  { name: 'Sam Moss', email: 'sam.moss@example.com', role: 'clerk', status: 'Active', lastActive: '2026-12-13' },
+  { name: 'R. Patel', email: 'r.patel@example.com', role: 'accountant', status: 'Active', lastActive: '2026-12-02' },
+  { name: 'Jo Reeve', email: 'jo.reeve@example.com', role: 'clerk', status: 'Removed', lastActive: '2026-10-21' }
+];
+module.exports = { users, DEMO_TODAY, products, parties, invoiceSeeds, FIRST_SEED_SEQ, QTY_SCALE, supplierSeeds, OPENING_BALANCE, importSamples };

@@ -14,7 +14,7 @@ const regNumbers = h => h.sheets['Invoice register'].values.slice(1).map(r => r[
 test('menu has the expected items', () => {
   const h = loadApp(); h.app.onOpen();
   assert.equal(h.log.menu.name, 'Linden and Moss');
-  same(h.log.menu.items.map(i => i[1]), ['menuCheckInvoice', 'menuIssueInvoice', 'menuSavePdf', 'menuCreateDraft', 'menuRecordPayment', 'menuReminderDrafts', 'menuCheckImport', 'menuApproveImport', 'menuCheckImages', 'menuBuildReports', 'menuDraftPackEmail', 'menuCheckNumbers', 'setupCashflowSheet']);
+  same(h.log.menu.items.map(i => i[1]), ['menuCheckInvoice', 'menuIssueInvoice', 'menuSavePdf', 'menuCreateDraft', 'menuRecordPayment', 'menuReminderDrafts', 'menuCheckImport', 'menuApproveImport', 'menuCheckImages', 'menuCheckUsers', 'menuCreditNote', 'menuBuildReports', 'menuMarkReviewed', 'menuDraftPackEmail', 'menuCheckNumbers', 'setupCashflowSheet']);
 });
 
 test('issue: takes the lock, numbers in order, writes log and register, saves counter after', () => {
@@ -192,12 +192,12 @@ test('price import: a bad list changes nothing, a good list updates the Product 
 });
 test('reports: ageing, VAT summary, sales and month-end sheets are built from the data', () => {
   const h = loadApp(); const r = h.app.buildReports_('2026-12');
-  assert.equal(r.ageing.bands['61+'].count, 1); assert.equal(r.ageing.bands['31-60'].pence, 77080);
-  const ag = h.sheets['Aged receivables'].values; assert.equal(ag[0][0], 'Invoice no'); assert.equal(ag[1][0], 'INV-2026-0036'); assert.equal(ag[1][5], '61+ days');
-  const pack = h.sheets['Month-end pack'].values; assert.equal(pack[0][3], 'Status'); assert.equal(pack.length, 7);
+  assert.equal(r.ageing.bands['61-90'].count + r.ageing.bands['90+'].count, 1); assert.equal(r.ageing.bands['31-60'].pence, 77080);
+  const ag = h.sheets['Aged receivables'].values; assert.equal(ag[0][0], 'Invoice no'); assert.equal(ag[1][0], 'INV-2026-0036'); assert.equal(ag[1][5], '61-90 days overdue');
+  const pack = h.sheets['Month-end pack'].values; assert.equal(pack[0][3], 'Status'); assert.equal(pack.length, 8);
   assert.equal(pack.find(x => x[0] === 'Aged receivables')[3], 'Check');
-  assert.equal(h.sheets['VAT summary'].values[0][1], '2026-12'); assert.equal(h.sheets['VAT summary'].values.slice(-1)[0][0], 'Total');
-  h.app.menuBuildReports(); assert.match(h.log.alerts.pop(), /Month-end pack: \d of 6 items are ready/);
+  assert.equal(h.sheets['VAT summary'].values[0][1], '2026-12'); assert.equal(h.sheets['VAT summary'].values.slice(-1)[0][0], 'Net VAT due'); assert.ok(h.sheets['VAT summary'].values.some(v => v[0] === 'Output VAT') && h.sheets['VAT summary'].values.some(v => v[0] === 'Input VAT'));
+  h.app.menuBuildReports(); assert.match(h.log.alerts.pop(), /Month-end pack: \d of 7 items are ready/);
   assert.equal(h.log.sent, 0);
 });
 
@@ -219,4 +219,76 @@ test('product images: Drive folder check finds missing files, wrong types, big f
   assert.equal(p.length, 2); assert.match(p[0], /GONE\.jpg is not in the Product images folder\. Fix:/); assert.match(p[1], /SPARE\.png matches no row\. Fix:/);
   const h2 = loadApp({ imageFiles: [] });
   assert.throws(() => h2.app.checkProductImages_(), /PRODUCT_IMAGE_FOLDER_ID is not set\. Fix:/);
+});
+
+/* ---------- the server checks the role on every call ---------- */
+test('server: every entry point refuses a removed user, a stranger and the wrong role', () => {
+  const calls = { menuCheckInvoice: 'issueInvoice', menuIssueInvoice: 'issueInvoice', menuSavePdf: 'issueInvoice', menuCreateDraft: 'issueInvoice', menuCheckNumbers: 'issueInvoice',
+    setupCashflowSheet: 'editCash', menuRecordPayment: 'recordPayment', menuReminderDrafts: 'sendReminders', menuCheckImport: 'editProducts', menuApproveImport: 'editProducts',
+    menuCheckImages: 'editProducts', menuBuildReports: 'viewReports', menuDraftPackEmail: 'emailPack', menuCheckUsers: 'manageUsers' };
+  for (const fn of Object.keys(calls)) {
+    ['jo.reeve@example.com', 'stranger@example.com', ''].forEach(u => {
+      const h = loadApp({ user: u }); assert.throws(() => h.app[fn](), /You don't have access to this|This account has been removed/, fn + ' as ' + u);
+    });
+  }
+  const clerk = loadApp({ user: 'sam.moss@example.com' });
+  ['menuBuildReports', 'menuDraftPackEmail', 'menuCheckUsers'].forEach(fn => assert.throws(() => clerk.app[fn](), /You don't have access/, 'clerk: ' + fn));
+  const acct = loadApp({ user: 'r.patel@example.com' });
+  ['menuIssueInvoice', 'menuRecordPayment', 'menuApproveImport', 'menuReminderDrafts', 'setupCashflowSheet'].forEach(fn => assert.throws(() => acct.app[fn](), /You don't have access/, 'accountant: ' + fn));
+  assert.doesNotThrow(() => acct.app.menuBuildReports(), 'the accountant may build the reports');
+});
+test('server: users are managed by the owner only, and changes are written to the Users tab', () => {
+  const h = loadApp({ user: 'hannah.linden@example.com' });
+  const r = h.app.inviteUser_({ name: 'Pat Reed', email: 'pat.reed@example.com', role: 'clerk' });
+  assert.ok(r.ok); assert.equal(h.sheets['Users'].values.length, 6);
+  assert.equal(h.app.changeUserRole_('pat.reed@example.com', 'accountant').ok, true);
+  assert.equal(h.sheets['Users'].values.find(v => v[1] === 'pat.reed@example.com')[2], 'accountant');
+  assert.equal(h.app.removeUser_('pat.reed@example.com').ok, true);
+  assert.equal(h.sheets['Users'].values.find(v => v[1] === 'pat.reed@example.com')[3], 'Removed');
+  const clerk = loadApp({ user: 'sam.moss@example.com' });
+  assert.throws(() => clerk.app.inviteUser_({ name: 'X', email: 'x@example.com', role: 'owner' }), /You don't have access/);
+  assert.throws(() => clerk.app.removeUser_('hannah.linden@example.com'), /You don't have access/);
+});
+test('server: a role change takes effect on the very next call; removing locks out at once', () => {
+  const h = loadApp({ user: 'sam.moss@example.com' });
+  assert.doesNotThrow(() => h.app.menuCheckInvoice === undefined || true);
+  const row = h.sheets['Users'].values.find(v => v[1] === 'sam.moss@example.com');
+  row[2] = 'accountant';
+  assert.throws(() => h.app.menuRecordPayment(), /You don't have access/);
+  row[2] = 'clerk'; row[3] = 'Removed';
+  assert.throws(() => h.app.menuRecordPayment(), /removed/);
+});
+test('server: the Users tab is protected for the owner only', () => {
+  const h = loadApp(); const p = h.app.protectUsersTab_();
+  assert.equal(p.getEditors().length, 0); assert.equal(p.canDomainEdit(), false);
+});
+test('server: credit note needs a reason, is stored on Payments, and reduces what is owed', () => {
+  const h = loadApp({ user: 'sam.moss@example.com' });
+  const inv = h.app.readInvoices_().find(i => h.app.outstandingPence(i, h.app.readPayments_()) > 0);
+  assert.throws(() => h.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: '' }), /reason is empty/);
+  const before = h.app.outstandingPence(inv, h.app.readPayments_());
+  const c = h.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: 'Damaged in transit' });
+  assert.equal(c.method, 'Credit note');
+  assert.equal(h.app.outstandingPence(inv, h.app.readPayments_()), before - 100);
+  const last = h.sheets['Payments'].values.slice(-1)[0]; assert.equal(last[4], 'Credit note'); assert.equal(last[5], 'Damaged in transit');
+  const acct = loadApp({ user: 'r.patel@example.com' });
+  assert.throws(() => acct.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: 'x' }), /You don't have access/);
+});
+test('server: reviewing a month locks it for new payments, credit notes still work, adjustments are owner only', () => {
+  const h = loadApp({ user: 'r.patel@example.com' });
+  assert.throws(() => h.app.reviewPack_('2026-12', 'Checked'), /review this pack from 31 Dec 2026/);
+  assert.throws(() => h.app.reviewPack_('2026-12', '', true), /needs a reason/);
+  const rv = h.app.reviewPack_('2026-12', 'Checked the open items with Hannah', true);
+  assert.equal(rv.by, 'R. Patel');
+  assert.equal(h.sheets['Month-end reviews'].values.length, 2);
+  assert.throws(() => h.app.reviewPack_('2026-12', 'again'), /already reviewed/);
+  const clerk = loadApp({ user: 'sam.moss@example.com' });
+  clerk.sheets['Month-end reviews'] = h.sheets['Month-end reviews'];
+  const inv = clerk.app.readInvoices_()[0];
+  assert.throws(() => clerk.app.recordPayment_({ invoice: inv.number, date: '2026-12-10', amount: '1.00', method: 'Cash' }), /locked/);
+  assert.throws(() => clerk.app.reviewPack_('2026-12', 'x'), /You don't have access/);
+  assert.throws(() => h.app.adjustPack_('2026-12', '5.00', 'x'), /You don't have access/);
+  const owner = loadApp({ user: 'hannah.linden@example.com' });
+  assert.throws(() => owner.app.adjustPack_('2026-12', '5.00', ''), /reason is empty/);
+  assert.equal(owner.app.adjustPack_('2026-12', '5.00', 'Bank fee').amountPence, 500);
 });

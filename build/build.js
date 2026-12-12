@@ -15,7 +15,7 @@ function imageFileFor(sku) {
 function build() {
   const pctx = {
     products: seed.products.map(p => ({ sku: p.sku, name: p.name, pricePence: C.toPence(p.price), vatRate: p.vatRate })),
-    clients: seed.parties.filter(p => p.type === 'Client').map(p => ({ id: p.id, name: p.name, email: p.email, terms: p.terms, country: p.country }))
+    clients: seed.parties.filter(p => p.type === 'Client').map(p => ({ id: p.id, name: p.name, email: p.email, terms: p.terms, country: p.country, address: p.address }))
   };
   const withIssue = seed.invoiceSeeds.map(s => {
     const cl = pctx.clients.find(c => c.id === s.client);
@@ -25,7 +25,10 @@ function build() {
   const invoices = withIssue.map((s, i) => {
     const inv = C.buildInvoice({ clientId: s.client, issueDate: s.issue, lines: s.lines.map(l => ({ sku: l[0], qty: l[1] * seed.QTY_SCALE, price: '' })) },
       pctx, C.formatInvoiceNumber(+s.issue.slice(0, 4), seed.FIRST_SEED_SEQ + i));
-    inv.seedPays = s.pays; return inv;
+    inv.seedPays = s.pays;
+    if (i < withIssue.length - 1) { inv.sentAt = inv.issueDate; inv.sentBy = 'Sam Moss'; }
+    inv.approval = { status: 'Approved', by: 'Hannah Linden', date: inv.issueDate, reasons: [] };
+    return inv;
   });
   const payments = [];
   invoices.forEach(inv => {
@@ -35,12 +38,15 @@ function build() {
     });
     delete inv.seedPays;
   });
-  const bills = seed.supplierSeeds.map(b => ({ id: b.id, supplier: b.supplier, ref: b.ref, amountPence: C.toPence(b.amount),
-    due: C.addDays(seed.DEMO_TODAY, b.due), check: b.check, paid: b.paid, note: b.note }));
+  const bills = seed.supplierSeeds.map(b => {
+    const sup = seed.parties.find(p => p.name === b.supplier), due = C.addDays(seed.DEMO_TODAY, b.due), gross = C.toPence(b.amount);
+    return { id: b.id, supplier: b.supplier, ref: b.ref, amountPence: gross, due, date: C.addDays(due, -C.parseTerms(sup.terms)),
+      vatPence: sup.country === 'United Kingdom' ? Math.round(gross / 6) : 0, check: b.check, paid: b.paid, note: b.note };
+  });
   return { demoToday: seed.DEMO_TODAY, opening: C.toPence(seed.OPENING_BALANCE), products: pctx.products.map((p, i) => Object.assign({}, p, {
     category: seed.products[i].category, size: seed.products[i].size, colour: seed.products[i].colour,
     image: imageFileFor(seed.products[i].sku) ? 'assets/products/' + imageFileFor(seed.products[i].sku) : '' })),
-    parties: seed.parties, invoices, payments, bills, samples: seed.importSamples };
+    parties: seed.parties, users: seed.users, invoices, payments, bills, samples: seed.importSamples };
 }
 
 const q = v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -52,21 +58,22 @@ function writeCsv(S) {
   const w = (n, rows) => fs.writeFileSync(path.join(d, n), csv(rows));
   w('product_list.csv', [['Product code', 'Name', 'Category', 'Size', 'Colour', 'Unit price', 'VAT rate %', 'Rate note', 'Image']]
     .concat(seed.products.map(p => [p.sku, p.name, p.category, p.size, p.colour, p.price.toFixed(2), p.vatRate, 'example rate', imageFileFor(p.sku)])));
-  w('clients_suppliers.csv', [['ID', 'Type', 'Name', 'Contact', 'Email', 'Payment terms', 'Country', 'Invoice folder']]
-    .concat(seed.parties.map(p => [p.id, p.type, p.name, p.contact, p.email, p.terms, p.country, p.drive])));
+  w('clients_suppliers.csv', [['ID', 'Type', 'Name', 'Contact', 'Email', 'Payment terms', 'Country', 'Invoice folder', 'Address']]
+    .concat(seed.parties.map(p => [p.id, p.type, p.name, p.contact, p.email, p.terms, p.country, p.drive, p.address])));
   const logRows = [], regRows = [];
   S.invoices.forEach(inv => {
     inv.lines.forEach(l => logRows.push([inv.number, inv.docType, inv.issueDate, inv.dueDate, inv.client.id, inv.client.name, l.sku, l.description,
-      l.qty, num(l.unitPence), num(l.net), l.ratePct, num(l.vat), num(l.gross)]));
+      l.qty, num(l.unitPence), num(l.net), l.ratePct, num(l.vat), num(l.gross), inv.taxPoint || inv.issueDate]));
     regRows.push([inv.number, inv.docType, inv.issueDate, inv.dueDate, inv.client.id, inv.client.name, num(inv.totals.net), num(inv.totals.vat), num(inv.totals.gross), C.outstandingPence(inv, S.payments) <= 0 ? 'TRUE' : 'FALSE', '']);
   });
-  w('sales_log.csv', [['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Product code', 'Description', 'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT']].concat(logRows));
+  w('sales_log.csv', [['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Product code', 'Description', 'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT', 'Tax point']].concat(logRows));
   w('invoice_register.csv', [['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Total excl. VAT', 'Total VAT', 'Total incl. VAT', 'Paid', 'PDF link']].concat(regRows));
   w('payments.csv', [['Payment ID', 'Invoice no', 'Payment date', 'Amount', 'Method']].concat(S.payments.map(p => [p.id, p.invoice, p.date, num(p.amountPence), p.method])));
-  w('supplier_invoices.csv', [['Supplier', 'Invoice no', 'Amount due', 'Due date', 'Check', 'Paid', 'Note']]
-    .concat(S.bills.map(b => [b.supplier, b.ref, num(b.amountPence), b.due, b.check ? 'Check' : '', b.paid ? 'TRUE' : 'FALSE', b.note])));
+  w('supplier_invoices.csv', [['Supplier', 'Invoice no', 'Amount due', 'Due date', 'Check', 'Paid', 'Note', 'Invoice date', 'VAT']]
+    .concat(S.bills.map(b => [b.supplier, b.ref, num(b.amountPence), b.due, b.check ? 'Check' : '', b.paid ? 'TRUE' : 'FALSE', b.note, b.date, num(b.vatPence)])));
+  w('users.csv', [['Name', 'Email', 'Role', 'Status', 'Last active']].concat(seed.users.map(u => [u.name, u.email, u.role, u.status, u.lastActive])));
   w('issue_form_layout.csv', [['Cell', 'What goes there'], ['B2', 'Client name (drop-down from Clients and suppliers)'], ['B3', 'Invoice date'],
-    ['A5:C5', 'Headings: Product code, Quantity, Price (leave blank to use the list price)'], ['A6:C20', 'Up to 15 product lines']]);
+    ['E2', 'Reason for the price change (needed if any price differs from the list price)'], ['A5:C5', 'Headings: Product code, Quantity, Price (leave blank to use the list price)'], ['A6:C20', 'Up to 15 product lines']]);
   w('cash_flow_layout.csv', [['Cell', 'What goes there'], ['B1', 'Opening balance, typed by you'], ['B2', '=TODAY()'], ['B3', '13'],
     ['A5:F5', 'Date, Cash in, Cash out, Net cash flow, Closing balance, Flag'], ['A6:F18', 'One row per day, made by "Set up the Cash flow tab"'], ['A21 onwards', 'Overdue lists (formulas)']]);
 }

@@ -149,7 +149,7 @@ test('checks: unknown product, and case does not matter', () => {
 test('checks: zero, negative and unreadable price', () => {
   ['0', '0.00', '-1', 'free', '1.234'].forEach(p => { const i = good(); i.lines[0].price = p; assert.equal(C.checkInvoice(i, ctx).length, 1, p); });
   const z = good(); z.lines[0].sku = 'ZZ-0'; assert.match(texts(C.checkInvoice(z, ctx)), /unit price for ZZ-0 is zero/);
-  const ok = good(); ok.lines[0].sku = 'ZZ-0'; ok.lines[0].price = '1.00'; same(C.checkInvoice(ok, ctx), []);
+  const ok = good(); ok.lines[0].sku = 'ZZ-0'; ok.lines[0].price = '1.00'; ok.priceReason = 'Introductory price'; same(C.checkInvoice(ok, ctx), []);
 });
 test('checks: client problems', () => {
   const none = good(); none.clientId = ''; assert.match(texts(C.checkInvoice(none, ctx)), /No client chosen/);
@@ -323,19 +323,19 @@ test('ageing: bands by days past the due date, using what is still owed', () => 
   const pay = [{ id: 'P01', invoice: invA.number, date: '2026-11-10', amountPence: 24400, method: 'Bank transfer' }];
   const ag = C.buildAgeing(allInv, pay, '2026-12-14');
   assert.equal(ag.bands['31-60'].count, 1); assert.equal(ag.bands['31-60'].pence, 50000, 'part paid: only the rest is aged');
-  assert.equal(ag.bands['0-30'].count, 1); assert.equal(ag.bands['0-30'].pence, 700);
-  assert.equal(ag.bands['61+'].count, 0);
+  assert.equal(ag.bands['1-30'].count, 1); assert.equal(ag.bands['1-30'].pence, 700);
+  assert.equal(ag.bands['61-90'].count + ag.bands['90+'].count, 0);
   assert.equal(ag.bands['current'].count, 2); assert.equal(ag.bands['current'].pence, 46800 + 620);
   assert.equal(ag.totalPence, 50000 + 700 + ag.bands['current'].pence);
   assert.equal(ag.rows[0].number, invA.number, 'oldest first');
 });
 test('ageing: edges of the bands, paid invoices left out', () => {
   const mkDue = (days) => ({ number: 'X' + days, issueDate: '2026-01-01', dueDate: C.addDays('2026-12-14', -days), client: { id: 'C1', name: 'K' }, totals: { gross: 1000 }, lines: [] });
-  const set = [mkDue(-1), mkDue(0), mkDue(30), mkDue(31), mkDue(60), mkDue(61), mkDue(400)];
+  const set = [mkDue(-1), mkDue(0), mkDue(30), mkDue(31), mkDue(60), mkDue(61), mkDue(1), mkDue(90), mkDue(91), mkDue(400)];
   const ag = C.buildAgeing(set, [], '2026-12-14');
   const band = n => ag.rows.find(r => r.number === 'X' + n).band;
-  assert.equal(band(-1), 'current'); assert.equal(band(0), '0-30'); assert.equal(band(30), '0-30'); assert.equal(band(31), '31-60');
-  assert.equal(band(60), '31-60'); assert.equal(band(61), '61+'); assert.equal(band(400), '61+');
+  assert.equal(band(-1), 'current'); assert.equal(band(0), 'current', 'due today is not yet overdue'); assert.equal(band(1), '1-30'); assert.equal(band(30), '1-30'); assert.equal(band(31), '31-60');
+  assert.equal(band(60), '31-60'); assert.equal(band(61), '61-90'); assert.equal(band(90), '61-90'); assert.equal(band(91), '90+'); assert.equal(band(400), '90+');
   const paid = [{ id: 'P01', invoice: 'X61', date: '2026-12-01', amountPence: 1000, method: 'Cash' }];
   assert.equal(C.buildAgeing(set, paid, '2026-12-14').rows.some(r => r.number === 'X61'), false, 'paid in full is not listed');
   assert.equal(C.buildAgeing([], [], '2026-12-14').totalPence, 0);
@@ -374,7 +374,7 @@ test('month-end pack: ready or check for each item', () => {
   assert.match(row('Supplier invoices').note, /^Fix: confirm 1 amount/);
   assert.equal(row('Client details').status, 'Check'); assert.match(row('Client details').note, /Blank Co/);
   assert.equal(row('Aged receivables').status, 'Ready');
-  assert.equal(me.total, 6); assert.equal(me.ready, me.rows.filter(r => r.status === 'Ready').length);
+  assert.equal(me.total, 7); assert.equal(me.ready, me.rows.filter(r => r.status === 'Ready').length);
   const old = mk('C1', '2026-08-01', [{ sku: 'AA-1', qty: '10', price: '' }], 'INV-2026-0000');
   const me2 = C.buildMonthEnd({ month: '2026-12', today: '2026-12-14', invoices: allInv.concat([old]), payments: [], bills: [], clients: clients.slice(0, 3) });
   assert.equal(me2.rows.find(r => r.item === 'Aged receivables').status, 'Check'); assert.match(me2.rows.find(r => r.item === 'Aged receivables').note, /over 60 days overdue/);
@@ -465,4 +465,317 @@ test('apply price list: images are stored on the product and kept when a later i
   const r2 = C.checkPriceList(H + 'BX-A,Box,Boxes,M,Red,1.60,20,\n', cats);
   out = C.applyPriceList(out.products, r2.rows);
   assert.equal(out.products[0].image, 'data:image/jpeg;base64,AAAA'); assert.equal(out.products[0].pricePence, 160);
+});
+
+/* ---------- access ---------- */
+const USERS = [
+  { name: 'Hannah Linden', email: 'hannah.linden@example.com', role: 'owner', status: 'Active', lastActive: '' },
+  { name: 'Sam Moss', email: 'sam.moss@example.com', role: 'clerk', status: 'Active', lastActive: '' },
+  { name: 'R. Patel', email: 'r.patel@example.com', role: 'accountant', status: 'Active', lastActive: '' },
+  { name: 'Jo Reeve', email: 'jo.reeve@example.com', role: 'clerk', status: 'Removed', lastActive: '' }
+];
+test('access: each role sees only its own tabs', () => {
+  const ALL = Array.from(C.ALL_TABS).concat(['users', 'settings']); const tabsFor = e => ALL.filter(t => C.authorise(USERS, e, { tab: t }).ok);
+  same(tabsFor('hannah.linden@example.com'), ALL);
+  same(tabsFor('sam.moss@example.com'), ['issue', 'quotes', 'log', 'product', 'parties', 'record', 'overdue']);
+  same(tabsFor('r.patel@example.com'), ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack']);
+});
+test('access: the accountant is read only; the clerk has no reports', () => {
+  assert.equal(C.authorise(USERS, 'r.patel@example.com', 'issueInvoice').ok, false);
+  assert.equal(C.authorise(USERS, 'r.patel@example.com', 'recordPayment').ok, false);
+  assert.equal(C.authorise(USERS, 'r.patel@example.com', 'downloadPack').ok, true);
+  assert.equal(C.authorise(USERS, 'r.patel@example.com', 'emailPack').ok, true);
+  assert.equal(C.authorise(USERS, 'sam.moss@example.com', 'viewReports').ok, false);
+  assert.equal(C.authorise(USERS, 'sam.moss@example.com', 'manageUsers').ok, false);
+  assert.equal(C.authorise(USERS, 'sam.moss@example.com', 'issueInvoice').ok, true);
+  assert.equal(C.authorise(USERS, 'sam.moss@example.com', { tab: 'pack' }).message, "You don't have access to this. Ask your admin.");
+});
+test('access: a removed or unknown person is locked out', () => {
+  assert.equal(C.authorise(USERS, 'jo.reeve@example.com', 'issueInvoice').ok, false);
+  assert.equal(C.authorise(USERS, 'jo.reeve@example.com', 'issueInvoice').reason, 'removed');
+  assert.equal(C.authorise(USERS, 'stranger@example.com', { tab: 'issue' }).reason, 'unknown');
+  assert.equal(C.authorise(USERS, '', 'issueInvoice').ok, false);
+});
+test('access: a role change takes effect straight away; removing locks the person out', () => {
+  const r = C.changeRole(USERS, 'sam.moss@example.com', 'accountant');
+  assert.ok(r.ok); assert.equal(C.authorise(r.users, 'sam.moss@example.com', 'issueInvoice').ok, false); assert.equal(C.authorise(r.users, 'sam.moss@example.com', { tab: 'pack' }).ok, true);
+  assert.equal(C.authorise(USERS, 'sam.moss@example.com', 'issueInvoice').ok, true, 'the old list is not changed');
+  const d = C.removeUser(USERS, 'sam.moss@example.com'); assert.ok(d.ok); assert.equal(C.authorise(d.users, 'sam.moss@example.com', { tab: 'issue' }).ok, false);
+});
+test('access: the last Owner cannot be removed or demoted', () => {
+  const a = C.removeUser(USERS, 'hannah.linden@example.com'), b = C.changeRole(USERS, 'hannah.linden@example.com', 'clerk');
+  assert.equal(a.ok, false); assert.equal(b.ok, false); assert.match(a.problems[0], /at least one Owner\. Fix:/);
+});
+test('access: invite checks and a new person starts as Invited (not active)', () => {
+  assert.equal(C.checkInvite(USERS, { name: '', email: 'nope', role: '' }).length, 3);
+  assert.match(C.checkInvite(USERS, { name: 'A', email: 'sam.moss@example.com', role: 'clerk' })[0], /already on the list\. Fix:/);
+  const r = C.inviteUser(USERS, { name: 'Pat Reed', email: 'pat.reed@example.com', role: 'clerk' });
+  assert.ok(r.ok); assert.equal(r.users.length, 5); assert.equal(r.users[4].status, 'Invited');
+  assert.equal(C.authorise(r.users, 'pat.reed@example.com', 'issueInvoice').ok, false, 'invited is not yet active');
+});
+
+/* ---------- 13-week forecast ---------- */
+test('forecast: 13 weekly columns starting today; week 13 ends 14 Mar 2027', () => {
+  const r = C.buildWeekly({ today: '2026-12-14', opening: '600', items: [] });
+  assert.ok(r.ok); assert.equal(r.weeks.length, 13); assert.equal(r.weeks[0].start, '2026-12-14'); assert.equal(r.weeks[0].end, '2026-12-20'); assert.equal(r.endDate, '2027-03-14');
+});
+test('forecast: receipts, payments, net, opening and closing balance roll week to week', () => {
+  const r = C.buildWeekly({ today: '2026-12-14', opening: '1000', minimum: '500', items: [
+    { id: 'a', kind: 'in', due: '2026-12-16', amountPence: 30000 }, { id: 'b', kind: 'out', due: '2026-12-22', amountPence: 70000 },
+    { id: 'v', kind: 'out', cat: 'vat', due: '2026-12-23', amountPence: 10000 }, { id: 'o', kind: 'in', cat: 'other', due: '2026-12-30', amountPence: 5000 }] });
+  const w = r.weeks; assert.equal(w[0].customers, 30000); assert.equal(w[0].closing, 130000);
+  assert.equal(w[1].suppliers, 70000); assert.equal(w[1].vat, 10000); assert.equal(w[1].payments, 80000); assert.equal(w[1].opening, 130000); assert.equal(w[1].closing, 50000);
+  assert.equal(w[2].otherIn, 5000); assert.equal(r.totalReceiptsPence, 35000); assert.equal(r.totalPaymentsPence, 80000); assert.equal(r.closingPence, 55000);
+  assert.equal(r.openingPence + r.totalReceiptsPence - r.totalPaymentsPence, r.closingPence);
+});
+test('forecast: overdue customer invoices are left out; overdue supplier bills fall in week 1', () => {
+  const r = C.buildWeekly({ today: '2026-12-14', opening: '1000', items: [{ id: 'c', kind: 'in', due: '2026-12-01', amountPence: 90000 }, { id: 's', kind: 'out', due: '2026-12-01', amountPence: 20000 }] });
+  assert.equal(r.overdueInPence, 90000); assert.equal(r.overdueInCount, 1); assert.equal(r.weeks[0].receipts, 0); assert.equal(r.weeks[0].overdueOut, 20000); assert.equal(r.weeks[0].suppliers, 0); assert.equal(r.weeks[0].payments, 20000); assert.equal(r.overdueOutPence, 20000);
+});
+test('forecast: the lowest-closing block only exists when a week is below the minimum', () => {
+  const items = [{ id: 'b', kind: 'out', due: '2026-12-16', amountPence: 70000 }];
+  const low = C.buildWeekly({ today: '2026-12-14', opening: '600', minimum: '500', items });
+  assert.ok(low.below); assert.equal(low.below.shortfallPence, 50000 - (60000 - 70000)); assert.equal(low.below.end, '2026-12-20');
+  assert.equal(C.buildWeekly({ today: '2026-12-14', opening: '600', minimum: '0', items: [] }).below, null);
+});
+test('forecast: bad opening balance or minimum gets a Fix message; paid items and later items are not counted', () => {
+  assert.match(C.buildWeekly({ today: '2026-12-14', opening: 'x', items: [] }).problems[0], /Fix:/);
+  assert.match(C.buildWeekly({ today: '2026-12-14', opening: '1', minimum: 'abc', items: [] }).problems[0], /minimum.*Fix:/);
+  const r = C.buildWeekly({ today: '2026-12-14', opening: '100', items: [{ id: 'p', kind: 'in', due: '2026-12-15', amountPence: 5000, paid: true }, { id: 'l', kind: 'in', due: '2027-06-01', amountPence: 5000 }] });
+  assert.equal(r.totalReceiptsPence, 0); assert.equal(r.later, 1);
+});
+test('forecast: the VAT payment is due 7 Feb for the quarter to 31 Dec, on sales only', () => {
+  const inv = d => ({ issueDate: d, totals: { vat: 10000 } });
+  const v = C.vatQuarterItem([inv('2026-10-05'), inv('2026-12-01'), inv('2026-09-30')], '2026-12-14');
+  assert.equal(v.amountPence, 20000); assert.equal(v.due, '2027-02-07'); assert.equal(v.cat, 'vat'); assert.equal(C.vatQuarterItem([], '2026-12-14'), null);
+});
+
+/* ---------- life cycle: statuses, credit notes, month-end review and lock ---------- */
+test('status: Issued, Part paid, Overdue, Paid and Credited', () => {
+  const today = '2026-12-14';
+  assert.equal(C.invoiceStatus(invC, [], today), 'Issued');
+  assert.equal(C.invoiceStatus(Object.assign({}, invC, { sentAt: '2026-12-10' }), [], today), 'Sent');
+  assert.equal(C.invoiceStatus(invA, [], today), 'Overdue');
+  const part = { id: 'P1', invoice: invA.number, date: '2026-11-05', amountPence: 20000, method: 'Bank transfer' };
+  assert.equal(C.invoiceStatus(invA, [part], today), 'Overdue');
+  assert.equal(C.invoiceStatus(invC, [{ id: 'P2', invoice: invC.number, date: '2026-12-05', amountPence: 100, method: 'Cash' }], today), 'Part paid');
+  assert.equal(C.invoiceStatus(invC, [{ id: 'P3', invoice: invC.number, date: '2026-12-05', amountPence: invC.totals.gross, method: 'Cash' }], today), 'Paid');
+  const cn = { id: 'CN-2026-0001', invoice: invC.number, date: '2026-12-06', amountPence: invC.totals.gross, method: 'Credit note', reason: 'Wrong goods' };
+  assert.equal(C.invoiceStatus(invC, [cn], today), 'Credited');
+  assert.deepEqual(Array.from(C.INVOICE_STATUSES.map(s => s.name)), ['Draft', 'Waiting for approval', 'Issued', 'Sent', 'Part paid', 'Overdue', 'Paid', 'Credited', 'Void']);
+});
+test('credit note: needs a reason and cannot be more than is owed', () => {
+  const base = { invoices: allInv, payments: [], invoice: invC.number, date: '2026-12-14', amount: '1.00', reason: 'Damaged in transit' };
+  const ok = C.makeCreditNote(base);
+  assert.equal(ok.ok, true); assert.equal(ok.credit.pending, true); assert.equal(ok.credit.approval.status, 'Waiting');
+  assert.equal(C.outstandingPence(invC, [ok.credit]), invC.totals.gross);
+  const okA = C.makeCreditNote(Object.assign({}, base, { approved: true, by: 'Hannah Linden' }));
+  assert.equal(okA.credit.pending, false); assert.equal(okA.credit.approval.by, 'Hannah Linden');
+  assert.equal(ok.credit.method, 'Credit note'); assert.equal(ok.credit.amountPence, 100); assert.match(ok.credit.id, /^CN-2026-0001$/);
+  assert.match(C.makeCreditNote(Object.assign({}, base, { reason: ' ' })).problems.join(' '), /reason is empty. Fix:/);
+  assert.match(C.makeCreditNote(Object.assign({}, base, { amount: '9999' })).problems.join(' '), /more than the .* still owed. Fix:/);
+  assert.match(C.makeCreditNote(Object.assign({}, base, { amount: 'x' })).problems.join(' '), /Fix:/);
+  assert.equal(C.outstandingPence(invC, [okA.credit]), invC.totals.gross - 100);
+});
+test('month-end: credits are kept apart from payments received', () => {
+  const cn = { id: 'CN-2026-0001', invoice: invC.number, date: '2026-12-06', amountPence: 100, method: 'Credit note', reason: 'Damaged' };
+  const me = C.buildMonthEnd({ month: '2026-12', today: '2026-12-14', invoices: allInv, payments: [cn], bills: [], clients, adjustments: [{ month: '2026-12', amountPence: -500, reason: 'Bank fee', date: '2026-12-14' }] });
+  assert.match(me.rows.find(r => r.item === 'Payments received').detail, /^0 payments/);
+  const row = me.rows.find(r => r.item === 'Credit notes and adjustments');
+  assert.match(row.detail, /1 credit note, £1.00; 1 adjustment, -£5.00/); assert.equal(row.status, 'Ready');
+});
+test('month-end: review, lock and adjustment need the right things', () => {
+  const me = { total: 7, ready: 6 };
+  const r1 = C.reviewPack({ month: '2026-11', me, by: 'R. Patel', today: '2026-12-14', reviews: {}, note: '' });
+  assert.equal(r1.ok, false); assert.match(r1.problems[0], /Fix: write why/);
+  const r2 = C.reviewPack({ month: '2026-11', me, by: 'R. Patel', today: '2026-12-14', reviews: {}, note: 'Checked with supplier' });
+  assert.equal(r2.ok, true); assert.equal(r2.reviews['2026-11'].by, 'R. Patel');
+  assert.equal(C.reviewPack({ month: '2026-11', me, by: 'x', today: '2026-12-15', reviews: r2.reviews, note: 'x' }).ok, false);
+  assert.match(C.lockProblem(r2.reviews, '2026-11-30'), /locked. Fix: use a credit note or an adjustment/);
+  assert.equal(C.lockProblem(r2.reviews, '2026-12-01'), '');
+  assert.equal(C.makeAdjustment({ month: '2026-11', amount: '10', reason: '' }).ok, false);
+  assert.equal(C.makeAdjustment({ month: '2026-11', amount: '-10.00', reason: 'Bank fee', date: '2026-12-14' }).adjustment.amountPence, -1000);
+});
+test('life cycle roles: owner and accountant review; only owner adjusts; clerk credits', () => {
+  const U = [{ name: 'a', email: 'a@example.com', role: 'owner', status: 'Active' }, { name: 'b', email: 'b@example.com', role: 'accountant', status: 'Active' }, { name: 'c', email: 'c@example.com', role: 'clerk', status: 'Active' }];
+  const ok = (e, w) => C.authorise(U, e, w).ok;
+  assert.equal(ok('a@example.com', 'reviewPack'), true); assert.equal(ok('b@example.com', 'reviewPack'), true); assert.equal(ok('c@example.com', 'reviewPack'), false);
+  assert.equal(ok('a@example.com', 'adjustPack'), true); assert.equal(ok('b@example.com', 'adjustPack'), false);
+  assert.equal(ok('c@example.com', 'creditNote'), true); assert.equal(ok('b@example.com', 'creditNote'), false);
+});
+
+/* ---------- report periods ---------- */
+test('periods: this and last month, quarter, year for 14 Dec 2026', () => {
+  const p = k => C.periodRange(k, '2026-12-14');
+  assert.deepEqual([p('thisMonth').from, p('thisMonth').to], ['2026-12-01', '2026-12-31']); assert.equal(p('thisMonth').label, 'December 2026');
+  assert.deepEqual([p('lastMonth').from, p('lastMonth').to], ['2026-11-01', '2026-11-30']);
+  assert.deepEqual([p('thisQuarter').from, p('thisQuarter').to], ['2026-10-01', '2026-12-31']); assert.match(p('thisQuarter').label, /^Q4 2026 \(Oct to Dec 2026\)$/);
+  assert.deepEqual([p('lastQuarter').from, p('lastQuarter').to], ['2026-07-01', '2026-09-30']);
+  assert.deepEqual([p('thisYear').from, p('thisYear').to], ['2026-01-01', '2026-12-31']);
+  assert.equal(p('nonsense').ok, false);
+});
+test('periods: January looks back into the old year; leap February', () => {
+  assert.deepEqual([C.periodRange('lastMonth', '2027-01-10').from, C.periodRange('lastMonth', '2027-01-10').to], ['2026-12-01', '2026-12-31']);
+  assert.deepEqual([C.periodRange('lastQuarter', '2027-02-10').from, C.periodRange('lastQuarter', '2027-02-10').to], ['2026-10-01', '2026-12-31']);
+  assert.equal(C.periodRange('custom', '2028-03-01', '2028-02-01', '2028-02-29').to, '2028-02-29');
+});
+test('periods: custom checks with Fix messages', () => {
+  assert.match(C.periodRange('custom', '2026-12-14', '', '2026-12-31').problems[0], /From date is not a real date. Fix:/);
+  assert.match(C.periodRange('custom', '2026-12-14', '2026-12-31', '2026-12-01').problems[0], /From is after To. Fix:/);
+  const ok = C.periodRange('custom', '2026-12-14', '2026-10-05', '2026-11-20'); assert.equal(ok.ok, true); assert.equal(ok.label, '5 Oct 2026 to 20 Nov 2026');
+});
+test('periods: VAT quarters are the current and three before, and totals follow the period', () => {
+  const q = C.vatQuarters('2026-12-14'); assert.deepEqual(Array.from(q.map(x => x.id)), ['2026-Q4', '2026-Q3', '2026-Q2', '2026-Q1']);
+  const whole = C.buildVatSummary(allInv, { from: '2026-10-01', to: '2026-12-31' });
+  const parts = ['2026-10', '2026-11', '2026-12'].map(m => C.buildVatSummary(allInv, m));
+  assert.equal(whole.totalVatPence, parts.reduce((a, x) => a + x.totalVatPence, 0)); assert.equal(whole.invoiceCount, 4);
+  assert.equal(C.buildVatSummary(allInv, { from: '2026-07-01', to: '2026-09-30' }).invoiceCount, 0);
+  assert.equal(C.buildSalesBy(allInv, { from: '2026-11-01', to: '2026-12-01' }).totalNetPence, C.buildSalesBy(allInv, '2026-11').totalNetPence);
+  assert.equal(C.buildSalesBy(allInv, { from: '2026-12-10', to: '2026-12-10' }).byClient.length, 1, 'both end dates count');
+});
+test('aged receivables: "as at" ignores later invoices and later payments', () => {
+  const pay = [{ id: 'P1', invoice: invA.number, date: '2026-12-01', amountPence: invA.totals.gross, method: 'Cash' }];
+  assert.equal(C.buildAgeing(allInv, pay, '2026-12-14').rows.some(r => r.number === invA.number), false);
+  assert.equal(C.buildAgeing(allInv, pay, '2026-11-30').rows.some(r => r.number === invA.number), true, 'not yet paid on 30 Nov');
+  assert.equal(C.buildAgeing(allInv, [], '2026-11-30').rows.some(r => r.number === invC.number), false, 'issued after the date');
+});
+test('weekdays: every date shown with a weekday matches the calendar', () => {
+  assert.equal(C.weekdayOf('2026-12-14'), 'Mon'); assert.equal(C.formatUK('2026-12-14', true), 'Mon 14 Dec 2026');
+  for (let n = 0; n < 800; n++) {
+    const d = new Date(Date.UTC(2026, 0, 1 + n)), iso = d.toISOString().slice(0, 10);
+    assert.equal(C.weekdayOf(iso), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()], iso);
+  }
+});
+test('weekend dates: anything due on a Saturday or Sunday settles on the next Monday', () => {
+  assert.equal(C.settleDate('2026-12-19', 'in', '2026-12-14'), '2026-12-21');   // Saturday
+  assert.equal(C.settleDate('2026-12-20', 'in', '2026-12-14'), '2026-12-21');   // Sunday
+  assert.equal(C.settleDate('2026-12-20', 'out', '2026-12-14'), '2026-12-21');
+  assert.equal(C.settleDate('2026-12-16', 'in', '2026-12-14'), '2026-12-16');
+  assert.equal(C.settleDate('2026-12-13', 'out', '2026-12-14'), '2026-12-13', 'already past: left alone');
+  const r = C.buildCashflow({ settle: true, today: '2026-12-14', opening: '0', days: 14, items: [{ id: 'A', kind: 'in', due: '2026-12-19', amountPence: 1000, label: 'A' }] });
+  assert.equal(r.days[7].inPence, 1000); assert.equal(r.days[5].inPence, 0);
+  assert.equal(C.weekdayOf(r.days[7].date), 'Mon');
+});
+
+test('one source: the day view and the 13-week view close on the same balance', () => {
+  const items = [{ id: 'c', kind: 'in', due: '2026-12-16', amountPence: 100000 }, { id: 'o', kind: 'out', due: '2026-12-01', amountPence: 118400 }, { id: 'p', kind: 'out', due: '2026-12-18', amountPence: 20000 },
+    { id: 'w', kind: 'out', due: '2026-12-26', amountPence: 5000 }, { id: 'x', kind: 'in', due: '2026-12-25', amountPence: 7000 }];
+  const w = C.buildWeekly({ settle: true, today: '2026-12-14', opening: '600', items });
+  const d = C.buildCashflow({ settle: true, overdueSuppliers: true, today: '2026-12-14', opening: '600', items, days: 14 });
+  assert.equal(d.days[6].closingPence, w.weeks[0].closing); assert.equal(d.days[13].closingPence, w.weeks[1].closing);
+  assert.equal(d.days[0].items.some(i => i.overdueBill && i.amountPence === 118400), true, 'the overdue bill is its own line on day 1');
+  assert.equal(w.weeks[0].overdueOut, 118400);
+});
+test('bank holidays: 25 and 26 Dec, 1 Jan and weekends move to the next working day', () => {
+  assert.equal(C.settleDate('2026-12-25', 'in', '2026-12-14'), '2026-12-29');   // Fri holiday, Sat, Sun, Mon substitute, Tue
+  assert.equal(C.settleDate('2026-12-26', 'out', '2026-12-14'), '2026-12-29');
+  assert.equal(C.settleDate('2026-12-28', 'out', '2026-12-14'), '2026-12-29');
+  assert.equal(C.settleDate('2027-01-01', 'in', '2026-12-14'), '2027-01-04');
+  assert.equal(C.settleDate('2027-12-25', 'in', '2027-12-01'), '2027-12-29');
+  assert.equal(C.settleDate('2026-12-24', 'in', '2026-12-14'), '2026-12-24');
+  assert.equal(C.isWorkingDay('2026-12-29'), true); assert.equal(C.isWorkingDay('2026-12-27'), false);
+});
+test('VAT: Output VAT less Input VAT is Net VAT due, and the forecast uses it', () => {
+  const bills = [{ date: '2026-11-10', vatPence: 5000 }, { date: '2026-09-30', vatPence: 9999 }];
+  const v = C.buildVatSummary(allInv, { from: '2026-10-01', to: '2026-12-31' }, bills);
+  assert.equal(v.inputVatPence, 5000); assert.equal(v.netVatDuePence, v.outputVatPence - 5000);
+  const it = C.vatQuarterItem(allInv, '2026-12-14', bills); assert.equal(it.amountPence, v.netVatDuePence); assert.equal(it.due, '2027-02-07');
+  assert.equal(C.vatQuarterItem(allInv, '2026-12-14', [{ date: '2026-11-10', vatPence: 99999999 }]), null, 'a refund is not a payment');
+});
+test('credit note: net, VAT and gross split in the same proportion as the invoice', () => {
+  const r = C.makeCreditNote({ invoices: allInv, payments: [], invoice: invA.number, amount: '744.00', reason: 'Wrong goods', date: '2026-12-14' });
+  assert.equal(r.credit.amountPence, 74400); assert.equal(r.credit.netPence, 62000); assert.equal(r.credit.vatPence, 12400);
+  const h = C.makeCreditNote({ invoices: allInv, payments: [], invoice: invA.number, amount: '1.00', reason: 'x', date: '2026-12-14' });
+  assert.equal(h.credit.netPence + h.credit.vatPence, 100);
+});
+test('tax point and address: on the invoice, default to the invoice date, bad dates refused', () => {
+  const ctx2 = Object.assign({}, ctx, { clients: ctx.clients.map(c => Object.assign({}, c, { address: '1 Test Row|Testville|TT1 1TT' })) });
+  const base = { clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }] };
+  const a = C.buildInvoice(base, ctx2, 'INV-2026-0100'); assert.equal(a.taxPoint, '2026-12-14');
+  const b = C.buildInvoice(Object.assign({}, base, { taxPoint: '2026-12-10' }), ctx2, 'INV-2026-0101'); assert.equal(b.taxPoint, '2026-12-10');
+  const html = C.renderInvoiceHtml(b); assert.match(html, /Tax point: 10 Dec 2026/); assert.match(html, /1 Test Row<br>Testville<br>TT1 1TT/); assert.doesNotMatch(html, /United Kingdom: Local/); assert.doesNotMatch(html, /Cash discount/);
+  assert.match(texts(C.checkInvoice(Object.assign({}, base, { taxPoint: '32/13/2026' }), ctx)), /tax point is not a real date. Fix:/);
+});
+test('review: only on or after the last day of the month, or closed early with a reason', () => {
+  const me = { total: 7, ready: 7 };
+  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {} }).problems[0], /review this pack from 31 Dec 2026/);
+  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: '' }).problems[0], /needs a reason/);
+  assert.equal(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: 'Year end audit' }).ok, true);
+  const ok = C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-31', reviews: {} }); assert.equal(ok.ok, true); assert.equal(ok.reviews['2026-12'].early, false); assert.equal(ok.reviews['2026-12'].snapshot.total, 7);
+  assert.equal(C.reviewPack({ month: '2026-11', me, by: 'A', today: '2026-12-14', reviews: {} }).ok, true, 'a past month can be reviewed');
+});
+
+/* ---------- quotes, sent, void, approval, discounts, forecast sources ---------- */
+test('discount rules: best single rule, shown as a Discount line with percent and reason', () => {
+  const st = C.cloneSettings(C.DEFAULT_SETTINGS);
+  const c2 = Object.assign({}, ctx, { settings: st, clients: ctx.clients.concat([{ id: 'C02', name: 'Marlow', email: '', terms: '14 days', country: 'United Kingdom', address: '' }]) });
+  const inv = C.buildInvoice({ clientId: 'C02', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '1000', price: '' }] }, c2, 'INV-2026-0200');
+  const l = inv.lines[0];
+  assert.equal(l.discountPct, 10); assert.equal(l.discountReason, 'Trade customer rate'); assert.equal(l.listNet, 62000); assert.equal(l.net, 56000); assert.equal(l.discountPence, 6000);
+  const html = C.renderInvoiceHtml(inv); assert.match(html, /Discount 10%: Trade customer rate/); assert.match(html, /-£60\.00/);
+  const plain = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }] }, c2, 'X');
+  assert.equal(plain.lines[0].discountPence, undefined);
+  const vol = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '500', price: '' }] }, c2, 'X');
+  assert.equal(vol.lines[0].discountPct, 5); assert.equal(vol.lines[0].discountKind, 'volume');
+  assert.equal(C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '499', price: '' }] }, c2, 'X').lines[0].discountPence, undefined);
+});
+test('manual price change: needs a reason, shows a discount line, needs owner approval', () => {
+  const i = good(); i.lines[0].price = '0.50';
+  assert.match(texts(C.checkInvoice(i, ctx)), /not the list price. Fix: say why/);
+  i.priceReason = 'Damaged stock'; same(C.checkInvoice(i, ctx), []);
+  const inv = C.buildInvoice(i, ctx, 'X'); assert.equal(inv.lines[0].discountKind, 'manual'); assert.equal(inv.lines[0].discountReason, 'Damaged stock'); assert.equal(inv.lines[0].unitPence, 62);
+  assert.match(C.approvalReasons(inv, C.DEFAULT_SETTINGS).join(' '), /Price changed by hand: Damaged stock/);
+  assert.match(C.renderInvoiceHtml(inv), /Discount 19\.4%: Damaged stock/);
+  assert.equal(C.approvalReasons(C.buildInvoice(good(), ctx, 'X'), C.DEFAULT_SETTINGS).length, 0);
+});
+test('approval limit: owner-set, default 5,000 pounds, over it waits', () => {
+  const inv = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '9000', price: '' }] }, ctx, 'X');
+  assert.equal(inv.totals.gross, 669600); assert.match(C.approvalReasons(inv, C.DEFAULT_SETTINGS)[0], /over the £5,000.00 limit/);
+  assert.equal(C.approvalReasons(inv, { approvalThresholdPence: 900000 }).length, 0);
+  const waiting = Object.assign({}, inv, { approval: { status: 'Waiting' } });
+  assert.equal(C.invoiceStatus(waiting, [], '2026-12-14'), 'Waiting for approval'); assert.equal(C.reportInvoices([waiting, inv]).length, 1);
+});
+test('void: owner reason required, no payments, left out of reports', () => {
+  const inv = C.buildInvoice(good(), ctx, 'INV-2026-0300');
+  assert.match(C.voidInvoice(inv, [], ' ', 'H', '2026-12-14').problems.join(' '), /reason is empty. Fix:/);
+  assert.match(C.voidInvoice(inv, [{ invoice: inv.number, amountPence: 100, method: 'Cash' }], 'x', 'H', '2026-12-14').problems.join(' '), /credit note instead/);
+  const v = C.voidInvoice(inv, [], 'Wrong client', 'Hannah', '2026-12-14'); assert.equal(v.ok, true);
+  const voided = Object.assign({}, inv, { void: v.void }); assert.equal(C.invoiceStatus(voided, [], '2026-12-14'), 'Void'); assert.equal(C.reportInvoices([voided]).length, 0);
+});
+test('quotes: Sent expires after the valid-until date; numbers run on', () => {
+  assert.equal(C.quoteStatus({ status: 'Sent', validUntil: '2026-12-10' }, '2026-12-14'), 'Expired'); assert.equal(C.quoteStatus({ status: 'Accepted', validUntil: '2026-12-10' }, '2026-12-14'), 'Accepted');
+  assert.equal(C.nextQuoteNumber([{ id: 'Q-2026-0002' }], 2026), 'Q-2026-0003'); assert.equal(C.nextDraftNumber([]), 'DRAFT-0001');
+  assert.deepEqual(Array.from(C.QUOTE_STATUSES.map(s => s.name)), ['Draft', 'Sent', 'Accepted', 'Declined', 'Expired']);
+});
+test('forecast: owner-set expected sales and regular costs become dated, labelled lines', () => {
+  const items = C.expandAssumptions(C.DEFAULT_SETTINGS.assumptions, '2026-12-14', 13);
+  assert.equal(items.filter(i => i.label === 'Rent').length, 3); assert.equal(items.filter(i => i.label === 'Wages').length, 3);
+  assert.ok(items.every(i => i.cat === 'other' && /^Setting: /.test(i.src)));
+  const f = C.buildWeekly({ today: '2026-12-14', opening: 600, items: items, settle: true });
+  assert.ok(f.weeks.some(w => w.otherIn > 0) && f.weeks.some(w => w.otherOut > 0)); assert.equal(f.traces.length, items.length);
+  f.weeks.forEach(w => assert.equal(w.closing, w.opening + w.receipts - w.payments));
+  assert.equal(C.checkSettings(C.DEFAULT_SETTINGS).length, 0);
+  assert.match(C.checkSettings({ approvalThresholdPence: 0, discountRules: [], assumptions: [] })[0], /Fix:/);
+});
+test('month-end pack: December Net VAT says December only', () => {
+  const me = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: allInv, payments: [], bills: [], clients });
+  assert.match(me.rows.find(r => r.item === 'VAT summary').detail, /^December only: /);
+});
+
+test('credit notes: an approved credit note lowers VAT summary, pack VAT, sales by client and the forecast VAT payment', () => {
+  const inv = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-10', lines: [{ sku: 'AA-1', qty: '10000', price: '' }] }, ctx, 'INV-2026-0900'); // 62.00 per hundred: net 6200.00
+  const cn = C.makeCreditNote({ invoices: [inv], payments: [], invoice: inv.number, date: '2026-12-12', amount: '120.00', reason: 'Returned', by: 'H', approved: true }).credit;
+  assert.equal(cn.netPence, 10000); assert.equal(cn.vatPence, 2000);
+  const wait = Object.assign({}, cn, { pending: true });
+  const m = { from: '2026-12-01', to: '2026-12-31' };
+  const a = C.buildVatSummary([inv], m, [], []), b = C.buildVatSummary([inv], m, [], [cn]), w = C.buildVatSummary([inv], m, [], [wait]);
+  assert.equal(a.outputVatPence - b.outputVatPence, 2000); assert.equal(a.totalNetPence - b.totalNetPence, 10000); assert.equal(w.outputVatPence, a.outputVatPence);
+  assert.equal(a.netVatDuePence - b.netVatDuePence, 2000);
+  const sa = C.buildSalesBy([inv], m, []), sb = C.buildSalesBy([inv], m, [cn]);
+  assert.equal(sa.totalNetPence - sb.totalNetPence, 10000); assert.equal(sa.byClient[0].netPence - sb.byClient[0].netPence, 10000);
+  const va = C.vatQuarterItem([inv], '2026-12-14', [], []), vb = C.vatQuarterItem([inv], '2026-12-14', [], [cn]);
+  assert.equal(va.amountPence - vb.amountPence, 2000);
+  const pa = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: [inv], payments: [], bills: [], clients }), pb = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: [inv], payments: [cn], bills: [], clients });
+  const vat = r => r.rows.find(x => x.item === 'VAT summary').detail;
+  assert.notEqual(vat(pa), vat(pb)); assert.match(vat(pb), /^December only: Output VAT £1,240.00 less|Output VAT £1,/);
 });

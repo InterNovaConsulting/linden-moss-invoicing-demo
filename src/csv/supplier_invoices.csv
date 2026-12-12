@@ -1,9 +1,9 @@
-Supplier,Invoice no,Amount due,Due date,Check,Paid,Note
-Pennine Board Mills,PBM-8841,1184.00,2026-12-11,,FALSE,
-Corrie Ribbon Works,CRW-2207,312.50,2026-12-15,Check,FALSE,Total was blurred on the scan
-Harbour Print and Label,HPL-5530,468.00,2026-12-17,,FALSE,
-Pennine Board Mills,PBM-8902,1930.20,2026-12-20,,FALSE,
-Delaney Adhesives,DA-3119,276.90,2026-12-22,Check,FALSE,Due date digits were faint
-Corrie Ribbon Works,CRW-2231,540.00,2026-12-25,,FALSE,
-Harbour Print and Label,HPL-5588,395.00,2027-01-04,,FALSE,
-Pennine Board Mills,PBM-8790,860.00,2026-11-29,,TRUE,
+Supplier,Invoice no,Amount due,Due date,Check,Paid,Note,Invoice date,VAT
+Pennine Board Mills,PBM-8841,1184.00,2026-12-11,,FALSE,,2026-11-11,197.33
+Corrie Ribbon Works,CRW-2207,312.50,2026-12-15,Check,FALSE,Total was blurred on the scan,2026-11-15,52.08
+Harbour Print and Label,HPL-5530,468.00,2026-12-17,,FALSE,,2026-12-03,78.00
+Pennine Board Mills,PBM-8902,1930.20,2026-12-20,,FALSE,,2026-11-20,321.70
+Delaney Adhesives,DA-3119,276.90,2026-12-22,Check,FALSE,Due date digits were faint,2026-11-22,0.00
+Corrie Ribbon Works,CRW-2231,540.00,2026-12-25,,FALSE,,2026-11-25,90.00
+Harbour Print and Label,HPL-5588,395.00,2027-01-04,,FALSE,,2026-12-21,65.83
+Pennine Board Mills,PBM-8790,860.00,2026-11-29,,TRUE,,2026-10-30,143.33

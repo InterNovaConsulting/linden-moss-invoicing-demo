@@ -51,6 +51,7 @@ class MockSheet {
     };
   }
   clear() { this.values = []; }
+  protect() { const p = { editors: ['owner@example.com', 'x@example.com'], domain: true, setDescription() { return p; }, getEditors() { return p.editors; }, removeEditors(l) { p.editors = p.editors.filter(e => !l.includes(e)); return p; }, canDomainEdit: () => p.domain, setDomainEdit(v) { p.domain = v; return p; } }; this.protection = p; return p; }
   appendRow(row) { if (this.hooks.failWrite) throw new Error('disk full'); this.values.push(row.slice()); }
 }
 
@@ -67,6 +68,7 @@ function loadApp(opts) {
     'Record a payment': new MockSheet('Record a payment', [['', ''], ['Invoice no', ''], ['Payment date', ''], ['Amount', ''], ['Method', '']]),
     'Price list import': new MockSheet('Price list import', []),
     'Issue an invoice': new MockSheet('Issue an invoice', [['', ''], ['Client', ''], ['Date', ''], [], ['Product code', 'Quantity', 'Unit price']]),
+    'Users': new MockSheet('Users', csvValues('users.csv')),
     'Cash flow': new MockSheet('Cash flow', [])
   };
   const today = opts.today || new Date(2026, 11, 14);
@@ -78,6 +80,7 @@ function loadApp(opts) {
       flush() {}, getUi: () => ({ alert: (...a) => log.alerts.push(a.join(' | ')), ButtonSet: { OK: 'OK', OK_CANCEL: 'OK_CANCEL' },
         createMenu: n => { const m = { items: [], addItem(t, f) { this.items.push([t, f]); return this; }, addSeparator() { return this; }, addToUi() { log.menu = { name: n, items: this.items }; } }; return m; } })
     },
+    Session: { getActiveUser: () => ({ getEmail: () => (opts.user === undefined ? 'hannah.linden@example.com' : opts.user) }) },
     LockService: { getScriptLock: () => ({
       waitLock(ms) { if (opts.lockBusy) throw new Error('Could not obtain lock after ' + ms + ' ms'); log.locks.push(ms); },
       releaseLock() { log.released++; } }) },

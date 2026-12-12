@@ -19,18 +19,92 @@ var SHEET = {
   ageing: 'Aged receivables',
   vat: 'VAT summary',
   sales: 'Sales by client',
-  pack: 'Month-end pack'
+  pack: 'Month-end pack',
+  users: 'Users',
+  reviews: 'Month-end reviews',
+  adjustments: 'Adjustments'
 };
-var PAYMENTS_HEADER = ['Payment ID', 'Invoice no', 'Payment date', 'Amount', 'Method'];
+var PAYMENTS_HEADER = ['Payment ID', 'Invoice no', 'Payment date', 'Amount', 'Method', 'Reason'];
+var REVIEWS_HEADER = ['Month', 'Reviewed by', 'Date', 'Note', 'Closed early', 'Snapshot'];
+var ADJUSTMENTS_HEADER = ['Month', 'Amount', 'Reason', 'By', 'Date'];
 // "Record a payment" sheet: B2 Invoice no, B3 Payment date, B4 Amount, B5 Method (drop-down)
 var PAYFORM = { invoiceCell: 'B2', dateCell: 'B3', amountCell: 'B4', methodCell: 'B5' };
 
 var LOG_HEADER = ['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Product code', 'Description',
-  'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT'];
+  'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT', 'Tax point'];
 var REGISTER_HEADER = ['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Total excl. VAT', 'Total VAT', 'Total incl. VAT', 'Paid', 'PDF link'];
 
 // Issue form layout on the "Issue an invoice" sheet
-var FORM = { clientCell: 'B2', dateCell: 'B3', firstLineRow: 6, lineCount: 15 }; // columns A=Product code, B=Quantity, C=Unit price (blank = list price)
+var FORM = { clientCell: 'B2', dateCell: 'B3', taxPointCell: 'B4', priceReasonCell: 'E2', firstLineRow: 6, lineCount: 15 }; // columns A=Product code, B=Quantity, C=Unit price (blank = list price)
+
+/* ---------- Who is allowed ----------
+ * Roles live in a protected "Users" tab (Name, Email, Role, Status, Last active). Staff sign in with their
+ * own Google accounts. Session.getActiveUser().getEmail() gives the email of the person using the sheet
+ * (when the sheet is shared with them, or the web app runs as the user accessing it).
+ * Every entry point below starts with requireRole_(): the page is never trusted on its own.
+ */
+function currentEmail_() {
+  var e = Session.getActiveUser().getEmail();
+  if (!e) throw new Error(NO_ACCESS);
+  return e;
+}
+function readUsers_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.users);
+  if (!sh) throw new Error('The Users tab is missing. Fix: make a tab called Users with Name, Email, Role, Status, Last active.');
+  return readTable_(sh).map(function (r) {
+    return { name: String(r['Name']), email: String(r['Email']), role: String(r['Role']), status: String(r['Status']), lastActive: r['Last active'] instanceof Date ? cellDateIso_(r['Last active']) : String(r['Last active'] || '') };
+  });
+}
+function writeUsers_(users) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.users);
+  var rows = users.map(function (u) { return [u.name, u.email, u.role, u.status, u.lastActive]; });
+  sh.clear();
+  sh.getRange(1, 1, rows.length + 1, 5).setValues([['Name', 'Email', 'Role', 'Status', 'Last active']].concat(rows));
+}
+/** Throws the plain no-access message unless the signed-in person may do this. what = action name or { tab: 'pack' }. */
+function requireRole_(what) {
+  var a = authorise(readUsers_(), currentEmail_(), what);
+  if (!a.ok) throw new Error(a.message);
+  return a.user;
+}
+/** Only the owner (who owns the file) may edit the Users tab. Uses Sheet.protect(), Protection.removeEditors() and Protection.setDomainEdit(). */
+function protectUsersTab_() {
+  var p = SpreadsheetApp.getActive().getSheetByName(SHEET.users).protect().setDescription('Roles: Owner only');
+  p.removeEditors(p.getEditors());
+  if (p.canDomainEdit()) p.setDomainEdit(false);
+  return p;
+}
+function inviteUser_(input) {
+  requireRole_('manageUsers');
+  var r = inviteUser(readUsers_(), input, todayIso_());
+  if (r.ok) writeUsers_(r.users);
+  return r;
+}
+function changeUserRole_(email, role) {
+  requireRole_('manageUsers');
+  var r = changeRole(readUsers_(), email, role);
+  if (r.ok) writeUsers_(r.users);
+  return r;
+}
+function removeUser_(email) {
+  requireRole_('manageUsers');
+  var r = removeUser(readUsers_(), email);
+  if (r.ok) writeUsers_(r.users);
+  return r;
+}
+function menuCheckUsers() {
+  requireRole_('manageUsers');
+  var users = readUsers_(), ui = SpreadsheetApp.getUi(), problems = [], seen = {};
+  users.forEach(function (u, i) {
+    var key = u.email.toLowerCase();
+    if (seen[key]) problems.push('Row ' + (i + 2) + ': ' + u.email + ' appears twice. Fix: keep one row for each person.');
+    seen[key] = true;
+    if (!ROLE_DEFS[u.role]) problems.push('Row ' + (i + 2) + ': the role "' + u.role + '" is not one we use. Fix: choose owner, clerk or accountant.');
+  });
+  if (!ownersLeft(users, '')) problems.push('There is no active Owner. Fix: make one person an Owner.');
+  ui.alert(problems.length ? 'Users need attention' : 'Users look right', problems.length ? problems.join('\n') : users.length + ' people. Roles and statuses are valid.', ui.ButtonSet.OK);
+  return problems;
+}
 
 /* ---------- Menu ---------- */
 
@@ -50,7 +124,10 @@ function onOpen() {
     .addItem('Approve the price list import', 'menuApproveImport')
     .addItem('Check the product images', 'menuCheckImages')
     .addSeparator()
+    .addItem('Check the Users tab', 'menuCheckUsers')
+    .addItem('Make a credit note', 'menuCreditNote')
     .addItem('Build the reports', 'menuBuildReports')
+    .addItem('Mark the month-end pack as reviewed', 'menuMarkReviewed')
     .addItem('Draft the email to my accountant', 'menuDraftPackEmail')
     .addItem('Check invoice numbers', 'menuCheckNumbers')
     .addItem('Set up the Cash flow tab', 'setupCashflowSheet')
@@ -90,7 +167,7 @@ function getContext_() {
     return { sku: String(r['Product code']), name: r['Name'], pricePence: toPence(r['Unit price']) || 0, vatRate: typeof r['VAT rate %'] === 'number' ? r['VAT rate %'] : NaN };
   });
   var clients = readTable_(ss.getSheetByName(SHEET.parties)).filter(function (r) { return r['Type'] === 'Client'; }).map(function (r) {
-    return { id: String(r['ID']), name: r['Name'], email: r['Email'], terms: r['Payment terms'], country: r['Country'] };
+    return { id: String(r['ID']), name: r['Name'], email: r['Email'], terms: r['Payment terms'], country: r['Country'], address: r['Address'] ? String(r['Address']) : '' };
   });
   return { products: products, clients: clients, today: todayIso_() };
 }
@@ -103,6 +180,8 @@ function readIssueForm_(ctx) {
   return {
     clientId: client ? client.id : (clientName ? clientName : ''),
     issueDate: cellDateIso_(sh.getRange(FORM.dateCell).getValue()) || '',
+    taxPoint: cellDateIso_(sh.getRange(FORM.taxPointCell).getValue()) || '',
+    priceReason: String(sh.getRange(FORM.priceReasonCell).getValue()).trim(),
     lines: rows.map(function (r) { return { sku: r[0], qty: r[1], price: r[2] }; })
   };
 }
@@ -110,6 +189,7 @@ function readIssueForm_(ctx) {
 /* ---------- Menu actions ---------- */
 
 function menuCheckInvoice() {
+  requireRole_('issueInvoice');
   var ui = SpreadsheetApp.getUi();
   var ctx = getContext_();
   var errs = checkInvoice(readIssueForm_(ctx), ctx);
@@ -118,6 +198,7 @@ function menuCheckInvoice() {
 }
 
 function menuIssueInvoice() {
+  requireRole_('issueInvoice');
   var ui = SpreadsheetApp.getUi();
   var ctx = getContext_();
   var input = readIssueForm_(ctx);
@@ -153,6 +234,8 @@ function clearIssueForm_() {
  * Throws if the lock cannot be had within 30 seconds (nothing is written in that case).
  */
 function issueInvoice_(input, ctx) {
+  var locked = lockProblem(readReviews_(), normaliseDate(input.issueDate));
+  if (locked) throw new Error(locked);
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -168,7 +251,7 @@ function issueInvoice_(input, ctx) {
     var logSheet = ss.getSheetByName(SHEET.log);
     var rows = inv.lines.map(function (l) {
       return [inv.number, inv.docType, isoToSheetDate_(inv.issueDate), isoToSheetDate_(inv.dueDate), inv.client.id, inv.client.name,
-        l.sku, l.description, l.qty, penceToNumber(l.unitPence), penceToNumber(l.net), l.ratePct, penceToNumber(l.vat), penceToNumber(l.gross)];
+        l.sku, l.description, l.qty, penceToNumber(l.unitPence), penceToNumber(l.net), l.ratePct, penceToNumber(l.vat), penceToNumber(l.gross), isoToSheetDate_(inv.taxPoint)];
     });
     logSheet.getRange(logSheet.getLastRow() + 1, 1, rows.length, LOG_HEADER.length).setValues(rows);
     regSheet.appendRow([inv.number, inv.docType, isoToSheetDate_(inv.issueDate), isoToSheetDate_(inv.dueDate), inv.client.id, inv.client.name,
@@ -204,7 +287,8 @@ function invoiceFromLog_(number) {
   return {
     number: number, docType: first['Document type'], issueDate: issue, dueDate: due,
     terms: client.terms || (daysBetween(issue, due) + ' days'),
-    client: { id: client.id, name: client.name, email: client.email, country: client.country },
+    client: { id: client.id, name: client.name, email: client.email, country: client.country, address: client.address || '' },
+    taxPoint: cellDateIso_(first['Tax point']) || issue,
     lines: lines, totals: totals,
     vatSummary: Object.keys(byRate).map(function (k) { return byRate[k]; }).sort(function (a, b) { return b.ratePct - a.ratePct; })
   };
@@ -232,6 +316,7 @@ function saveInvoicePdf_(number) {
 }
 
 function menuSavePdf() {
+  requireRole_('issueInvoice');
   var ui = SpreadsheetApp.getUi();
   var resp = ui.prompt('Save PDF', 'Invoice number, for example INV-2026-0050', ui.ButtonSet.OK_CANCEL);
   if (resp.getSelectedButton() !== ui.Button.OK) return;
@@ -256,6 +341,7 @@ function createInvoiceDraft_(number) {
 }
 
 function menuCreateDraft() {
+  requireRole_('issueInvoice');
   var ui = SpreadsheetApp.getUi();
   var resp = ui.prompt('Gmail draft', 'Invoice number, for example INV-2026-0050', ui.ButtonSet.OK_CANCEL);
   if (resp.getSelectedButton() !== ui.Button.OK) return;
@@ -270,6 +356,7 @@ function menuCreateDraft() {
 /* ---------- Number check ---------- */
 
 function menuCheckNumbers() {
+  requireRole_('issueInvoice');
   var ui = SpreadsheetApp.getUi();
   var nums = readTable_(SpreadsheetApp.getActive().getSheetByName(SHEET.register)).map(function (r) { return r['Invoice no']; });
   var probs = findNumberProblems(nums);
@@ -298,6 +385,7 @@ function cashflowFormulas_() {
 }
 
 function setupCashflowSheet() {
+  requireRole_('editCash');
   var ss = SpreadsheetApp.getActive();
   var sh = ss.getSheetByName(SHEET.cash) || ss.insertSheet(SHEET.cash);
   var f = cashflowFormulas_();
@@ -324,7 +412,7 @@ function readPayments_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.payments);
   if (!sh) return [];
   return readTable_(sh).map(function (r) {
-    return { id: String(r['Payment ID']), invoice: String(r['Invoice no']), date: cellDateIso_(r['Payment date']), amountPence: toPence(r['Amount']), method: r['Method'] };
+    return { id: String(r['Payment ID']), invoice: String(r['Invoice no']), date: cellDateIso_(r['Payment date']), amountPence: toPence(r['Amount']), method: r['Method'], reason: r['Reason'] ? String(r['Reason']) : '' };
   });
 }
 
@@ -349,6 +437,8 @@ function readPaymentForm_() {
  * Takes the script lock so two people cannot get the same Payment ID. Returns the payment, or throws.
  */
 function recordPayment_(input) {
+  var locked = lockProblem(readReviews_(), cellDateIso_(input.date) || normaliseDate(input.date));
+  if (locked) throw new Error(locked);
   var invoices = readInvoices_(), payments = readPayments_();
   var errs = checkPayment(input, invoices, payments, todayIso_());
   if (errs.length) { var e = new Error(errs.map(function (x) { return x.text; }).join('\n')); e.checks = errs; throw e; }
@@ -369,6 +459,95 @@ function recordPayment_(input) {
   }
 }
 
+/* ---------- Month-end review, lock, credit notes and adjustments ----------
+ * Reviewing a month locks it: no invoice or payment can be dated inside it. A later change is a credit note
+ * (kept as a row on the Payments sheet with method "Credit note" and a reason) or an adjustment (Adjustments sheet).
+ */
+function readReviews_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.reviews), out = {};
+  if (!sh) return out;
+  readTable_(sh).forEach(function (r) { var snap = null; try { snap = r['Snapshot'] ? JSON.parse(r['Snapshot']) : null; } catch (e) { snap = null; } out[String(r['Month'])] = { by: r['Reviewed by'], date: cellDateIso_(r['Date']), note: r['Note'] || '', early: r['Closed early'] === true || r['Closed early'] === 'TRUE', snapshot: snap }; });
+  return out;
+}
+function readAdjustments_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.adjustments);
+  if (!sh) return [];
+  return readTable_(sh).map(function (r) { return { month: String(r['Month']), amountPence: toPence(r['Amount']), reason: String(r['Reason'] || ''), by: r['By'], date: cellDateIso_(r['Date']) }; });
+}
+function ensureSheet_(name, header) {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(header); }
+  return sh;
+}
+/** Credit note on an issued invoice. A reason is required. Allowed in a locked month: this is the way to change it. */
+function creditNote_(input) {
+  var user = requireRole_('creditNote');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var res = makeCreditNote({ invoices: readInvoices_(), payments: readPayments_(), invoice: input.invoice, amount: input.amount, reason: input.reason, date: todayIso_(), by: user.name });
+    if (!res.ok) throw new Error(res.problems.join('\n'));
+    var c = res.credit;
+    ensureSheet_(SHEET.payments, PAYMENTS_HEADER).appendRow([c.id, c.invoice, isoToSheetDate_(c.date), c.amountPence / 100, c.method, c.reason]);
+    return c;
+  } finally { lock.releaseLock(); }
+}
+function menuCreditNote() {
+  requireRole_('creditNote');
+  var ui = SpreadsheetApp.getUi();
+  var a = ui.prompt('Credit note', 'Invoice number, amount and reason, separated by commas. For example: INV-2026-0050, 12.50, Damaged in transit', ui.ButtonSet.OK_CANCEL);
+  if (a.getSelectedButton() !== ui.Button.OK) return null;
+  var bits = String(a.getResponseText()).split(',');
+  try {
+    var c = creditNote_({ invoice: bits[0].trim(), amount: (bits[1] || '').trim(), reason: bits.slice(2).join(',').trim() });
+    ui.alert('Credit note made', c.id + ': ' + formatMoney(c.amountPence) + ' against ' + c.invoice + '.', ui.ButtonSet.OK);
+    return c;
+  } catch (e) { ui.alert('Not made', e.message, ui.ButtonSet.OK); return null; }
+}
+/** Owner or accountant marks the month as reviewed. This locks the month. */
+function reviewPack_(month, note, early) {
+  var user = requireRole_('reviewPack');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var r = buildReports_(month);
+    var res = reviewPack({ month: r.pack.month, me: r.pack, by: user.name, today: todayIso_(), reviews: readReviews_(), note: note, early: !!early });
+    if (!res.ok) throw new Error(res.problems.join('\n'));
+    var rv = res.reviews[r.pack.month];
+    ensureSheet_(SHEET.reviews, REVIEWS_HEADER).appendRow([r.pack.month, rv.by, isoToSheetDate_(rv.date), rv.note, !!rv.early, JSON.stringify(rv.snapshot)]);
+    return rv;
+  } finally { lock.releaseLock(); }
+}
+function menuMarkReviewed() {
+  requireRole_('reviewPack');
+  var ui = SpreadsheetApp.getUi();
+  var note = '', month = monthOf(todayIso_()), early = todayIso_() < reviewFrom(month);
+  var r = buildReports_();
+  if (early) {
+    var e = ui.prompt('Close the month early', 'You can review this pack from ' + formatUK(reviewFrom(month)) + '. To close it now, write why.', ui.ButtonSet.OK_CANCEL);
+    if (e.getSelectedButton() !== ui.Button.OK) return null;
+    note = e.getResponseText();
+  } else if (r.pack.ready < r.pack.total) {
+    var a = ui.prompt('Mark as reviewed', r.pack.total - r.pack.ready + ' item(s) still say Check. Write why it is fine to go ahead.', ui.ButtonSet.OK_CANCEL);
+    if (a.getSelectedButton() !== ui.Button.OK) return null;
+    note = a.getResponseText();
+  }
+  try {
+    var rv = reviewPack_(undefined, note, early);
+    ui.alert('Reviewed and locked', 'The pack was marked as reviewed by ' + rv.by + '. That month is now locked and its figures are frozen. A later change needs a credit note or an adjustment with a reason.', ui.ButtonSet.OK);
+    return rv;
+  } catch (e2) { ui.alert('Not reviewed', e2.message, ui.ButtonSet.OK); return null; }
+}
+/** Owner only. A correction to a locked month, with a reason. It shows on the pack. */
+function adjustPack_(month, amount, reason) {
+  var user = requireRole_('adjustPack');
+  var res = makeAdjustment({ month: month, amount: amount, reason: reason, by: user.name, date: todayIso_() });
+  if (!res.ok) throw new Error(res.problems.join('\n'));
+  var a = res.adjustment;
+  ensureSheet_(SHEET.adjustments, ADJUSTMENTS_HEADER).appendRow([a.month, a.amountPence / 100, a.reason, a.by, isoToSheetDate_(a.date)]);
+  return a;
+}
+
 function markRegisterPaid_(number) {
   var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.register);
   var values = sh.getDataRange().getValues();
@@ -377,6 +556,7 @@ function markRegisterPaid_(number) {
 }
 
 function menuRecordPayment() {
+  requireRole_('recordPayment');
   var ui = SpreadsheetApp.getUi();
   try {
     var pay = recordPayment_(readPaymentForm_());
@@ -404,6 +584,7 @@ function createReminderDrafts_() {
 }
 
 function menuReminderDrafts() {
+  requireRole_('sendReminders');
   var ui = SpreadsheetApp.getUi();
   var r = createReminderDrafts_();
   ui.alert(r.made.length ? 'Reminder drafts made' : 'No reminders needed',
@@ -429,6 +610,7 @@ function productCategories_() {
 }
 
 function menuCheckImport() {
+  requireRole_('editProducts');
   var ui = SpreadsheetApp.getUi();
   var r = checkPriceList(importText_(), productCategories_());
   ui.alert(r.ok ? 'Data checks passed' : 'Data checks: ' + r.problems.length + ' to fix',
@@ -458,6 +640,7 @@ function approveImport_() {
 }
 
 function menuApproveImport() {
+  requireRole_('editProducts');
   var ui = SpreadsheetApp.getUi();
   var r = approveImport_();
   ui.alert(r.ok ? 'Price list updated' : 'Not imported',
@@ -485,10 +668,10 @@ function buildReports_(month) {
   putSheet_(SHEET.ageing, [['Invoice no', 'Client', 'Due date', 'Days overdue', 'Amount due', 'Band']].concat(ag.rows.map(function (r) {
     return [r.number, r.client, isoToSheetDate_(r.due), r.daysLate < 0 ? 0 : r.daysLate, r.owedPence / 100, AGEING_BANDS.filter(function (b) { return b.key === r.band; })[0].label];
   })));
-  var vs = buildVatSummary(invoices, month);
+  var vs = buildVatSummary(invoices, month, readTable_(SpreadsheetApp.getActive().getSheetByName(SHEET.supplier)).map(function (r) { return { date: cellDateIso_(r['Invoice date']) || '', vatPence: toPence(r['VAT']) || 0 }; }));
   var vrows = [['Month', month], ['', ''], ['VAT rate %', 'Total excl. VAT', 'VAT']];
   vs.byRate.forEach(function (r) { vrows.push([r.ratePct, r.net / 100, r.vat / 100]); });
-  vrows.push(['Overseas sales (no VAT charged)', vs.overseasNetPence / 100, 0], ['Total', vs.totalNetPence / 100, vs.totalVatPence / 100]);
+  vrows.push(['Overseas sales (no VAT charged)', vs.overseasNetPence / 100, 0], ['Total', vs.totalNetPence / 100, vs.totalVatPence / 100], ['', '', ''], ['Output VAT', '', vs.outputVatPence / 100], ['Input VAT', '', vs.inputVatPence / 100], ['Net VAT due', '', vs.netVatDuePence / 100]);
   putSheet_(SHEET.vat, vrows);
   var sb = buildSalesBy(invoices, month);
   var srows = [['Client', 'Invoices', 'Amount excl. VAT']];
@@ -497,14 +680,15 @@ function buildReports_(month) {
   sb.byProduct.forEach(function (p) { srows.push([p.sku, p.qty, p.netPence / 100]); });
   putSheet_(SHEET.sales, srows);
   var ss = SpreadsheetApp.getActive();
-  var bills = readTable_(ss.getSheetByName(SHEET.supplier)).map(function (r) { return { due: cellDateIso_(r['Due date']), check: r['Check'] === 'Check' }; });
+  var bills = readTable_(ss.getSheetByName(SHEET.supplier)).map(function (r) { return { due: cellDateIso_(r['Due date']), check: r['Check'] === 'Check', date: cellDateIso_(r['Invoice date']) || '', vatPence: toPence(r['VAT']) || 0 }; });
   var clients = readTable_(ss.getSheetByName(SHEET.parties)).filter(function (r) { return r['Type'] === 'Client'; }).map(function (r) { return { name: r['Name'], country: r['Country'] }; });
-  var me = buildMonthEnd({ month: month, today: today, invoices: invoices, payments: payments, bills: bills, clients: clients });
+  var me = buildMonthEnd({ month: month, today: today, invoices: invoices, payments: payments, bills: bills, clients: clients, adjustments: readAdjustments_() });
   putSheet_(SHEET.pack, [['Item', 'Where it comes from', 'What is in it', 'Status', 'Note']].concat(me.rows.map(function (r) { return [r.item, r.source, r.detail, r.status, r.note]; })));
   return { ageing: ag, vat: vs, sales: sb, pack: me };
 }
 
 function menuBuildReports() {
+  requireRole_('viewReports');
   var ui = SpreadsheetApp.getUi();
   var r = buildReports_();
   ui.alert('Reports built', 'Month-end pack: ' + r.pack.ready + ' of ' + r.pack.total + ' items are ready. Open the "Month-end pack" sheet to see the rest.', ui.ButtonSet.OK);
@@ -514,6 +698,7 @@ function menuBuildReports() {
 /** Makes a Gmail DRAFT for the accountant once every month-end item is Ready. It never sends anything.
  * The address comes from the Script property ACCOUNTANT_EMAIL. */
 function menuDraftPackEmail() {
+  requireRole_('emailPack');
   var ui = SpreadsheetApp.getUi();
   var r = buildReports_();
   if (r.pack.ready < r.pack.total) {
@@ -563,6 +748,7 @@ function checkProductImages_() {
 }
 
 function menuCheckImages() {
+  requireRole_('editProducts');
   var ui = SpreadsheetApp.getUi(), p = checkProductImages_();
   ui.alert(p.length ? 'Product images: ' + p.length + ' to fix' : 'Product images checked', p.length ? p.join('\n') : 'Every image is in the folder and is the right type and size.', ui.ButtonSet.OK);
   return p;
