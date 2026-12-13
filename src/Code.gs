@@ -99,7 +99,7 @@ function menuCheckUsers() {
     var key = u.email.toLowerCase();
     if (seen[key]) problems.push('Row ' + (i + 2) + ': ' + u.email + ' appears twice. Fix: keep one row for each person.');
     seen[key] = true;
-    if (!ROLE_DEFS[u.role]) problems.push('Row ' + (i + 2) + ': the role "' + u.role + '" is not one we use. Fix: choose owner, clerk or accountant.');
+    if (!rolesOf(u).length || rolesOf(u).length !== String(u.role).split(',').filter(function (x) { return x.trim(); }).length) problems.push('Row ' + (i + 2) + ': the role "' + u.role + '" is not one we use. Fix: use owner, clerk or accountant. For more than one, separate them with a comma.');
   });
   if (!ownersLeft(users, '')) problems.push('There is no active Owner. Fix: make one person an Owner.');
   ui.alert(problems.length ? 'Users need attention' : 'Users look right', problems.length ? problems.join('\n') : users.length + ' people. Roles and statuses are valid.', ui.ButtonSet.OK);

@@ -155,7 +155,7 @@ th,td{padding-left:12px;padding-right:12px}
 .sec>.btnrow+.box,.sec>.box+.status,.sec>.btnrow+.status{margin-top:var(--s4)}
 .t-log{min-width:1090px}.t-log th:nth-child(1){width:170px}.t-log th:nth-child(2){width:130px}.t-log th:nth-child(4){width:170px}.t-log th:nth-child(5){width:100px}.t-log th:nth-child(6){width:160px}.t-log th:nth-child(7){width:90px}.t-log th:nth-child(8){width:140px}.t-log th{white-space:nowrap}
 .t-day{min-width:1000px}.t-day td:nth-child(1){white-space:nowrap}.t-day th:nth-child(1){width:230px}.t-day th:nth-child(4){width:150px}.t-day th{white-space:nowrap}.t-day th:nth-child(5){width:var(--w-status)}.t-day td:nth-child(5),.t-day th:nth-child(5){padding-left:var(--s2);padding-right:var(--s2)}
-.t-sup{min-width:960px}.t-sup th:nth-child(2){width:var(--w-code)}.t-sup th:nth-child(3){width:140px}.t-sup th:nth-child(4){width:var(--w-med)}.t-sup th:nth-child(5){width:var(--w-status)}.t-sup th:nth-child(7){width:var(--w-action)}
+.t-sup{min-width:960px}.t-sup th:nth-child(2){width:var(--w-code)}.t-sup th:nth-child(3){width:140px}.t-sup th:nth-child(4){width:var(--w-med)}.t-sup th:nth-child(5){width:300px}.t-sup th:nth-child(6){width:var(--w-action)}
 .odrow{grid-template-columns:minmax(0,1fr) var(--w-med) var(--w-status) 176px}
 @media(max-width:1160px){
   .tablewrap:has(table:not(.t-lines)){border:0;overflow:visible}
@@ -383,6 +383,13 @@ tbody tr:nth-child(even) td{background:transparent}
 @media(max-width:640px){.odrow,details>.odrow{grid-template-columns:minmax(0,1fr) 1fr}.sec .field input[type=date]{width:100%}.odrow .t,.odrow .m{text-align:left}}
 .field>.hint{margin:0 0 var(--sp-label);font-size:var(--fs-hint);font-weight:400}
 
+/* Round 7: roles as checkboxes */
+#switchRole{white-space:nowrap}
+.rolebox{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 16px;min-width:0}
+.rolebox .chk{display:flex;align-items:center;gap:8px;font-weight:400;min-height:32px;white-space:nowrap;margin:0}
+.rolebox input[type=checkbox]{width:20px;height:20px;margin:0;flex:none}
+#invRole{min-height:44px;display:flex;align-items:center}
+.t-users td:nth-child(3){min-width:200px}
 /* Round 6: error summary pattern */
 .errsum{margin:0 0 var(--s4)}.errsum a{color:inherit;text-decoration:underline;font-weight:600}.errsum a:focus-visible{outline:2px solid #007B80;outline-offset:2px}
 .fielderr{color:#9B2335;font-size:var(--fs-hint);margin:var(--s1) 0 0;font-weight:600}
@@ -553,6 +560,17 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 .t-cn{min-width:1040px}.t-cn th:nth-child(1){width:128px}.t-cn th:nth-child(2){width:108px}.t-cn th:nth-child(3){width:128px}.t-cn th:nth-child(4){width:152px}.t-cn th:nth-child(5){width:84px}.t-cn th:nth-child(6){width:140px}.t-cn th:nth-child(8){width:210px}.t-cn .pill{white-space:normal;height:auto;min-height:28px;line-height:1.3}
 @media(max-width:1160px){.t-quote td:nth-child(7),.t-draft td:nth-child(5){grid-template-columns:minmax(0,1fr)!important}.t-quote td:nth-child(7)::before,.t-draft td:nth-child(5)::before{display:none}}.t-stat th:nth-child(1){width:236px}.t-stat .pill,.t-qst .pill{white-space:normal;height:auto;min-height:28px;line-height:1.3}
 
+/* Round 8 */
+@media(max-width:720px){.tablewrap table.t-day td{grid-template-columns:minmax(0,1fr)!important;row-gap:4px!important}.tablewrap table.t-day td.n{text-align:left}}
+.pill.sent{white-space:normal;height:auto;min-height:28px;min-width:0;max-width:100%;justify-content:flex-start;text-align:left;line-height:1.35;padding:2px 12px;border-radius:16px}
+.item.roitem,.item.setitem{grid-template-columns:minmax(0,1fr) minmax(104px,max-content)}
+.t-day .item.setitem{grid-template-columns:minmax(0,1fr) max-content}
+@media(max-width:1160px){.t-day .item.setitem{grid-template-columns:minmax(0,1fr)}}
+.t-day .item.roitem{grid-template-columns:minmax(0,1fr)}
+.roform .field .rov{margin:0;min-height:44px;display:flex;align-items:center;font-weight:600;font-variant-numeric:tabular-nums}
+.sbform{border:1px solid var(--line,#DBDDE1);border-radius:8px;padding:16px;margin:16px 0;background:#fff}
+.reqline{font-size:var(--fs-hint);margin:0 0 12px}
+.t-appr td .small{margin-right:8px}.t-appr .btnrow-inline{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -591,9 +609,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="card needs" id="uNeeds" role="status"></div>
     <div class="sec">
       <h2>Invite someone</h2>
+      <p class="reqline">All fields are required unless they say (optional).</p>
       <div class="field"><label for="invName">Name</label><input type="text" id="invName" autocomplete="off"></div>
       <div class="field"><label for="invEmail">Google account email</label><input type="text" id="invEmail" inputmode="email" autocomplete="off"></div>
-      <div class="field"><label for="invRole">Role</label><select id="invRole"><option value="">Choose a role</option></select></div>
+      <div class="field"><label id="invRoleLbl">Roles (tick one or more)</label><div id="invRole" tabindex="-1" role="group" aria-labelledby="invRoleLbl"></div></div>
       <div class="btnrow two"><button type="button" id="invBtn" class="primary">Send invite</button></div>
       <div id="invStatus" class="status" role="status"></div>
     </div>
@@ -605,6 +624,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     </div>
     <div class="sec">
       <h2>What each role can do</h2>
+      <p>A person can hold more than one role. They then get the combined access of those roles, and nothing else.</p>
       <div class="tablewrap"><table class="t-roles"><thead><tr><th>Role</th><th>Can see</th><th>Can do</th></tr></thead><tbody id="rolesBody"></tbody></table></div>
     </div>
   </section>
@@ -614,9 +634,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="card needs" id="pNeeds" role="status"></div>
     <div class="sec">
       <h2>Import a price list</h2>
+      <p class="reqline">Paste a list or choose a file. Images are optional.</p>
       <div class="field"><label for="impText">Price list</label><p class="hint" id="impHint">Paste the supplier's list with the columns Product code, Name, Category, Size, Colour, Unit price, VAT rate.</p><textarea id="impText" aria-describedby="impHint" spellcheck="false" autocomplete="off"></textarea></div>
       <div class="field"><label for="impFile">Or choose a CSV file</label><div class="filerow"><input type="file" id="impFile" accept=".csv,.txt,text/csv" class="filein"><label for="impFile" class="filebtn">Choose a file</label><span id="impName" class="filename"></span></div></div>
-      <div class="field"><label for="impImgs">Add product images</label><p class="hint" id="impImgHint">Optional. Name each image after its product code, for example BX-KRAFT-M-NAT.jpg.</p><div class="filerow"><input type="file" id="impImgs" class="filein" accept="image/jpeg,image/png" multiple><label for="impImgs" class="filebtn">Choose images</label><span id="impImgName" class="filename"></span></div></div>
+      <div class="field"><label for="impImgs">Add product images (optional)</label><p class="hint" id="impImgHint">Name each image after its product code, for example BX-KRAFT-M-NAT.jpg.</p><div class="filerow"><input type="file" id="impImgs" class="filein" accept="image/jpeg,image/png" multiple><label for="impImgs" class="filebtn">Choose images</label><span id="impImgName" class="filename"></span></div></div>
     </div>
     <div class="sec">
       <h2>Data checks</h2>
@@ -646,6 +667,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="sec">
       <h2>Clients</h2>
       <div class="tablewrap"><table class="t-party"><thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Payment terms</th><th>Country</th><th>Invoice folder</th></tr></thead><tbody id="cBody"></tbody></table></div>
+      <p id="partyStatus" class="status" role="status"></p>
     </div>
     <div class="sec">
       <details><summary>Suppliers (4)</summary>
@@ -656,15 +678,17 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 
   <section class="panel" id="p-issue" role="tabpanel" aria-labelledby="t-issue" hidden>
     <h1>Issue an invoice</h1>
+    <div class="card needs" id="resubBox" role="status" hidden></div>
     <div class="card needs" id="iNeeds" role="status"></div>
     <div class="cols">
       <div class="col">
         <div class="sec">
           <h2>Invoice details</h2>
+          <p class="reqline">All fields are required unless they say (optional).</p>
           <div class="grid2">
             <div class="field"><label for="iClient">Client</label><select id="iClient"></select></div>
             <div class="field"><label for="iDate">Invoice date</label><input type="date" lang="en-GB" id="iDate"></div>
-            <div class="field"><label for="iTax">Tax point</label><input type="date" lang="en-GB" id="iTax"></div>
+            <div class="field"><label for="iTax">Tax point (optional)</label><input type="date" lang="en-GB" id="iTax"></div>
           </div>
           <p id="docType" class="dt" aria-live="polite"></p>
           <p id="fromQuote" class="dt" hidden></p>
@@ -735,6 +759,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="card needs" id="sNeeds" role="status"></div>
     <div class="sec">
       <h2>Approval limit</h2>
+      <p class="reqline">All fields are required, except the cash discount: leave both boxes empty to offer none.</p>
       <p class="hint">Invoices over this total, and every credit note, wait for the owner. A price that is not the list price waits too.</p>
       <div class="grid2"><div class="field"><label for="stLimit">Invoices over (£)</label><input type="text" id="stLimit" inputmode="decimal" autocomplete="off"></div></div>
     </div>
@@ -766,16 +791,24 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       <details id="logDet"><summary id="logSum">Invoices</summary>
         <div class="tablewrap"><table class="t-log"><thead><tr><th>Invoice no</th><th>Invoice date</th><th>Client</th><th class="n">Amount excl. VAT</th><th class="n">VAT</th><th class="n">Total incl. VAT</th><th>Status</th><th>Lines</th></tr></thead><tbody id="logBody"></tbody></table></div>
       </details>
+      <p id="logStatus" class="status" role="status"></p>
     </div>
     <div class="sec" id="apprSec">
       <h2 id="apprH">Waiting for approval</h2>
       <p class="hint">Credit notes, invoices over the limit and changed prices wait here for the owner. They are left out of every report until approved.</p>
       <div class="tablewrap"><table class="t-appr"><thead><tr><th>Item</th><th>Client</th><th class="n">Total incl. VAT</th><th>Asked by</th><th>Why it waits</th><th>Action</th></tr></thead><tbody id="apprBody"></tbody></table></div>
+      <div id="sbForm" class="sbform" hidden>
+        <h3 id="sbTitle">Send back</h3>
+        <p class="reqline">The reason is required. The clerk sees it.</p>
+        <div class="field"><label for="sbWhy">Reason for sending it back</label><input type="text" id="sbWhy" autocomplete="off"></div>
+        <div class="btnrow two"><button type="button" class="primary" id="sbGo">Send back</button><button type="button" id="sbNo">Cancel</button></div>
+      </div>
       <div id="apprStatus" class="status" role="status"></div>
     </div>
     <div class="sec" id="cnSec">
       <h2>Change an issued invoice</h2>
       <details id="cnDet"><summary>Make a credit note</summary>
+        <p class="reqline">All fields are required unless they say (optional).</p>
         <p class="hint">An issued invoice is never edited. A credit note reduces what is owed, and keeps the reason.</p>
         <div class="grid2">
           <div class="field"><label for="cnInv">Invoice</label><select id="cnInv"></select></div>
@@ -788,6 +821,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
         <div id="cnPreview" class="preview" hidden></div>
       </details>
       <details id="voidDet"><summary>Void an invoice</summary>
+        <p class="reqline">All fields are required unless they say (optional).</p>
         <p class="hint">Void cancels an invoice that was issued by mistake and has no payment. The number stays on the Sales log and the reason is kept. Only the owner can void.</p>
         <div class="grid2">
           <div class="field"><label for="vInv">Invoice</label><select id="vInv"></select></div>
@@ -803,7 +837,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     </div>
     <div class="sec">
       <h2>Invoice statuses</h2>
-      <details id="stDet"><summary>What each status means (9)</summary>
+      <details id="stDet"><summary>What each status means (10)</summary>
         <div class="tablewrap"><table class="t-stat"><thead><tr><th>Status</th><th>What it means</th><th>Who acts next</th><th>Buttons</th><th>Where it goes</th></tr></thead><tbody id="stBody"></tbody></table></div>
       </details>
     </div>
@@ -814,6 +848,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="card needs" id="rNeeds" role="status"></div>
     <div class="sec">
       <h2>Payment details</h2>
+      <p class="reqline">All fields are required unless they say (optional).</p>
       <div class="grid2">
         <div class="field"><label for="pInv">Invoice</label><select id="pInv"></select></div>
         <div class="field"><label for="pDate">Payment date</label><input type="date" lang="en-GB" id="pDate"></div>
@@ -878,6 +913,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
         <div class="btnrow two"><button type="button" id="chaseDraft">Create Gmail draft</button><button type="button" id="chaseSent" class="primary">Mark chase as sent</button><button type="button" id="chaseClose">Close</button></div>
       </div>
       <div id="chaseCall" hidden>
+        <p class="reqline">All fields are required unless they say (optional).</p>
         <div class="grid2">
           <div class="field"><label for="cDate">Call date</label><input type="date" lang="en-GB" id="cDate"></div>
           <div class="field"><label for="cNote">Note</label><input type="text" id="cNote" autocomplete="off"></div>
@@ -965,6 +1001,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       <p>This month is locked. To change it, make a credit note in the Sales log, or add an adjustment here with its reason.</p>
       <div class="tablewrap"><table class="t-adj"><thead><tr><th>Date</th><th>What</th><th class="n">Amount</th><th>Reason</th><th>By</th></tr></thead><tbody id="adjBody"></tbody></table></div>
       <details id="adjDet"><summary>Add an adjustment</summary>
+        <p class="reqline">All fields are required unless they say (optional).</p>
         <div class="grid2">
           <div class="field"><label for="adjAmt">Amount (£)</label><input type="text" id="adjAmt" inputmode="decimal" autocomplete="off"></div>
           <div class="field"><label for="adjWhy">Reason</label><input type="text" id="adjWhy" autocomplete="off"></div>
@@ -980,10 +1017,15 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="card needs" id="cNeeds" role="status"></div>
     <div class="sec">
       <h2>Bank balance</h2>
-      <div class="grid2">
-        <p id="viewOnly" class="hint" style="grid-column:1/-1" hidden>View only. Only the owner changes these balances.</p>
-        <div class="field"><label for="opening">Opening bank balance (£)</label><input type="text" id="opening" inputmode="decimal" autocomplete="off"><div id="openErr" role="alert"></div></div>
-        <div class="field"><label for="minimum">Minimum cash balance (£)</label><input type="text" id="minimum" inputmode="decimal" autocomplete="off" value="500.00"><div id="minErr" role="alert"></div></div>
+      <div id="balWrap">
+      <p id="viewOnly" class="hint" hidden>View only: the owner changes these.</p>
+      <p class="reqline">Both fields are required. Press Update forecast to use new figures.</p>
+      <div class="grid2" id="balForm">
+        <div class="field"><label for="opening">Opening bank balance (£)</label><input type="text" id="opening" inputmode="decimal" autocomplete="off"></div>
+        <div class="field"><label for="minimum">Minimum cash balance (£)</label><input type="text" id="minimum" inputmode="decimal" autocomplete="off" value="500.00"></div>
+        <div class="btnrow two" style="grid-column:1/-1"><button type="button" class="primary" id="balUpdate">Update forecast</button></div>
+      </div>
+      <div class="grid2 roform" id="balRO" hidden></div>
       </div>
       <p id="cashMsg" class="status" role="status"></p>
       <div id="cashBody"></div>
@@ -1028,7 +1070,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var counters = {};
     seed.invoices.forEach(function (i) { var p = parseInvoiceNumber(i.number); counters[p.year] = Math.max(counters[p.year] || 0, p.seq); });
     return {
-      today: seed.demoToday, opening: (seed.opening / 100).toFixed(2), products: seed.products, parties: seed.parties,
+      today: seed.demoToday, opening: (seed.opening / 100).toFixed(2), minimum: '500.00', products: seed.products, parties: seed.parties,
       invoices: seed.invoices, payments: seed.payments, bills: seed.bills, samples: seed.samples, counters: counters, lastIssued: null,
       month: seed.demoToday.slice(0, 7), reviews: { '2026-10': { by: 'R. Patel', date: '2026-11-05', note: '' } }, adjustments: [{ month: '2026-10', amountPence: -1250, reason: 'Bank charge found after review', by: 'Hannah Linden', date: '2026-11-12' }], cn: { invoice: '', amount: '', reason: '' }, sPer: { kind: 'thisMonth', from: '', to: '' }, vPer: { id: 'q', from: '', to: '' }, ageAt: '', reminder: null, chases: [{ invoice: 'INV-2026-0036', date: '2026-12-09', kind: 'Reminder', note: 'Reminder draft made', by: 'Sam Moss' }, { invoice: 'INV-2026-0039', date: '2026-12-11', kind: 'Call', note: 'Spoke to Mina Harlow. Payment promised by Friday.', by: 'Sam Moss' }], chase: null, vatPaid: false, users: seed.users, user: null, pending: null, confirm: '', payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'issue', lastTab: {},
       form: { clientId: '', date: seed.demoToday, taxPoint: '', priceReason: '', lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] },
@@ -1079,7 +1121,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var a = e.target.closest('[data-jump]'); if (!a) return; e.preventDefault();
     var f = $(a.getAttribute('data-jump')); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); }
   });
-  [['checks', 'p-issue'], ['payChecks', 'p-record'], ['cnChecks', 'p-log'], ['vChecks', 'p-log'], ['stChecks', 'p-settings'], ['invChecks', 'p-users'], ['callChecks', 'p-ageing'], ['billChecks', 'p-cash'], ['impSum', 'p-product']].forEach(function (x) { ensureBox(x[0], x[1]); });
+  [['checks', 'p-issue'], ['payChecks', 'p-record'], ['cnChecks', 'p-log'], ['vChecks', 'p-log'], ['stChecks', 'p-settings'], ['invChecks', 'p-users'], ['callChecks', 'p-ageing'], ['billChecks', 'p-cash'], ['impSum', 'p-product'], ['revChecks', 'p-pack'], ['adjChecks', 'p-pack'], ['balChecks', 'p-cash'], ['sbChecks', 'p-log']].forEach(function (x) { ensureBox(x[0], x[1]); });
   function mapField(list, text, dflt) { for (var i = 0; i < list.length; i++) if (list[i][0].test(text)) return list[i][1]; return dflt || ''; }
   var money = formatMoney;
 
@@ -1107,14 +1149,14 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function chrome() {
     var on = !!S.user;
     $('roleNav').hidden = !on; $('subNav').parentNode.parentNode.hidden = !on; $('who').hidden = !on;
-    if (on) $('whoName').textContent = S.user.name + ', ' + roleLabel(S.user.role);
+    if (on) $('whoName').textContent = S.user.name + ', ' + rolesLabel(S.user);
     ROLES.forEach(function (r) { $('r-' + r.id).hidden = !on || !r.tabs.some(allowed); });
     var vr = ROLES.filter(function (r) { return !$('r-' + r.id).hidden; });
     ROLES.forEach(function (r) { $('r-' + r.id).classList.toggle('odd', vr.length % 2 === 1 && r === vr[vr.length - 1]); });
   }
   function showSignin() {
-    S.user = null; chrome(); showOnly('p-signin'); S.tab = '';
-    var picks = [['owner', 'Owner'], ['clerk', 'Clerk'], ['accountant', 'Accountant']].map(function (r) { return [S.users.findIndex(function (u) { return u.role === r[0] && u.status === 'Active'; }), r[1]]; });
+    S.user = null; chrome(); showOnly('p-signin'); S.tab = ''; clearSaid();
+    var picks = [['owner', 'Owner'], ['clerk', 'Clerk'], ['accountant', 'Accountant'], ['clerk, accountant', 'Clerk and Accountant (both roles)']].map(function (r) { return [S.users.findIndex(function (u) { return rolesText(u) === r[0] && u.status === 'Active'; }), r[1]]; });
     picks.push([S.users.findIndex(function (u) { return u.status === 'Removed'; }), 'Removed user (shows blocked access)']);
     $('signList').innerHTML = picks.filter(function (x) { return x[0] >= 0; }).map(function (x) {
       return '<button type="button" class="person" data-who="' + x[0] + '" data-email="' + esc(S.users[x[0]].email) + '"><span class="rl"><b>' + esc(x[1]) + '</b></span></button>';
@@ -1145,7 +1187,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   }
   $('signList').addEventListener('click', function (e) {
     var b = e.target.closest('[data-who]'); if (!b) return;
-    var u = S.users[+b.getAttribute('data-who')], a = authorise(S.users, u.email, { tab: u.role === 'accountant' ? 'cash' : 'issue' });
+    var u = S.users[+b.getAttribute('data-who')], a = authorise(S.users, u.email, { tab: accessOf(u).tabs[0] || 'none' });
     if (!a.ok) { $('signMsg').innerHTML = '<span class="err">&#9888; ' + esc(u.status === 'Removed' ? 'This account has been removed. Ask your admin.' : u.status === 'Invited' ? 'This person has been invited but has not joined yet. Ask your admin.' : a.message) + '</span>'; return; }
     S.user = u; u.lastActive = S.today;
     var want = S.pending; S.pending = null; showTab(want && tabs.indexOf(want) >= 0 ? want : firstTab());
@@ -1241,6 +1283,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (!e.target.classList.contains('vs')) return;
     var p = S.parties.filter(function (x) { return x.id === e.target.dataset.id; })[0];
     p.country = e.target.value; renderParties();
+    $('partyStatus').innerHTML = p.country ? '<span style="color:var(--good)">&#10003; Saved: ' + esc(p.country) + ' for ' + esc(p.name) + '</span>' : '<span class="err">&#9888; ' + esc(p.name) + ' has no country set.</span>';
     var again = $('vs-' + p.id); if (again) again.focus();
   });
 
@@ -1288,7 +1331,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (S.showErrs) showErrs('checks', 'issue', 'before issuing', errs.map(function (e) {
       var t = e.text, n = e.line, f;
       if (n > 0) f = /not the list price|reason for the price/i.test(t) ? 'iWhy' : /quantity/i.test(t) ? 'qty' + (n - 1) : /price/i.test(t) ? 'pr' + (n - 1) : 'sku' + (n - 1);
-      else f = /tax point/i.test(t) ? 'iTax' : /invoice date/i.test(t) ? 'iDate' : /no product lines/i.test(t) ? 'sku0' : 'iClient';
+      else f = /tax point/i.test(t) ? 'iTax' : /invoice date/i.test(t) ? 'iDate' : /Line 1 is empty/i.test(t) ? 'sku0' : 'iClient';
       return { text: t, field: f };
     }));
     else showErrs('checks', 'issue', '', []);
@@ -1303,14 +1346,17 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       $('pvTitle').textContent = 'Draft preview';
       pv.innerHTML = '<p class="muted" style="padding:24px;margin:0">Your invoice appears here once the form is complete.</p>';
     }
-    var haveIssued = !!S.lastIssued && !S.touched, okToSend = haveIssued && !isWaiting(S.lastIssued) && !S.lastIssued.void;
+    var haveIssued = !!S.lastIssued && !S.touched, okToSend = haveIssued && !isHeld(S.lastIssued) && !S.lastIssued.void;
     ['printBtn', 'driveBtn', 'draftBtn'].forEach(function (b) { $(b).disabled = !okToSend; });
     $('sentBtn').disabled = !okToSend || !!S.lastIssued.sentAt || !can('markSent'); $('sentBtn').textContent = okToSend && S.lastIssued.sentAt ? 'Sent ' + formatUK(S.lastIssued.sentAt) : 'Mark as sent';
     $('sendWhy').textContent = !haveIssued ? 'These four buttons switch on after you issue an invoice. They act on the invoice you just issued.' : isWaiting(S.lastIssued) ? 'Waiting for the owner to approve this invoice. It cannot be printed, drafted or sent until then.' : S.lastIssued.sentAt ? 'Mark as sent is off because this invoice was sent on ' + formatUK(S.lastIssued.sentAt) + ' by ' + S.lastIssued.sentBy + '.' : '';
-    $('saveQuoteBtn').hidden = !can('quotes'); $('saveDraftBtn').hidden = !can('issueInvoice');
+    $('saveQuoteBtn').hidden = !can('quotes') || !!S.resub; $('saveDraftBtn').hidden = !can('issueInvoice') || !!S.resub;
+    var rs = S.resub && S.invoices.filter(function (i) { return i.number === S.resub; })[0];
+    $('resubBox').hidden = !rs; $('issueBtn').textContent = rs ? 'Resubmit for approval' : 'Issue invoice';
+    if (rs) $('resubBox').innerHTML = '<h2>Editing ' + esc(rs.number) + '</h2><p>Sent back: ' + esc(rs.approval.reason) + ' (' + esc(rs.approval.by) + ', ' + formatUK(rs.approval.date) + '). Change it below. It keeps its number. <button type="button" class="linkbtn" id="resubCancel">Stop editing</button></p>';
   }
   function statusPill(st) {
-    var cls = { 'Issued': 'low', 'Sent': 'low', 'Part paid': 'low', 'Overdue': 'check', 'Paid': 'home', 'Credited': 'export', 'Draft': 'low', 'Waiting for approval': 'check', 'Void': 'low' }[st] || 'low', icon = { 'Overdue': '&#9888; ', 'Paid': '&#10003; ', 'Waiting for approval': '&#9888; ' }[st] || '';
+    var cls = { 'Issued': 'low', 'Sent': 'low', 'Part paid': 'low', 'Overdue': 'check', 'Paid': 'home', 'Credited': 'export', 'Draft': 'low', 'Waiting for approval': 'check', 'Sent back': 'check', 'Void': 'low' }[st] || 'low', icon = { 'Overdue': '&#9888; ', 'Paid': '&#10003; ', 'Waiting for approval': '&#9888; ', 'Sent back': '&#9888; ' }[st] || '';
     return '<span class="pill ' + cls + '">' + icon + st + '</span>';
   }
   function renderStatuses() {
@@ -1335,7 +1381,8 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     }
     showErrs('cnChecks', 'cn', '', []);
     var c = res.credit; c.id = c.id.replace(/\d{4}$/, ('000' + (S.payments.filter(isCreditNote).length + 1)).slice(-4));
-    S.payments.push(c); S.cn = { invoice: '', amount: '', reason: '' };
+    if (S.cnResub) { var oldC = S.payments.filter(function (p) { return p.id === S.cnResub; })[0]; if (oldC) { c.id = oldC.id; S.payments[S.payments.indexOf(oldC)] = c; } else S.payments.push(c); S.cnResub = ''; $('cnBtn').textContent = 'Make credit note'; }
+    else S.payments.push(c); S.cn = { invoice: '', amount: '', reason: '' };
     var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
     renderLog();
     $('cnStatus').innerHTML = '<span style="color:var(--good)">&#10003; Credit note ' + esc(c.id) + ' made: ' + money(c.netPence) + ' excl. VAT, ' + money(c.vatPence) + ' VAT, ' + money(c.amountPence) + ' incl. VAT, against ' + esc(c.invoice) + '. ' + (c.pending ? 'It is waiting for the owner to approve it. It does not reduce the amount owed until then. ' : 'Approved by ' + esc(c.approval.by) + '. ') + 'The invoice is now ' + invoiceStatus(inv, S.payments, S.today) + '. Reason kept: ' + esc(c.reason) + '</span>';
@@ -1347,24 +1394,28 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
     box.innerHTML = renderCreditNoteHtml(c, inv); box.hidden = false; $('cnDet').open = true;
   }
-  $('cnBody').addEventListener('click', function (e) { var b = e.target.closest('[data-cn]'); if (b) { showCreditPreview(b.getAttribute('data-cn')); $('cnPreview').scrollIntoView({ block: 'nearest' }); } });
+  $('cnBody').addEventListener('click', function (e) {
+    var rb = e.target.closest('[data-cnresub]');
+    if (rb) { var cc = S.payments.filter(function (p) { return p.id === rb.getAttribute('data-cnresub'); })[0]; if (!cc) return; S.cnResub = cc.id; S.cn = { invoice: cc.invoice, amount: (cc.amountPence / 100).toFixed(2), reason: cc.reason || '' }; renderCreditNote(); $('cnDet').open = true; $('cnBtn').textContent = 'Resubmit credit note'; $('cnStatus').innerHTML = 'Editing ' + esc(cc.id) + '. Sent back: ' + esc(cc.approval.reason); $('cnWhy').focus(); return; }
+    var b = e.target.closest('[data-cn]'); if (b) { showCreditPreview(b.getAttribute('data-cn')); $('cnPreview').scrollIntoView({ block: 'nearest' }); } });
   function renderCreditList() {
     var list = S.payments.filter(isCreditNote);
     $('cnListSum').textContent = 'Credit notes (' + list.length + ')';
-    $('cnBody').innerHTML = list.map(function (c) { return '<tr><td><button type="button" class="linkbtn" data-cn="' + esc(c.id) + '">' + esc(c.id) + '</button></td><td>' + formatUK(c.date) + '</td><td>' + esc(c.invoice) + '</td><td class="n">' + money(c.netPence || 0) + '</td><td class="n">' + money(c.vatPence || 0) + '</td><td class="n">' + money(c.amountPence) + '</td><td>' + esc(c.reason || '') + '</td><td>' + (c.pending ? '<span class="pill check">&#9888; Waiting for approval</span>' : c.approval && c.approval.by ? 'Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) : 'Approved') + '</td></tr>'; }).join('') || '<tr><td colspan="8">No credit notes yet.</td></tr>';
+    $('cnBody').innerHTML = list.map(function (c) { return '<tr><td><button type="button" class="linkbtn" data-cn="' + esc(c.id) + '">' + esc(c.id) + '</button></td><td>' + formatUK(c.date) + '</td><td>' + esc(c.invoice) + '</td><td class="n">' + money(c.netPence || 0) + '</td><td class="n">' + money(c.vatPence || 0) + '</td><td class="n">' + money(c.amountPence) + '</td><td>' + esc(c.reason || '') + '</td><td>' + (isSentBack(c) ? '<span class="pill check">&#9888; Sent back</span><span class="small stnote">Sent back: ' + esc(c.approval.reason) + '</span>' + (can('creditNote') ? '<button type="button" class="small" data-cnresub="' + esc(c.id) + '">Edit and resubmit</button>' : '') : c.pending ? '<span class="pill check">&#9888; Waiting for approval</span>' : c.approval && c.approval.by ? 'Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) : 'Approved') + '</td></tr>'; }).join('') || '<tr><td colspan="8">No credit notes yet.</td></tr>';
     labelCells($('cnListDet'));
   }
 
   function renderApprovals() {
     var rows = [];
+    var ab = function (kind, id) { return '<div class="btnrow-inline"><button type="button" class="small" data-' + (kind === 'inv' ? 'appr' : 'apprcn') + '="' + esc(id) + '">Approve</button><button type="button" class="small" data-sb="' + kind + '|' + esc(id) + '">Send back</button></div>'; };
     S.invoices.filter(isWaiting).forEach(function (i) {
       rows.push('<tr><td>' + esc(i.number) + '</td><td>' + esc(i.client.name) + '</td><td class="n">' + money(i.totals.gross) + '</td><td>' + esc(i.approval.requestedBy) + ', ' + formatUK(i.approval.requestedOn) + '</td><td>' + esc(i.approval.reasons.join('; ')) + '</td><td>' +
-        (can('approve') ? '<button type="button" class="small" data-appr="' + esc(i.number) + '">Approve</button>' : '<span class="small">Waiting for the owner</span>') + '</td></tr>');
+        (can('approve') ? ab('inv', i.number) : '<span class="small">Waiting for the owner</span>') + '</td></tr>');
     });
-    S.payments.filter(function (p) { return p.pending; }).forEach(function (c) {
+    S.payments.filter(function (p) { return p.pending && !isSentBack(p); }).forEach(function (c) {
       var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
       rows.push('<tr><td>' + esc(c.id) + ' (credit note)</td><td>' + esc(inv ? inv.client.name : '') + '</td><td class="n">' + money(c.amountPence) + '</td><td>' + esc(c.by) + ', ' + formatUK(c.date) + '</td><td>Credit notes always need the owner. ' + esc(c.reason) + '</td><td>' +
-        (can('approve') ? '<button type="button" class="small" data-apprcn="' + esc(c.id) + '">Approve</button>' : '<span class="small">Waiting for the owner</span>') + '</td></tr>');
+        (can('approve') ? ab('cn', c.id) : '<span class="small">Waiting for the owner</span>') + '</td></tr>');
     });
     $('apprH').textContent = 'Waiting for approval (' + rows.length + ')';
     $('apprBody').innerHTML = rows.join('') || '<tr><td colspan="6">Nothing is waiting for approval.</td></tr>';
@@ -1388,8 +1439,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('vStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(inv.number) + ' is void. Reason kept: ' + esc(res.void.reason) + '. It is left out of the reports.</span>';
   });
   $('logBody').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-sent],[data-appr]'); if (!b) return;
-    if (b.hasAttribute('data-sent')) { if (markSent(b.getAttribute('data-sent'))) renderLog(); return; }
+    var b = e.target.closest('[data-sent],[data-appr],[data-sb],[data-resub]'); if (!b) return;
+    if (b.hasAttribute('data-sb')) { openSendBack(b.getAttribute('data-sb')); return; }
+    if (b.hasAttribute('data-resub')) { startResub(b.getAttribute('data-resub')); return; }
+    if (b.hasAttribute('data-sent')) { if (markSent(b.getAttribute('data-sent'))) { clearSaid(); renderLog(); $('logStatus').innerHTML = sentMsg(); } return; }
     approveInvoice(b.getAttribute('data-appr'));
   });
   function approveInvoice(n) {
@@ -1398,8 +1451,39 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     inv.approval = { status: 'Approved', by: S.user.name, date: S.today, reasons: inv.approval.reasons, requestedBy: inv.approval.requestedBy, requestedOn: inv.approval.requestedOn };
     renderLog(); $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(n) + ' approved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. It is now in the reports and can be sent.</span>';
   }
+  function openSendBack(spec) {
+    if (!can('approve')) { showDenied('log'); return; }
+    S.sb = spec; var parts = spec.split('|');
+    $('sbTitle').textContent = 'Send back ' + (parts[0] === 'cn' ? 'credit note ' : '') + parts[1] + ' to the clerk';
+    $('sbWhy').value = ''; showErrs('sbChecks', 'sb', '', []); $('sbForm').hidden = false; $('apprSec').scrollIntoView({ block: 'nearest' }); $('sbWhy').focus();
+  }
+  $('sbNo').addEventListener('click', function () { S.sb = ''; $('sbForm').hidden = true; showErrs('sbChecks', 'sb', '', []); });
+  $('sbGo').addEventListener('click', function () {
+    if (!can('approve')) { showDenied('log'); return; }
+    if (!S.sb) return;
+    var parts = S.sb.split('|'), isCn = parts[0] === 'cn', id = parts[1];
+    var item = isCn ? S.payments.filter(function (p) { return p.id === id; })[0] : S.invoices.filter(function (i) { return i.number === id; })[0];
+    if (!item) return;
+    var r = sendBack(item.approval || { status: 'Waiting' }, $('sbWhy').value, S.user.name, S.today);
+    if (!r.ok) { showErrs('sbChecks', 'sb', 'before sending it back', r.problems.map(function (t) { return { text: t, field: 'sbWhy' }; }), true); return; }
+    showErrs('sbChecks', 'sb', '', []); item.approval = r.approval; S.sb = ''; $('sbForm').hidden = true;
+    clearSaid(); renderLog();
+    $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(id) + ' sent back to the clerk. Sent back: ' + esc(r.approval.reason) + '</span>';
+  });
+  function startResub(n) {
+    if (!can('issueInvoice')) { showDenied('log'); return; }
+    var inv = S.invoices.filter(function (i) { return i.number === n; })[0]; if (!inv || !isSentBack(inv)) return;
+    S.form = { clientId: inv.client.id || inv.clientId || '', date: inv.issueDate, taxPoint: inv.taxPoint && inv.taxPoint !== inv.issueDate ? inv.taxPoint : '', priceReason: inv.priceReason || '', lines: inv.lines.map(function (l) { var pr = productFor(l.sku); return { sku: l.sku, qty: String(l.qty), price: pr && pr.pricePence === l.unitPence ? '' : (l.unitPence / 100).toFixed(2) }; }) };
+    while (S.form.lines.length < 2) S.form.lines.push({ sku: '', qty: '', price: '' });
+    S.resub = n; S.fromQuote = ''; S.fromDraft = ''; S.lastIssued = null; S.touched = false; showTab('issue');
+  }
+  $('resubBox').addEventListener('click', function (e) {
+    if (e.target.id !== 'resubCancel') return;
+    S.resub = ''; S.form = { clientId: '', date: S.today, taxPoint: '', priceReason: '', lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] }; S.touched = false; renderIssue();
+  });
   $('apprBody').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-appr],[data-apprcn]'); if (!b) return;
+    var b = e.target.closest('[data-appr],[data-apprcn],[data-sb]'); if (!b) return;
+    if (b.hasAttribute('data-sb')) { openSendBack(b.getAttribute('data-sb')); return; }
     if (b.hasAttribute('data-appr')) { approveInvoice(b.getAttribute('data-appr')); return; }
     if (!can('approve')) { showDenied('log'); return; }
     var id = b.getAttribute('data-apprcn'), c = S.payments.filter(function (p) { return p.id === id; })[0]; if (!c) return;
@@ -1410,15 +1494,17 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     renderStatuses(); renderCreditNote(); renderCreditList();
     var rows = [], net = 0;
     S.invoices.slice().reverse().forEach(function (inv) {
-      if (!inv.void && !isWaiting(inv)) net += inv.totals.net;
+      if (!inv.void && !isHeld(inv)) net += inv.totals.net;
       var lines = inv.lines.map(function (l) { return '<li>' + esc(l.sku) + ', ' + l.qty + ' at ' + money(l.unitPence) + ' = ' + money(l.listNet !== undefined ? l.listNet : l.net) + '</li>' + (l.discountPence !== undefined ? '<li>' + (l.discountPence >= 0 ? 'Discount ' : 'Price increase ') + Math.abs(l.discountPct) + '%: ' + esc(l.discountReason) + ', ' + (l.discountPence >= 0 ? '-' : '') + money(Math.abs(l.discountPence)) + '</li>' : ''); }).join('');
       var st = invoiceStatus(inv, S.payments, S.today), note = [], btn = '';
       if (inv.void) note.push('Void: ' + esc(inv.void.reason) + '. ' + esc(inv.void.by) + ', ' + formatUK(inv.void.date));
       if (isWaiting(inv)) note.push('Asked by ' + esc(inv.approval.requestedBy) + ', ' + formatUK(inv.approval.requestedOn) + '. ' + esc(inv.approval.reasons.join('; ')));
+      if (isSentBack(inv)) note.push('Sent back: ' + esc(inv.approval.reason) + ' (' + esc(inv.approval.by) + ', ' + formatUK(inv.approval.date) + ')');
       if (inv.approval && inv.approval.status === 'Approved' && inv.approval.reasons && inv.approval.reasons.length) note.push('Approved by ' + esc(inv.approval.by) + ', ' + formatUK(inv.approval.date));
       if (inv.sentAt) note.push('Sent ' + formatUK(inv.sentAt) + ' by ' + esc(inv.sentBy));
       if (st === 'Issued' && can('markSent')) btn = '<button type="button" class="small" data-sent="' + esc(inv.number) + '">Mark as sent</button>';
-      if (isWaiting(inv) && can('approve')) btn = '<button type="button" class="small" data-appr="' + esc(inv.number) + '">Approve</button>';
+      if (isWaiting(inv) && can('approve')) btn = '<button type="button" class="small" data-appr="' + esc(inv.number) + '">Approve</button><button type="button" class="small" data-sb="inv|' + esc(inv.number) + '">Send back</button>';
+      if (isSentBack(inv) && can('issueInvoice')) btn = '<button type="button" class="small" data-resub="' + esc(inv.number) + '">Edit and resubmit</button>';
       rows.push('<tr><td>' + esc(inv.number) + '</td><td>' + formatUK(inv.issueDate) + '</td><td>' + esc(inv.client.name) + '<span class="small stnote">' + esc(inv.docType) + '</span></td><td class="n">' + money(inv.totals.net) + '</td><td class="n">' + money(inv.totals.vat) + '</td><td class="n">' + money(inv.totals.gross) +
         '</td><td>' + statusPill(st) + note.map(function (x) { return '<span class="small stnote">' + x + '</span>'; }).join('') + btn + '</td><td><details><summary>Lines (' + inv.lines.length + ')</summary><ul>' + lines + '</ul></details></td></tr>');
     });
@@ -1458,15 +1544,15 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (errs.length) { refreshIssue.fromIssue = true; refreshIssue(); refreshIssue.fromIssue = false; $('checks').focus(); $('issueStatus').innerHTML = '<span class="err">&#9888; Not issued. No number was used. Fix the ' + errs.length + (errs.length === 1 ? ' item' : ' items') + ' above.</span>'; return; }
     if (S.locked) { $('issueStatus').innerHTML = '<span class="err">&#9888; Someone else is issuing an invoice. Fix: wait a moment and press again.</span>'; return; }
     S.showErrs = false; showErrs('checks', 'issue', '', []);
-    S.locked = true; var inv, why = [];
+    S.locked = true; var inv, why = [], resubmitted = false;
     try { // in the real Sheet this block runs inside LockService
-      var year = +normaliseDate(input.issueDate).slice(0, 4);
-      var next = nextInvoiceNumber(year, S.counters[year] || 0, S.invoices.map(function (i) { return i.number; }));
+      var year = +normaliseDate(input.issueDate).slice(0, 4), old = S.resub && S.invoices.filter(function (i) { return i.number === S.resub; })[0];
+      var next = old ? { number: old.number } : nextInvoiceNumber(year, S.counters[year] || 0, S.invoices.map(function (i) { return i.number; }));
       inv = buildInvoice(input, c, next.number);
       why = approvalReasons(inv, S.settings);
       if (why.length && can('approve')) inv.approval = { status: 'Approved', by: S.user.name, date: S.today, reasons: why, requestedBy: S.user.name };
       else if (why.length) inv.approval = { status: 'Waiting', by: '', date: '', reasons: why, requestedBy: S.user.name, requestedOn: S.today };
-      S.invoices.push(inv); S.counters[year] = next.seq;
+      if (old) { S.invoices[S.invoices.indexOf(old)] = inv; resubmitted = true; S.resub = ''; } else { S.invoices.push(inv); S.counters[year] = next.seq; }
     } finally { S.locked = false; }
     if (S.fromQuote) { var qq = S.quotes.filter(function (q) { return q.id === S.fromQuote; })[0]; if (qq) qq.invoice = inv.number; }
     if (S.fromDraft) S.drafts = S.drafts.filter(function (d) { return d.id !== S.fromDraft; });
@@ -1474,7 +1560,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     S.lastIssued = inv; S.touched = false;
     S.form = { clientId: '', date: S.today, taxPoint: '', priceReason: '', lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] };
     renderIssue();
-    $('issueStatus').innerHTML = '<span style="color:var(--good)">&#10003; Issued ' + esc(inv.number) + ' (' + esc(inv.docType) + ') for ' + esc(inv.client.name) + ': ' + money(inv.totals.gross) + '. Due ' + formatUK(inv.dueDate) + '. ' +
+    $('issueStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + (resubmitted ? 'Resubmitted ' : 'Issued ') + esc(inv.number) + ' (' + esc(inv.docType) + ') for ' + esc(inv.client.name) + ': ' + money(inv.totals.gross) + '. Due ' + formatUK(inv.dueDate) + '. ' +
       (isWaiting(inv) ? 'It is waiting for the owner to approve it (' + esc(why.join('; ')) + '). It cannot be sent until then.' : inv.approval ? 'Approved by ' + esc(inv.approval.by) + '.' : 'Not sent yet: choose Mark as sent when it goes out.') + '</span>';
   });
   function saveDraftOrQuote(kind) {
@@ -1498,10 +1584,12 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function markSent(number) {
     if (!can('markSent')) { showDenied('log'); return false; }
     var inv = S.invoices.filter(function (i) { return i.number === number; })[0];
-    if (!inv || inv.void || isWaiting(inv) || inv.sentAt) return false;
+    if (!inv || inv.void || isHeld(inv) || inv.sentAt) return false;
     inv.sentAt = S.today; inv.sentBy = S.user.name; return true;
   }
-  $('sentBtn').addEventListener('click', function () { if (S.lastIssued && markSent(S.lastIssued.number)) { refreshIssue(); $('issueStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(S.lastIssued.number) + ' marked as sent on ' + formatUK(S.today) + ' by ' + esc(S.user.name) + '.</span>'; } });
+  function clearSaid() { ['issueStatus', 'logStatus', 'vStatus', 'cnStatus', 'apprStatus', 'sbStatus'].forEach(function (id) { if ($(id)) $(id).textContent = ''; }); }
+  function sentMsg() { return '<span style="color:var(--good)">&#10003; Marked as sent, ' + formatUK(S.today) + ' by ' + esc(S.user.name) + '</span>'; }
+  $('sentBtn').addEventListener('click', function () { if (S.lastIssued && markSent(S.lastIssued.number)) { clearSaid(); refreshIssue(); $('issueStatus').innerHTML = sentMsg(); } });
   $('printBtn').addEventListener('click', function () { window.print(); });
   $('driveBtn').addEventListener('click', function () { $('issueStatus').textContent = 'Saved ' + S.lastIssued.number + '.pdf to your invoices folder in Drive.'; });
   $('draftBtn').addEventListener('click', function () { $('issueStatus').textContent = 'Draft created in Gmail for ' + S.lastIssued.client.name + ' (' + S.lastIssued.client.email + ') with the PDF attached. Open Gmail to read it and press Send. The invoice is not marked as sent: choose Mark as sent when it goes out.'; });
@@ -1525,6 +1613,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function itemHtml(it) {
     var key = it.kind + '|' + it.id;
     if (it.cat === 'other') return '<div class="item setitem"><span class="otherlbl">' + esc(it.label) + ' <span class="small">(from Settings)</span></span><span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
+    if (!can('editCash')) return '<div class="item roitem"><span class="rolabel">' + esc(it.label) + (it.paid ? ' <span class="small">(paid)</span>' : '') + (it.locked ? ' <span class="small">(paid by a recorded payment)</span>' : '') + '</span><span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
     return '<div class="item"><input type="checkbox" id="pd-' + esc(key) + '" data-key="' + esc(key) + '"' + (it.paid ? ' checked' : '') + (it.locked || !can('editCash') ? ' disabled' : '') + '><label for="pd-' + esc(key) + '"><span class="sr">Paid: </span>' + esc(it.label) + (it.locked ? ' <span class="small">(paid by a recorded payment, so it stays ticked)</span>' : '') + '</label>' +
       '<span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
   }
@@ -1539,10 +1628,9 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   }
   function renderCash() {
     var all = forecastItems();
-    $('opening').disabled = !can('editCash'); $('minimum').disabled = !can('editCash'); $('viewOnly').hidden = can('editCash');
-    var r = buildWeekly({ settle: true, today: S.today, opening: $('opening').value, minimum: $('minimum').value, items: all });
-    $('openErr').innerHTML = r.ok || !/opening/i.test(r.problems[0]) ? '' : '<p class="err">&#9888; ' + esc(r.problems[0]) + '</p>';
-    $('minErr').innerHTML = r.ok || !/minimum/i.test(r.problems[0]) ? '' : '<p class="err">&#9888; ' + esc(r.problems[0]) + '</p>';
+    var ed = can('editCash'); $('balForm').hidden = !ed; $('balRO').hidden = ed; $('viewOnly').hidden = ed; $('balUpdate').hidden = !ed;
+    $('balRO').innerHTML = ed ? '' : '<div class="field"><span class="lbl">Opening bank balance</span><p class="rov">' + money(toPence(S.opening) || 0) + '</p></div><div class="field"><span class="lbl">Minimum cash balance</span><p class="rov">' + money(toPence(S.minimum) || 0) + '</p></div>';
+    var r = buildWeekly({ settle: true, today: S.today, opening: S.opening, minimum: S.minimum, items: all });
     var out = [];
     if (!r.ok) { $('cNeeds').className = 'card needs'; $('cNeeds').innerHTML = '<h2>Check the two balances</h2><p>The forecast appears once the opening balance and the minimum are amounts.</p>'; $('cashBody').innerHTML = ''; return; }
     var paid = all.filter(function (x) { return x.paid && x.cat !== 'other'; }), checks = S.bills.filter(function (b) { return b.check && !b.paid; });
@@ -1555,13 +1643,17 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       statHtml('', 'Total payments', poundsK(r.totalPaymentsPence), 'Next 13 weeks') +
       statHtml(r.closingPence < 0 ? 'err' : '', 'Closing bank balance', poundsK(r.closingPence), 'Week ending ' + formatUK(r.endDate)) +
       (five ? statHtml('warn', 'Weeks below minimum cash balance', String(r.weeks.filter(function (w) { return w.closing < r.minimumPence; }).length), '&#9888; Week ending ' + formatUK(below.end) + ', ' + money(below.shortfallPence) + ' below') : '') + '</div>');
-    var odLine = r.overdueInCount ? '<p class="overdueline"><span class="pill check">&#9888; Overdue</span> ' + money(r.overdueInPence) + ' is overdue from customers. <button type="button" class="linkbtn" data-goto="ageing">See Aged receivables</button></p>' : '';
+    var wholeP = function (p) { return p % 100 === 0 ? '£' + (p / 100).toLocaleString('en-GB') : money(p); };
+    var chkWhy = function (b) { var n = String(b.note || '').trim().replace(/\.$/, ''); return 'Check: ' + (n ? n.charAt(0).toLowerCase() + n.slice(1) : 'look at this invoice before paying'); };
+    var odLine = r.overdueInCount ? '<p class="overdueline"><span class="pill check sent">&#9888; ' + money(r.overdueInPence) + ' is overdue from customers</span> <button type="button" class="linkbtn" data-goto="ageing">See Aged receivables</button></p>' : '';
     var att = [], li = function (cls, pill, text) { return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + pill + '<span class="tx">' + text + '</span></li>'; };
-    if (below) att.push(li('bad', '<span class="pill warn">&#9888; Below minimum</span>', 'Week ending ' + formatUK(below.end) + ' closes at <span class="nb">' + money(below.closingPence) + '</span>, <span class="nb">' + money(below.shortfallPence) + '</span> below your minimum of <span class="nb">' + money(r.minimumPence) + '</span>.'));
-    else att.push(li('', '<span class="pill low">&#10003; Above minimum</span>', 'Every week closes above your minimum of ' + money(r.minimumPence) + '.'));
-    checks.slice(0, checks.length > 3 ? 2 : 3).forEach(function (b) { att.push(li('chk', '<span class="pill check">&#9888; Check</span>', esc(b.ref + ' ' + b.supplier) + ', ' + money(b.amountPence) + ' due ' + formatUK(b.due) + '. ' + esc(b.note || ''))); });
-    if (checks.length > 3) att.push(li('chk', '<span class="pill check">&#9888; Check</span>', (checks.length - 2) + ' more supplier invoices need a check. Open "Supplier invoices" below.'));
-    if (r.problems.length) att.push(li('bad', '<span class="pill err">&#9888; Fix</span>', esc(r.problems[0]) + (r.problems.length > 1 ? ' (and ' + (r.problems.length - 1) + ' more)' : '')));
+    if (below) {
+      att.push(li('bad', '<span class="pill warn sent">&#9888; Below your ' + wholeP(r.minimumPence) + ' minimum by ' + money(below.shortfallPence) + '</span>', 'Week ending ' + formatUK(below.end) + ' closes at <span class="nb">' + money(below.closingPence) + '</span>.'));
+      if (below.closingPence < 0) att.push(li('bad', '<span class="pill err sent">&#9888; Balance goes below zero this week</span>', 'Week ending ' + formatUK(below.end) + '.'));
+    } else att.push(li('', '<span class="pill low sent">&#10003; Above your ' + wholeP(r.minimumPence) + ' minimum</span>', 'Every week closes above it.'));
+    checks.slice(0, checks.length > 3 ? 2 : 3).forEach(function (b) { att.push(li('chk', '<span class="pill check sent">&#9888; ' + esc(chkWhy(b)) + '</span>', esc(b.ref + ' ' + b.supplier) + ', ' + money(b.amountPence) + ' due ' + formatUK(b.due) + '.')); });
+    if (checks.length > 3) att.push(li('chk', '<span class="pill check sent">&#9888; Check: ' + (checks.length - 2) + ' more supplier invoices</span>', 'Open "Supplier invoices" below.'));
+    if (r.problems.length) att.push(li('bad', '<span class="pill err sent">&#9888; Fix the figures first</span>', esc(r.problems[0]) + (r.problems.length > 1 ? ' (and ' + (r.problems.length - 1) + ' more)' : '')));
     $('cNeeds').className = 'card needs attn';
     $('cNeeds').innerHTML = '<h2>What needs your attention</h2><ul>' + att.slice(0, 5).join('') + '</ul><p><strong>Decision:</strong> whether to chase customers sooner, delay a payment, or arrange a short-term facility.</p>';
     out.push(odLine);
@@ -1585,15 +1677,15 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       return '<tr><td>' + rowName(t) + '</td><td>' + esc(t.label) + '</td><td class="n">' + (t.week + 1) + '</td><td>' + formatUK(t.due) + '</td><td class="n">' + (t.kind === 'in' ? '' : '-') + money(t.amountPence) + '</td><td>' + esc(t.src || '') + '</td></tr>';
     }).join('') + '</tbody></table></div>'));
     // supplier invoices
-    var sb = '<p class="small">Check means the reader was unsure. The amount still counts.</p><div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th><th>Note</th><th>Action</th></tr></thead><tbody>';
+    var sb = '<p class="small">Check means the reader was unsure. The amount still counts.</p><div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody>';
     S.bills.forEach(function (b) {
       sb += '<tr><td>' + esc(b.supplier) + '</td><td>' + esc(b.ref) + '</td><td class="n">' + money(b.amountPence) + '</td><td>' + formatUK(b.due) + '</td><td>' +
-        (b.paid ? '<span class="pill home">Paid</span>' : b.check ? '<span class="pill check">&#9888; Check</span>' : '<span class="muted small">Looks fine</span>') + '</td><td class="small">' + esc(b.check ? b.note : '') + '</td><td>' +
+        (b.paid ? '<span class="pill home">Paid</span>' : b.check ? '<span class="pill check sent">&#9888; ' + esc(chkWhy(b)) + '</span>' : '<span class="muted small">Looks fine</span>') + '</td><td>' +
         (b.check && !b.paid && can('editCash') ? '<button type="button" class="small" data-checked="' + esc(b.id) + '">I checked it</button>' : '') + (!b.paid && can('editCash') ? '<button type="button" class="small" data-delay="' + esc(b.id) + '">Pay a week later</button>' : '') + '</td></tr>';
     });
     sb += '</tbody></table></div>';
     var d = S.billDraft;
-    if (can('editCash')) sb += '<h3>Add a supplier invoice</h3><form id="billForm" novalidate><div class="grid2">' +
+    if (can('editCash')) sb += '<h3>Add a supplier invoice</h3><form id="billForm" novalidate><p class="reqline">All fields are required.</p><div class="grid2">' +
       '<div class="field"><label for="bSup">Supplier</label><select id="bSup">' + S.parties.filter(function (p) { return p.type === 'Supplier'; }).map(function (p) { return '<option' + (p.name === d.supplier ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label for="bRef">Invoice no</label><input type="text" id="bRef" value="' + esc(d.ref) + '"></div>' +
       '<div class="field"><label for="bAmt">Amount due incl. VAT (£)</label><input type="text" id="bAmt" inputmode="decimal" value="' + esc(d.amount) + '"></div>' +
@@ -1609,23 +1701,24 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (focusKey) { var el = document.querySelector('[data-key="' + focusKey.replace(/"/g, '') + '"]'); if (el) el.focus(); focusKey = null; }
   }
   function renderDay() {
-    var r = buildCashflow({ settle: true, overdueSuppliers: true, today: S.today, opening: $('opening').value, items: forecastItems(), days: 14 });
-    $('opening').disabled = !can('editCash');
+    var r = buildCashflow({ settle: true, overdueSuppliers: true, today: S.today, opening: S.opening, items: forecastItems(), days: 14 });
+    
     if (!r.ok) { $('dNeeds').className = 'card needs'; $('dNeeds').innerHTML = '<h2>Type your bank balance</h2><p>Enter the opening bank balance on the Cash flow page first.</p>'; $('dayBody').innerHTML = ''; return; }
-    var minP = toPence($('minimum').value); if (minP === null || minP < 0) minP = 50000;
+    var minP = toPence(S.minimum); if (minP === null || minP < 0) minP = 50000;
     var belowDays = r.days.filter(function (d) { return d.closingPence < minP; });
     $('dNeeds').className = 'card needs';
     $('dNeeds').innerHTML = '<h2>' + (belowDays.length ? belowDays.length + (belowDays.length === 1 ? ' day is' : ' days are') + ' below your minimum cash balance' : 'No day is below your minimum cash balance') + '</h2><p>' + (belowDays.length ? 'First: ' + formatUK(belowDays[0].date, true) + ', closing at ' + money(belowDays[0].closingPence) + ' against a minimum of ' + money(minP) + '. ' : 'Minimum cash balance: ' + money(minP) + '. ') + 'Tick an item when it is paid. The 13-week forecast on Cash flow updates.</p>';
     var t = ['<div class="tablewrap"><table class="t-day"><caption class="sr">Day by day for 14 days</caption><thead><tr><th>Date</th><th class="n">Cash in</th><th class="n">Cash out</th><th class="n">Closing balance</th><th>Flags</th></tr></thead><tbody>'];
     r.days.forEach(function (d, i) {
       var ins = d.items.filter(function (x) { return x.kind === 'in'; }), outs = d.items.filter(function (x) { return x.kind === 'out' && !x.overdueBill; }), ods = d.items.filter(function (x) { return x.overdueBill; }), neg = d.closingPence < 0;
-      var flags = (d.closingPence < minP ? '<span class="pill warn">&#9888; Below minimum</span>' : '') + (neg ? '<span class="pill err">&#9888; Below zero</span>' : '') + (d.items.some(function (x) { return x.check; }) ? '<span class="pill check">&#9888; Check</span>' : '');
+      var chkIt = d.items.filter(function (x) { return x.check; })[0], chkBill = chkIt && S.bills.filter(function (b) { return b.id === chkIt.id; })[0];
+      var flags = neg ? '<span class="pill err sent">&#9888; Balance goes below zero</span>' : d.closingPence < minP ? '<span class="pill warn sent">&#9888; Below your ' + (minP % 100 === 0 ? '£' + (minP / 100).toLocaleString('en-GB') : money(minP)) + ' minimum by ' + money(minP - d.closingPence) + '</span>' : chkIt ? '<span class="pill check sent">&#9888; Check: ' + esc(String((chkBill && chkBill.note) || 'look at this invoice').replace(/\.$/, '').replace(/^./, function (c) { return c.toLowerCase(); })) + '</span>' : '';
       t.push('<tr><td>' + formatUK(d.date, true) + (i === 0 ? ' <span class="pill today">Today</span>' : '') + '</td><td>' +
         ins.map(function (x) { return itemHtml(Object.assign({ paid: false }, x, { label: labelFor(x) })); }).join('') + '</td><td>' +
         (ods.length ? '<div class="odgroup"><div class="odlabel">Overdue supplier bills</div>' + ods.map(function (x) { return itemHtml(Object.assign({ paid: false }, x, { label: labelFor(x) })); }).join('') + '</div>' : '') + outs.map(function (x) { return itemHtml(Object.assign({ paid: false }, x, { label: labelFor(x) })); }).join('') + '</td><td class="n' + (neg ? ' neg' : '') + '">' + money(d.closingPence) + '</td><td><div class="flags">' + flags + '</div></td></tr>');
     });
     t.push('</tbody></table></div>');
-    $('dayBody').innerHTML = '<details data-sec="day"' + (S.open.day === false ? '' : ' open') + '><summary>Day by day (14 days)</summary>' + t.join('') + '</details>';
+    $('dayBody').innerHTML = (can('editCash') ? '' : '<p id="viewOnlyDay" class="hint">View only: the owner changes these.</p>') + '<details data-sec="day"' + (S.open.day === false ? '' : ' open') + '><summary>Day by day (14 days)</summary>' + t.join('') + '</details>';
     labelCells($('dayBody'));
   }
   function labelFor(x) {
@@ -1633,8 +1726,16 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (x.kind === 'in') { var i = S.invoices.filter(function (v) { return v.number === x.id; })[0]; return x.id + ' ' + (i ? i.client.name : ''); }
     var b = S.bills.filter(function (v) { return v.id === x.id; })[0]; return b ? b.ref + ' ' + b.supplier : x.id;
   }
-  $('opening').addEventListener('input', function () { renderCash(); if (!$('p-day').hidden) renderDay(); });
-  $('minimum').addEventListener('input', function () { renderCash(); if (!$('p-day').hidden) renderDay(); });
+  $('balUpdate').addEventListener('click', function () {
+    if (!can('editCash')) { showDenied('cash'); return; }
+    var o = $('opening').value, m = $('minimum').value, errs = [], mp = toPence(m);
+    if (toPence(o) === null) errs.push({ text: 'The opening bank balance is not an amount. Fix: type it like 600.00.', field: 'opening' });
+    if (mp === null || mp < 0) errs.push({ text: 'The minimum cash balance is not an amount. Fix: type it like 500.00.', field: 'minimum' });
+    if (errs.length) { $('cashMsg').textContent = ''; showErrs('balChecks', 'bal', 'before updating the forecast', errs, true); return; }
+    showErrs('balChecks', 'bal', '', []);
+    S.opening = o.trim(); S.minimum = m.trim(); renderCash(); if (!$('p-day').hidden) renderDay();
+    $('cashMsg').innerHTML = '<span style="color:var(--good)">&#10003; Forecast updated</span>';
+  });
   $('p-cash').addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.sec; if (k) S.open[k] = e.target.open; }, true);
   $('p-day').addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.sec; if (k) S.open[k] = e.target.open; }, true);
   function cashChange(e) {
@@ -1811,7 +1912,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       '<h2>' + late.length + (late.length === 1 ? ' invoice is' : ' invoices are') + ' overdue, ' + money(total) + '</h2><p><strong>Decision:</strong> who to remind first. The oldest is at the top. A reminder is a draft: nothing is sent until you press Send in Gmail.</p>' :
       '<h2>Nothing is overdue</h2><p>Every open invoice is still inside its payment terms.</p>';
     $('odBody').innerHTML = late.length ? late.map(function (r) {
-      return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + (chasedThisWeek(r.number) ? ' <span class="pill home">&#10003; Chased</span>' : '') + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
+      return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + (chasedThisWeek(r.number) ? ' <span class="pill home sent">&#10003; ' + chasedText(r.number) + '</span>' : '') + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
         '<td><button type="button" class="small" data-rem="' + esc(r.number) + '"' + (S.reminder === r.number ? ' aria-pressed="true"' : '') + '>Reminder draft</button></td></tr>';
     }).join('') : '<tr><td colspan="6">Nothing is overdue.</td></tr>';
     $('allDrafts').disabled = !late.length; $('odWhy').textContent = late.length ? '' : 'Draft all reminders is off because nothing is overdue.';
@@ -1873,7 +1974,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('qBody').innerHTML = qs.map(function (q) {
       var st = quoteStatus(q, S.today), act = '', ok = can('quotes');
       if (ok && st === 'Draft') act = '<button type="button" class="small" data-q="' + q.id + '" data-qa="send">Mark as sent</button>';
-      if (ok && st === 'Sent') act = '<button type="button" class="small" data-q="' + q.id + '" data-qa="accept">Accepted</button><button type="button" class="small" data-q="' + q.id + '" data-qa="decline">Declined</button>';
+      if (ok && st === 'Sent') act = '<button type="button" class="small" data-q="' + q.id + '" data-qa="accept">Mark accepted</button><button type="button" class="small" data-q="' + q.id + '" data-qa="decline">Mark declined</button>';
       if (st === 'Accepted' && !q.invoice && can('issueInvoice')) act = '<button type="button" class="small primary" data-q="' + q.id + '" data-qa="invoice">Turn into invoice</button>';
       if (q.invoice) act = '<span class="small">Invoice ' + esc(q.invoice) + '</span>';
       var note = q.sentAt ? '<span class="small stnote">Sent ' + formatUK(q.sentAt) + ' by ' + esc(q.sentBy) + '</span>' : '';
@@ -1972,14 +2073,20 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   });
 
   /* ---------- users and access ---------- */
+  function roleBoxes(idp, sel, attr, who) {
+    var have = rolesOf(sel);
+    return '<fieldset class="rolebox"' + (who ? ' aria-label="Roles for ' + esc(who) + '"' : '') + '>' + roleIds().map(function (id) {
+      return '<label class="chk"><input type="checkbox" id="' + idp + '-' + id + '" value="' + id + '"' + attr + (have.indexOf(id) >= 0 ? ' checked' : '') + '> ' + esc(roleLabel(id)) + '</label>';
+    }).join('') + '</fieldset>';
+  }
   function roleOptions(sel) { return roleIds().map(function (id) { return '<option value="' + id + '"' + (id === sel ? ' selected' : '') + '>' + esc(roleLabel(id)) + '</option>'; }).join(''); }
   function renderUsers() {
     var act = S.users.filter(function (u) { return u.status === 'Active'; }).length, inv = S.users.filter(function (u) { return u.status === 'Invited'; }).length, rem = S.users.filter(function (u) { return u.status === 'Removed'; }).length;
     $('uNeeds').innerHTML = '<h2>' + act + ' people can sign in</h2><p>' + (inv ? inv + (inv === 1 ? ' invite is' : ' invites are') + ' waiting. ' : '') + (rem ? rem + (rem === 1 ? ' person has been removed and is blocked. ' : ' people have been removed and are blocked. ') : '') + 'Change a role or remove someone below. It takes effect on their next click.</p>';
-    if (!$('invRole').options[1]) $('invRole').innerHTML = '<option value="">Choose a role</option>' + roleOptions('');
+    if (!$('invRole').firstChild) $('invRole').innerHTML = roleBoxes('ir', '', '', '');
     $('uBody').innerHTML = S.users.map(function (u, i) {
       var removed = u.status === 'Removed', pill = '<span class="pill ' + (u.status === 'Active' ? 'home' : u.status === 'Invited' ? 'check' : 'none') + '">' + u.status + '</span>';
-      return '<tr><td>' + esc(u.name) + '</td><td>' + esc(u.email) + '</td><td>' + (removed ? esc(roleLabel(u.role)) : '<select data-role-for="' + i + '" aria-label="Role for ' + esc(u.name) + '">' + roleOptions(u.role) + '</select>') + '</td><td>' + pill + '</td><td>' + (u.lastActive ? formatUK(u.lastActive) : '&ndash;') + '</td><td>' + (removed ? '&ndash;' : '<button type="button" class="small" data-remove-user="' + i + '" aria-label="Remove ' + esc(u.name) + '">Remove</button>') + '</td></tr>';
+      return '<tr><td>' + esc(u.name) + '</td><td>' + esc(u.email) + '</td><td>' + (removed ? esc(rolesLabel(u)) + ' (blocked)' : roleBoxes('ur' + i, u.role, ' data-role-for="' + i + '"', u.name)) + '</td><td>' + pill + '</td><td>' + (u.lastActive ? formatUK(u.lastActive) : '&ndash;') + '</td><td>' + (removed ? '&ndash;' : '<button type="button" class="small" data-remove-user="' + i + '" aria-label="Remove ' + esc(u.name) + '">Remove</button>') + '</td></tr>';
     }).join('');
     var c = S.confirm && findUser(S.users, S.confirm);
     $('uConfirm').innerHTML = c ? '<div class="confirmbar"><span>Remove ' + esc(c.name) + '? They are blocked straight away.</span><button type="button" class="primary" id="uYes">Remove</button><button type="button" id="uNo">Keep</button></div>' : '';
@@ -1992,17 +2099,17 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   }
   $('invBtn').addEventListener('click', function () {
     if (!can('manageUsers')) { showDenied('users'); return; }
-    var inv = { name: $('invName').value, email: $('invEmail').value, role: $('invRole').value }, r = inviteUser(S.users, inv, S.today);
+    var inv = { name: $('invName').value, email: $('invEmail').value, role: [].slice.call($('invRole').querySelectorAll('input:checked')).map(function (c) { return c.value; }) }, r = inviteUser(S.users, inv, S.today);
     if (!r.ok) { $('invStatus').textContent = ''; showErrs('invChecks', 'inv', 'before sending the invite', r.problems.map(function (m) { return { text: m, field: /^Name/.test(m) ? 'invName' : /role/i.test(m) && !/Email|email/.test(m.slice(0, 6)) ? 'invRole' : 'invEmail' }; }), true); return; }
     showErrs('invChecks', 'inv', '', []);
-    S.users = r.users; $('invStatus').innerHTML = '<span style="color:var(--good)">&#10003; Invite created for ' + esc(inv.name.trim()) + ' (' + esc(inv.email.trim()) + ') as ' + esc(roleLabel(inv.role)) + '. They show as Invited until they sign in with their Google account. Nothing has been sent.</span>';
-    $('invName').value = ''; $('invEmail').value = ''; $('invRole').value = ''; renderUsers();
+    S.users = r.users; $('invStatus').innerHTML = '<span style="color:var(--good)">&#10003; Invite created for ' + esc(inv.name.trim()) + ' (' + esc(inv.email.trim()) + ') as ' + esc(rolesLabel(inv.role)) + '. They show as Invited until they sign in with their Google account. Nothing has been sent.</span>';
+    $('invName').value = ''; $('invEmail').value = ''; $('invRole').innerHTML = ''; renderUsers();
   });
   $('p-users').addEventListener('change', function (e) {
     var sel = e.target.closest('[data-role-for]'); if (!sel) return;
     if (!can('manageUsers')) { showDenied('users'); return; }
-    var u = S.users[+sel.getAttribute('data-role-for')], r = changeRole(S.users, u.email, sel.value);
-    usersDone(r, u.name + ' is now ' + roleLabel(sel.value) + '.'); renderUsers();
+    var u = S.users[+sel.getAttribute('data-role-for')], now = [].slice.call($('uBody').querySelectorAll('[data-role-for="' + sel.getAttribute('data-role-for') + '"]:checked')).map(function (c) { return c.value; }), r = changeRole(S.users, u.email, now);
+    usersDone(r, u.name + ' now has: ' + rolesLabel(now) + '.'); renderUsers();
   });
   $('p-users').addEventListener('click', function (e) {
     var rm = e.target.closest('[data-remove-user]');
@@ -2028,6 +2135,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   document.querySelectorAll('select[data-month]').forEach(function (sel) { sel.addEventListener('change', function () { S.month = this.value; renderAll(); var again = $(sel.id); if (again) again.focus(); }); });
   function chasesFor(n) { return S.chases.filter(function (c) { return c.invoice === n; }).sort(function (x, y) { return x.date < y.date ? 1 : x.date > y.date ? -1 : 0; }); }
   function chasedThisWeek(n) { var from = addDays(S.today, -6); return S.chases.some(function (c) { return c.invoice === n && c.date >= from && c.date <= S.today; }); }
+  function chasedText(n) { var c = chasesFor(n)[0]; return c ? 'Chased ' + formatUK(c.date).replace(/ \d{4}$/, '') + (c.by ? ' by ' + esc(c.by) : '') : 'Chased'; }
   function logChase(n, kind, note) { S.chases.push({ invoice: n, date: S.today, kind: kind, note: note, by: S.user ? S.user.name : '' }); }
   function renderAgeing() {
     var at = S.ageAt || S.today, live = at === S.today, ag = buildAgeing(repInv(), S.payments, at), od = ag.totalPence - ag.bands['current'].pence, old = { pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
@@ -2042,7 +2150,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     }).join('');
     $('ageBody').innerHTML = ag.rows.map(function (r) {
       var over = r.daysLate >= 1, ch = chasesFor(r.number), last = ch[0];
-      var chasedCell = !over || !live ? '&ndash;' : '<div class="chasecell">' + (chasedThisWeek(r.number) ? '<span class="pill home">&#10003; Chased</span>' : '<span class="pill check">&#9888; Not chased</span>') + '<span class="small">' + (last ? 'Last chased ' + formatUK(last.date) + (last.by ? ' by ' + esc(last.by) : '') : 'Never chased') + '</span></div>';
+      var chasedCell = !over || !live ? '&ndash;' : '<div class="chasecell">' + (chasedThisWeek(r.number) ? '<span class="pill home sent">&#10003; ' + chasedText(r.number) + '</span>' : '<span class="pill check sent">&#9888; ' + (last ? 'Not chased since ' + formatUK(last.date).replace(/ \d{4}$/, '') : 'Never chased') + '</span>') + '</div>';
       return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + (r.daysLate <= 0 ? '&ndash;' : r.daysLate) + '</td><td class="n">' + money(r.owedPence) + '</td>' +
         '<td>' + chasedCell + '</td>' +
         '<td>' + (!over || !live || !can('sendReminders') ? '&ndash;' : '<div class="imgbtns"><button type="button" class="small" data-agerem="' + esc(r.number) + '">Send reminder</button><button type="button" class="small" data-agecall="' + esc(r.number) + '">Log call</button></div>') + '</td></tr>';
@@ -2156,7 +2264,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   document.addEventListener('input', function (e) { if (e.target.type === 'date') dateWordsFor(e.target); });
   document.addEventListener('change', function (e) { if (e.target.type === 'date') dateWordsFor(e.target); });
   var ICONS = { warn: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>', lock: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>', phone: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>' };
-  function isAcct() { return !!S.user && S.user.role === 'accountant'; }
+  function isAcct() { return !!S.user && hasRole(S.user, 'accountant') && !hasRole(S.user, 'owner'); }
   function packMe() { return buildMonthEnd({ month: S.month, today: S.today, invoices: repInv(), numbered: S.invoices, payments: S.payments, bills: S.bills, clients: ctx().clients, adjustments: S.adjustments }); }
   /* A reviewed pack is a snapshot: the figures as they stood on the day it was reviewed. */
   function snapshotFor(month, asOf) {
@@ -2203,14 +2311,16 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (!can('reviewPack')) { showDenied('pack'); return; }
     var early = S.today < reviewFrom(S.month);
     var res = reviewPack({ month: S.month, me: packMe(), by: S.user.name, today: S.today, reviews: S.reviews, note: $('revNote').value, early: early });
-    if (!res.ok) { $('revStatus').innerHTML = '<span class="err">&#9888; ' + esc(res.problems[0]) + '</span>'; return; }
+    if (!res.ok) { $('revStatus').textContent = ''; showErrs('revChecks', 'rev', early ? 'before closing the month' : 'before marking as reviewed', res.problems.map(function (t) { return { text: t, field: 'revNote' }; }), true); return; }
+    showErrs('revChecks', 'rev', '', []);
     S.reviews = res.reviews; $('revNote').value = ''; renderPack();
     $('revStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + (early ? 'Month closed early' : 'Marked as reviewed') + ' by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. ' + monthLabel(S.month) + ' is now locked and its figures are frozen.</span>';
   });
   $('adjBtn').addEventListener('click', function () {
     if (!can('adjustPack')) { showDenied('pack'); return; }
     var res = makeAdjustment({ month: S.month, amount: $('adjAmt').value, reason: $('adjWhy').value, by: S.user.name, date: S.today });
-    if (!res.ok) { $('adjStatus').innerHTML = '<span class="err">&#9888; ' + res.problems.map(esc).join(' ') + '</span>'; return; }
+    if (!res.ok) { $('adjStatus').textContent = ''; showErrs('adjChecks', 'adj', 'before adding the adjustment', res.problems.map(function (t) { return { text: t, field: /reason/i.test(t) ? 'adjWhy' : 'adjAmt' }; }), true); return; }
+    showErrs('adjChecks', 'adj', '', []);
     S.adjustments.push(res.adjustment); $('adjAmt').value = ''; $('adjWhy').value = ''; renderPack();
     $('adjStatus').innerHTML = '<span style="color:var(--good)">&#10003; Adjustment of ' + money(res.adjustment.amountPence) + ' added to ' + monthLabel(S.month) + '. Reason kept: ' + esc(res.adjustment.reason) + '</span>';
   });
@@ -2221,7 +2331,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (!v) { $('todayMsg').textContent = 'Fix: that is not a real date. The old date is kept.'; this.value = S.today; return; }
     $('todayMsg').textContent = ''; S.today = v; S.ageAt = ''; S.form.date = v; S.month = v.slice(0, 7); S.payDraft.date = v; renderAll();
   });
-  $('resetBtn').addEventListener('click', function () { var o = $('opening').value, keepU = S.user && S.user.email; S = fresh(); S.user = keepU ? findUser(S.users, keepU) : null; $('packStatus').removeAttribute('data-done'); $('today').value = S.today; $('opening').value = S.opening; $('todayMsg').textContent = ''; $('issueStatus').textContent = ''; S.importFiles = []; $('impImgName').textContent = ''; $('impText').value = ''; $('pSearch').value = ''; $('pCat').value = ''; $('impStatus').textContent = ''; $('payStatus').textContent = ''; $('payChecks').hidden = true; $('remStatus').textContent = ''; $('odStatus').textContent = ''; showTab(S.user ? firstTab() : 'issue'); });
+  $('resetBtn').addEventListener('click', function () { var keepU = S.user && S.user.email; S = fresh(); S.user = keepU ? findUser(S.users, keepU) : null; $('packStatus').removeAttribute('data-done'); $('today').value = S.today; $('opening').value = S.opening; $('minimum').value = S.minimum; $('todayMsg').textContent = ''; $('issueStatus').textContent = ''; S.importFiles = []; $('impImgName').textContent = ''; $('impText').value = ''; $('pSearch').value = ''; $('pCat').value = ''; $('impStatus').textContent = ''; $('payStatus').textContent = ''; $('payChecks').hidden = true; $('remStatus').textContent = ''; $('odStatus').textContent = ''; showTab(S.user ? firstTab() : 'issue'); });
 
   function labelCells(root) {
     updateDateWords();
@@ -2271,7 +2381,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   }
   new MutationObserver(function () { wrapRefs(document.getElementById('main')); numWrap(document.getElementById('main')); updateDateWords(); }).observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true });
   numWrap(document.getElementById('main'));
-  S = fresh(); $('today').value = S.today; $('opening').value = S.opening;
+  S = fresh(); $('today').value = S.today; $('opening').value = S.opening; $('minimum').value = S.minimum;
   (function () { var m = /^#\/([a-z]+)$/.exec(location.hash); S.pending = m && tabs.indexOf(m[1]) >= 0 ? m[1] : null; showSignin(); })();
   window.__demo = { state: function () { return S; } };
 })();

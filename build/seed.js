@@ -90,6 +90,7 @@ const users = [
   { name: 'Hannah Linden', email: 'hannah.linden@example.com', role: 'owner', status: 'Active', lastActive: '2026-12-14' },
   { name: 'Sam Moss', email: 'sam.moss@example.com', role: 'clerk', status: 'Active', lastActive: '2026-12-13' },
   { name: 'R. Patel', email: 'r.patel@example.com', role: 'accountant', status: 'Active', lastActive: '2026-12-02' },
-  { name: 'Jo Reeve', email: 'jo.reeve@example.com', role: 'clerk', status: 'Removed', lastActive: '2026-10-21' }
+  { name: 'Jo Reeve', email: 'jo.reeve@example.com', role: 'clerk', status: 'Removed', lastActive: '2026-10-21' },
+  { name: 'Priya Nair', email: 'priya.nair@example.com', role: 'clerk, accountant', status: 'Active', lastActive: '2026-12-09' }
 ];
 module.exports = { users, DEMO_TODAY, products, parties, invoiceSeeds, FIRST_SEED_SEQ, QTY_SCALE, supplierSeeds, OPENING_BALANCE, importSamples };

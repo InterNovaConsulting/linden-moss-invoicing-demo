@@ -18,28 +18,31 @@ The client sees only what Sales sends: the invoice and any reminder, after the o
 
 ### Who can do what
 
-| | Owner | Accounts clerk | Accountant |
-|---|---|---|---|
-| Sales, Back office, Payments | Yes | Yes | No |
-| Quotes, saved drafts, Mark as sent | Yes | Yes | No |
-| Ask for a credit note | Yes (approved at once, with the owner named) | Yes (waits for the owner) | No |
-| Approve credit notes and large or changed-price invoices, Void an invoice | Yes | No (sees the status, no button) | No |
-| Settings: approval limit, discount rules, cash discount, expected sales and regular costs | Yes | No | No |
-| Reports and Month-end pack (view, download, email draft) | Yes | No | Yes, read only |
-| Mark the pack as reviewed | Yes | No | Yes |
-| Add an adjustment to a locked month | Yes | No | No |
-| Users and access | Yes | No | No |
+| | Owner | Accounts clerk | Accountant | Clerk and Accountant (one person, both roles) |
+|---|---|---|---|---|
+| Sales, Back office, Payments | Yes | Yes | No | Yes |
+| Quotes, saved drafts, Mark as sent | Yes | Yes | No | Yes |
+| Ask for a credit note | Yes (approved at once, with the owner named) | Yes (waits for the owner) | No | Yes (waits for the owner) |
+| Approve credit notes and large or changed-price invoices, Void an invoice | Yes | No (sees the status, no button) | No | No (cannot approve their own items) |
+| Settings: approval limit, discount rules, cash discount, expected sales and regular costs | Yes | No | No | No |
+| Reports and Month-end pack (view, download, email draft) | Yes | No | Yes, read only | Yes, read only |
+| Mark the pack as reviewed | Yes | No | Yes | Yes |
+| Add an adjustment to a locked month | Yes | No | No | No |
+| Users and access | Yes | No | No | No |
+
+A person can hold more than one role. They get the combined access of those roles, and nothing else. In the demo, Priya Nair is both Clerk and Accountant: she sees Sales, Back office, Payments and Reports, but not Access, and she cannot approve anything. On the Users page each role is a checkbox. In the Users sheet the roles sit in one cell, like `clerk, accountant`. The same rule is applied in `Code.gs`, so a changed page cannot get more.
 
 The page is a demo, so its "Sign in as" screen has no password. The role names, the menus and the "You don't have access to this. Ask your admin." message are the real design.
 
 ### Invoice life cycle
 
-Every invoice is in one of nine states. The Sales log shows the state beside each invoice, with the date and person for Sent, Approved and Void. "What each status means" on the Sales log lists them all.
+Every invoice is in one of ten states. The Sales log shows the state beside each invoice, with the date and person for Sent, Approved and Void. "What each status means" on the Sales log lists them all.
 
 | Status | What it means | Who acts next | Buttons | Where it goes |
 |---|---|---|---|---|
 | **Draft** | Saved but not issued. No invoice number. Not in any report. | Sales (clerk or owner) | Issue invoice, Delete draft | Issued, or Waiting for approval, with the next number. |
-| **Waiting for approval** | Made by the clerk, and over the owner's limit or with a changed price. Left out of the reports. | Owner | Approve, Void | Issued, once the owner approves. Who approved and when are kept. |
+| **Waiting for approval** | Made by the clerk, and over the owner's limit or with a changed price. Left out of the reports. | Owner | Approve, Send back, Void | Issued, once the owner approves. Who approved and when are kept. |
+| **Sent back** | The owner pressed Send back and gave a reason. It shows "Sent back: [reason]", keeps its number and stays out of the reports. | Sales (clerk) | Edit and resubmit | Waiting for approval again, once the clerk resubmits it. |
 | **Issued** | Numbered and ready to send. Not sent yet. | Sales (clerk or owner) | Print or save as PDF, Make Gmail draft, Mark as sent, Void | Sent. A Gmail draft does not count as sent. |
 | **Sent** | Marked as sent, with the date and who sent it. Inside its payment terms. | The client pays | Record a payment, Credit note, Void | Part paid, Paid, Overdue, Credited or Void. |
 | **Part paid** | Some money has arrived. Some is still owed. | Payments (clerk or owner) | Record a payment, Credit note | Paid, Overdue or Credited. |
@@ -48,7 +51,7 @@ Every invoice is in one of nine states. The Sales log shows the state beside eac
 | **Credited** | Cancelled in full or part by a credit note. The reason is always kept. A credit note waits for the owner and only reduces what is owed once approved. | Owner approves | Approve credit note | Counted in Credit notes and adjustments in the month-end pack. |
 | **Void** | Cancelled by the owner with a required reason, before any payment. The number stays on the Sales log. | Nobody | None | Left out of every report. |
 
-A quote has its own five states: **Draft**, **Sent** (Mark as sent records the date and who sent it), **Accepted**, **Declined** and **Expired** (Sent, but past its valid-until date). "Turn into invoice" only appears on an Accepted quote. It fills the Issue form, and the quote then shows the invoice number.
+A quote has its own five states: **Draft**, **Sent** (Mark as sent records the date and who sent it), **Accepted** (button: Mark accepted), **Declined** (button: Mark declined) and **Expired** (Sent, but past its valid-until date). "Turn into invoice" only appears on an Accepted quote. It fills the Issue form, and the quote then shows the invoice number.
 
 **Approval.** The owner sets a limit in Settings (default £5,000 on the total including VAT). An invoice over it, and an invoice with any price that is not the list price, waits for the owner when the clerk issues it. If the owner issues it, the owner is recorded as the approver. Every credit note waits for the owner in the same way. The clerk can see the status and has no Approve button.
 
@@ -127,9 +130,13 @@ The wording follows HMRC's list of what a VAT invoice must show. Source: https:/
 
 Main buttons (Issue invoice, Save, Record payment, Make credit note, Void, Approve import, invite) are never greyed out. If something is missing when you press one, an error summary appears at the top of the page. It lists each problem with a link to its field, and each field also shows its own message (the GOV.UK pattern). The few buttons that must stay off (Print, Save PDF, Gmail draft and Mark as sent before an invoice is issued, Draft all reminders when nothing is overdue, view-only fields for the accountant) have the reason written next to them. `00-sign-in`, `01-issue-errors`, `01b-payment-errors` and `01b/01c` on the phone show this.
 
+Every save says so. Client country: "Saved: Germany for Hartley and Finch". Opening and minimum balance: change them, press **Update forecast**, and it says "Forecast updated" (nothing changes until you press it). Mark as sent: "Marked as sent, 14 Dec 2026 by Sam Moss". Older messages are cleared first. The month-end "Close the month early" and "Add an adjustment" use the same error summary as the other forms. The accountant's Day by day and Cash flow pages show plain values, not greyed-out boxes, with one line on top: "View only: the owner changes these." (Only the owner can change them today; the clerk has no Reports tab.) Status pills hold one short sentence and there is one pill per row, for example "Check: total was blurred on the scan", "Below your £500 minimum by £681.90", "Balance goes below zero this week" and "Chased 14 Dec by Sam Moss". Each form says "All fields are required unless they say (optional)".
+
+**Send back.** Next to Approve, the owner has Send back. It asks for a reason (required, with the error summary if empty). The item goes back to the clerk as "Sent back: [reason]". The clerk presses Edit and resubmit, changes it (an invoice keeps its number), and it waits for approval again. Credit notes work the same way.
+
 ## Sign-in in a real build
 
-The demo's "Sign in as" screen lists four roles only (Owner, Clerk, Accountant, and "Removed user (shows blocked access)"), with one line above saying it is a demo. The sample person's name shows only after sign-in, in the header. It only picks a role. A real build would work like this:
+The demo's "Sign in as" screen lists roles only (Owner, Clerk, Accountant, "Clerk and Accountant (both roles)", and "Removed user (shows blocked access)"), with one line above saying it is a demo. The sample person's name shows only after sign-in, in the header. It only picks a role. A real build would work like this:
 
 - Staff sign in with their own Google accounts. The Sheet is shared only with them. The accountant gets view-only access to the Sheet.
 - The Apps Script web app runs as the user who opens it. The script asks `Session.getActiveUser().getEmail()` who that is.
@@ -157,7 +164,7 @@ Desktop files start `desktop-`, phone files start `phone-`.
 - `04b-products-list` and `04c-product-image-added`: the product list with placeholders, then with one photo added (a plain test square).
 - `05-clients`: clients, with one that has no country set yet.
 - `06-import-errors`: the Data checks catching a repeated code, a zero price, a missing VAT rate, an unknown category and a bad character. Approve import is off.
-- `00-sign-in`, `16-users-and-access`, `16b-invite-errors`, `17-no-access`, `18-nav-clerk`, `18b-nav-accountant`: sign-in, the owner's user list, an invite with errors (the empty form, sent), a blocked page, and the menu each role sees.
+- `00-sign-in`, `16-users-and-access`, `16b-invite-errors`, `17-no-access`, `18-nav-clerk`, `18b-nav-accountant`, `18c-nav-clerk-and-accountant`: sign-in, the owner's user list, an invite with errors (the empty form, sent), a blocked page, and the menu each role sees.
 - `03a-sales-log-open`, `03b-invoice-statuses`, `03c-credit-note`: statuses on the Sales log, the status table, and a credit note with its document preview (number, original invoice, reason, amount excl. VAT, VAT and total incl. VAT).
 - `07-cashflow` and `07a-cashflow-day-by-day`: the 13-week forecast (weeks across), then the first 2 weeks day by day.
 - `09-record-payment` and `09b-part-payment`: the form filled in, then the part payment recorded.
@@ -210,13 +217,13 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 
 ## How it was tested
 
-- `npm test` runs 136 Node tests (including a palette-only check, a no-demo-wording check and a logo check): money rounding, VAT (half-penny cases, zero and reduced rates, bad rates), invoice numbering (1,000 in a row, lost counter, new year, gaps and repeats), dates (leap days, UK clock changes, bad dates, UK order), the checks and their "Fix:" messages, the 13-day balance (hand-worked cases, overdue, paid, below zero, bad items, random sums), payments (part payments, overpayment refused), ageing bands and their edges, VAT summary and sales-by sums, and every price list import check.
+- `npm test` runs 139 Node tests (including a palette-only check, a no-demo-wording check and a logo check): money rounding, VAT (half-penny cases, zero and reduced rates, bad rates), invoice numbering (1,000 in a row, lost counter, new year, gaps and repeats), dates (leap days, UK clock changes, bad dates, UK order), the checks and their "Fix:" messages, the 13-day balance (hand-worked cases, overdue, paid, below zero, bad items, random sums), payments (part payments, overpayment refused), ageing bands and their edges, VAT summary and sales-by sums, and every price list import check.
 - Apps Script code runs against **mocks** of Sheets, Lock, Drive and Gmail. It has **never been run in a real Google account**. The Gmail draft step is mock-tested only. Sheet formulas are checked as text only.
 - Access tests: each role sees only its own tabs, a blocked page opened by web address is refused, a removed person is locked out, a role change works on the next click, and every Apps Script entry point refuses the wrong role.
 - Life cycle tests: statuses, credit notes (reason and amount checks), review, lock and adjustments, on both the page and the Apps Script mocks.
 - Report period tests: this and last month, quarter and year; January and leap years; Custom with bad dates; VAT quarters; the As at date; and every weekday shown matches the calendar.
 - An overflow test opens every tab, sub-tab and state at 1280, 1024 and 390 pixels wide and fails on text that spills out of its box, anything sticking out of a card or table, a table that scrolls sideways, or a figure shown in the heading font.
-- `npm run pagecheck` clicks every path in the page with Chromium (381 checks, 82 screenshots) and watches the console. It also measures the gaps in the browser: space above every section heading (40px desktop, 32px phone), below it (12px), label to field (8px) and between stacked fields (24px) must all be equal. No errors at desktop or phone width. Tables use fixed, standard column widths and stack as cards on phones.
+- `npm run pagecheck` clicks every path in the page with Chromium (421 checks, 91 screenshots) and watches the console. It also measures the gaps in the browser: space above every section heading (40px desktop, 32px phone), below it (12px), label to field (8px) and between stacked fields (24px) must all be equal. No errors at desktop or phone width. Tables use fixed, standard column widths and stack as cards on phones.
 
 ## Chasing, payments and a few small rules
 

@@ -306,7 +306,7 @@ function checkInvoice(input, ctx) {
       add(n, 'Line ' + n + ': the Product list unit price for ' + prod.sku + ' is zero. Fix: type a unit price here or correct the Product list.');
     }
   });
-  if (used === 0) add(0, 'There are no product lines. Fix: add at least one line.');
+  if (used === 0) add(0, 'Line 1 is empty: add a product or remove the line');
   return errs;
 }
 
@@ -594,12 +594,24 @@ function paidPence(number, payments) {
 function outstandingPence(inv, payments) { return inv.totals.gross - paidPence(inv.number, payments); }
 function isCreditNote(p) { return p.method === CREDIT_METHOD; }
 function isWaiting(x) { return !!(x && x.approval && x.approval.status === 'Waiting'); }
+/** The owner can send an item back to the clerk with a reason. It stays out of the reports until it is approved. */
+function isSentBack(x) { return !!(x && x.approval && x.approval.status === 'Sent back'); }
+function isHeld(x) { return isWaiting(x) || isSentBack(x); }
+/** Returns a copy of the approval, marked Sent back. A reason is required. */
+function sendBack(approval, reason, by, date) {
+  var why = String(reason || '').trim();
+  if (!why) return { ok: false, problems: ['Sending back needs a reason. Fix: say what the clerk should change.'] };
+  var a = {}; Object.keys(approval || {}).forEach(function (k) { a[k] = approval[k]; });
+  a.status = 'Sent back'; a.reason = why; a.by = by; a.date = date;
+  return { ok: true, problems: [], approval: a };
+}
 /** Invoices that count in the reports: not void and not waiting for approval. */
-function reportInvoices(invoices) { return (invoices || []).filter(function (i) { return !i.void && !isWaiting(i); }); }
+function reportInvoices(invoices) { return (invoices || []).filter(function (i) { return !i.void && !isHeld(i); }); }
 /** Where an invoice is in its life. Void and Waiting for approval come first, then the money, then whether it was sent. */
 function invoiceStatus(inv, payments, today) {
   if (inv.void) return 'Void';
   if (isWaiting(inv)) return 'Waiting for approval';
+  if (isSentBack(inv)) return 'Sent back';
   var paid = 0, credit = 0;
   (payments || []).forEach(function (p) { if (p.invoice === inv.number && !p.pending) { if (isCreditNote(p)) credit += p.amountPence; else paid += p.amountPence; } });
   if (inv.totals.gross - paid - credit <= 0) return credit > 0 ? 'Credited' : 'Paid';
@@ -612,6 +624,7 @@ var CREDIT_METHOD = 'Credit note';
 var INVOICE_STATUSES = [
   { name: 'Draft', means: 'Saved but not issued yet. No invoice number.', next: 'Sales (clerk or owner)', buttons: 'Issue invoice, Delete draft', goes: 'Becomes Issued, or Waiting for approval, and gets the next number.' },
   { name: 'Waiting for approval', means: 'Issued by the clerk, and over the approval limit or with a changed price. Not counted in reports yet.', next: 'Owner', buttons: 'Approve, Void', goes: 'Becomes Issued once the owner approves it. The owner and the date are kept.' },
+  { name: 'Sent back', means: 'The owner sent it back to the clerk with a reason. It keeps its number and stays out of the reports.', next: 'Sales (clerk)', buttons: 'Edit and resubmit', goes: 'Becomes Waiting for approval again when the clerk resubmits it.' },
   { name: 'Issued', means: 'Numbered and ready to send. Not sent yet.', next: 'Sales (clerk or owner)', buttons: 'Print or save as PDF, Make Gmail draft, Mark as sent, Void', goes: 'Sent, once someone chooses Mark as sent. A Gmail draft does not count as sent.' },
   { name: 'Sent', means: 'Marked as sent, with the date and who sent it, and inside its payment terms.', next: 'The client pays', buttons: 'Print or save as PDF, Record a payment, Credit note, Void', goes: 'Part paid, Paid, Overdue, Credited or Void.' },
   { name: 'Part paid', means: 'Some money has arrived. Some is still owed.', next: 'Payments (clerk or owner)', buttons: 'Record a payment, Credit note', goes: 'Paid, Overdue or Credited.' },
@@ -1148,6 +1161,24 @@ var ROLE_DEFS = {
 };
 function roleIds() { return Object.keys(ROLE_DEFS); }
 function roleLabel(id) { return ROLE_DEFS[id] ? ROLE_DEFS[id].label : ''; }
+/** A person can hold more than one role. The Users sheet keeps them in one cell, like "clerk, accountant". */
+function rolesOf(x) {
+  var list = Array.isArray(x) ? x : String(x && x.role !== undefined ? x.role : x || '').split(','), out = [];
+  list.forEach(function (r) { r = String(r).trim().toLowerCase(); if (ROLE_DEFS[r] && out.indexOf(r) < 0) out.push(r); });
+  return roleIds().filter(function (id) { return out.indexOf(id) >= 0; });
+}
+function rolesText(x) { return rolesOf(x).join(', '); }
+function hasRole(u, id) { return rolesOf(u).indexOf(id) >= 0; }
+function rolesLabel(x) { return rolesOf(x).map(roleLabel).join(' and '); }
+/** What a person gets is the combined access of all their roles, and nothing else. */
+function accessOf(x) {
+  var tabs = [], actions = [];
+  rolesOf(x).forEach(function (id) {
+    ROLE_DEFS[id].tabs.forEach(function (t) { if (tabs.indexOf(t) < 0) tabs.push(t); });
+    ROLE_DEFS[id].actions.forEach(function (a) { if (actions.indexOf(a) < 0) actions.push(a); });
+  });
+  return { tabs: tabs, actions: actions };
+}
 function findUser(users, email) {
   var e = String(email || '').trim().toLowerCase();
   for (var i = 0; i < users.length; i++) if (String(users[i].email).toLowerCase() === e) return users[i];
@@ -1159,14 +1190,14 @@ function authorise(users, email, what) {
   if (!u) return { ok: false, reason: 'unknown', message: NO_ACCESS };
   if (u.status === 'Removed') return { ok: false, reason: 'removed', message: 'This account has been removed. ' + NO_ACCESS.replace("You don't have access to this. ", '') };
   if (u.status !== 'Active') return { ok: false, reason: 'not-active', message: NO_ACCESS };
-  def = ROLE_DEFS[u.role];
-  if (!def) return { ok: false, reason: 'no-role', message: NO_ACCESS };
+  def = accessOf(u);
+  if (!rolesOf(u).length) return { ok: false, reason: 'no-role', message: NO_ACCESS };
   var allowed = typeof what === 'string' ? def.actions.indexOf(what) >= 0 : def.tabs.indexOf(what.tab) >= 0;
   return allowed ? { ok: true, user: u } : { ok: false, reason: 'not-allowed', message: NO_ACCESS };
 }
 function ownersLeft(users, exceptEmail) {
   var n = 0, ex = String(exceptEmail || '').toLowerCase();
-  users.forEach(function (u) { if (u.role === 'owner' && u.status === 'Active' && String(u.email).toLowerCase() !== ex) n++; });
+  users.forEach(function (u) { if (hasRole(u, 'owner') && u.status === 'Active' && String(u.email).toLowerCase() !== ex) n++; });
   return n;
 }
 /** Checks for the Invite form. Returns a list of problems, each ending with a Fix. */
@@ -1176,25 +1207,25 @@ function checkInvite(users, inv) {
   if (!email) p.push('Email is empty. Fix: type their Google account email.');
   else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) p.push('"' + email + '" is not an email address. Fix: check the spelling, like name@example.com.');
   else if (findUser(users, email)) p.push(email + ' is already on the list. Fix: change that person\'s role instead.');
-  if (!ROLE_DEFS[inv.role]) p.push('No role is chosen. Fix: choose Owner, Accounts clerk or Accountant.');
+  if (!rolesOf(inv.role).length) p.push('No role is chosen. Fix: tick at least one of Owner, Accounts clerk or Accountant.');
   return p;
 }
 function inviteUser(users, inv, today) {
   var p = checkInvite(users, inv);
   if (p.length) return { ok: false, problems: p, users: users };
-  var out = users.slice(); out.push({ name: String(inv.name).trim(), email: String(inv.email).trim(), role: inv.role, status: 'Invited', lastActive: '' });
+  var out = users.slice(); out.push({ name: String(inv.name).trim(), email: String(inv.email).trim(), role: rolesText(inv.role), status: 'Invited', lastActive: '' });
   return { ok: true, problems: [], users: out };
 }
 function changeRole(users, email, role) {
   var u = findUser(users, email);
   if (!u) return { ok: false, problems: ['That person is not on the list. Fix: refresh the page.'], users: users };
-  if (!ROLE_DEFS[role]) return { ok: false, problems: ['No role is chosen. Fix: choose a role.'], users: users };
-  if (u.role === 'owner' && role !== 'owner' && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['There must be at least one Owner. Fix: make someone else an Owner first.'], users: users };
-  return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: role, status: x.status, lastActive: x.lastActive } : x; }) };
+  if (!rolesOf(role).length) return { ok: false, problems: ['No role is chosen. Fix: tick at least one role.'], users: users };
+  if (hasRole(u, 'owner') && !hasRole(role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['There must be at least one Owner. Fix: make someone else an Owner first.'], users: users };
+  return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: rolesText(role), status: x.status, lastActive: x.lastActive } : x; }) };
 }
 function removeUser(users, email) {
   var u = findUser(users, email);
   if (!u) return { ok: false, problems: ['That person is not on the list. Fix: refresh the page.'], users: users };
-  if (u.role === 'owner' && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['There must be at least one Owner. Fix: make someone else an Owner first.'], users: users };
+  if (hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['There must be at least one Owner. Fix: make someone else an Owner first.'], users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: x.role, status: 'Removed', lastActive: x.lastActive } : x; }) };
 }

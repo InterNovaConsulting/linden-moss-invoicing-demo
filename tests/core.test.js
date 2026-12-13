@@ -165,8 +165,8 @@ test('checks: dates', () => {
   const e = good(); e.issueDate = '14/12/2026'; same(C.checkInvoice(e, ctx), []);
 });
 test('checks: no lines, empty rows ignored, partly filled rows caught, duplicates caught', () => {
-  assert.match(texts(C.checkInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: '', qty: '', price: '' }] }, ctx)), /no product lines/);
-  assert.match(texts(C.checkInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [] }, ctx)), /no product lines/);
+  assert.match(texts(C.checkInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: '', qty: '', price: '' }] }, ctx)), /Line 1 is empty/);
+  assert.match(texts(C.checkInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [] }, ctx)), /Line 1 is empty/);
   assert.match(texts(C.checkInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: '', qty: '4', price: '' }] }, ctx)), /no product chosen/);
   const i = good(); i.lines.push({ sku: '', qty: '', price: '' }); same(C.checkInvoice(i, ctx), []);
   const dup = good(); dup.lines.push({ sku: 'aa-1', qty: '2', price: '' }); assert.match(texts(C.checkInvoice(dup, ctx)), /already on line 1/);
@@ -562,7 +562,7 @@ test('status: Issued, Part paid, Overdue, Paid and Credited', () => {
   assert.equal(C.invoiceStatus(invC, [{ id: 'P3', invoice: invC.number, date: '2026-12-05', amountPence: invC.totals.gross, method: 'Cash' }], today), 'Paid');
   const cn = { id: 'CN-2026-0001', invoice: invC.number, date: '2026-12-06', amountPence: invC.totals.gross, method: 'Credit note', reason: 'Wrong goods' };
   assert.equal(C.invoiceStatus(invC, [cn], today), 'Credited');
-  assert.deepEqual(Array.from(C.INVOICE_STATUSES.map(s => s.name)), ['Draft', 'Waiting for approval', 'Issued', 'Sent', 'Part paid', 'Overdue', 'Paid', 'Credited', 'Void']);
+  assert.deepEqual(Array.from(C.INVOICE_STATUSES.map(s => s.name)), ['Draft', 'Waiting for approval', 'Sent back', 'Issued', 'Sent', 'Part paid', 'Overdue', 'Paid', 'Credited', 'Void']);
 });
 test('credit note: needs a reason and cannot be more than is owed', () => {
   const base = { invoices: allInv, payments: [], invoice: invC.number, date: '2026-12-14', amount: '1.00', reason: 'Damaged in transit' };
@@ -778,4 +778,39 @@ test('credit notes: an approved credit note lowers VAT summary, pack VAT, sales 
   const pa = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: [inv], payments: [], bills: [], clients }), pb = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: [inv], payments: [cn], bills: [], clients });
   const vat = r => r.rows.find(x => x.item === 'VAT summary').detail;
   assert.notEqual(vat(pa), vat(pb)); assert.match(vat(pb), /^December only: Output VAT £1,240.00 less|Output VAT £1,/);
+});
+
+test('roles: a person with two roles gets the combined access of both, and nothing more', () => {
+  const U = [{ name: 'Priya Nair', email: 'priya@example.com', role: 'clerk, accountant', status: 'Active' }, { name: 'Hannah', email: 'h@example.com', role: 'owner', status: 'Active' }];
+  const both = C.accessOf(U[0]), clerk = C.accessOf('clerk'), acct = C.accessOf('accountant');
+  assert.deepEqual([...both.tabs].sort(), [...new Set([...clerk.tabs, ...acct.tabs])].sort());
+  assert.deepEqual([...both.actions].sort(), [...new Set([...clerk.actions, ...acct.actions])].sort());
+  assert.equal(C.authorise(U, 'priya@example.com', { tab: 'issue' }).ok, true);
+  assert.equal(C.authorise(U, 'priya@example.com', { tab: 'pack' }).ok, true);
+  ['users', 'settings'].forEach(t => assert.equal(C.authorise(U, 'priya@example.com', { tab: t }).ok, false, t));
+  ['approve', 'voidInvoice', 'manageUsers', 'settings', 'adjustPack', 'editCash'].forEach(a => assert.equal(C.authorise(U, 'priya@example.com', a).ok, false, a));
+  assert.equal(C.authorise(U, 'priya@example.com', 'reviewPack').ok, true);
+  assert.equal(C.rolesLabel(U[0]), 'Accounts clerk and Accountant');
+  assert.equal(C.rolesText(['accountant', 'clerk', 'nonsense', 'clerk']), 'clerk, accountant');
+});
+test('roles: changing and inviting with several roles, and the last owner rule still holds', () => {
+  const U = [{ name: 'Hannah', email: 'h@example.com', role: 'owner, clerk', status: 'Active', lastActive: '' }, { name: 'S', email: 's@example.com', role: 'clerk', status: 'Active', lastActive: '' }];
+  assert.equal(C.changeRole(U, 'h@example.com', ['clerk', 'accountant']).ok, false);
+  const r = C.changeRole(U, 's@example.com', ['clerk', 'accountant']); assert.ok(r.ok); assert.equal(r.users[1].role, 'clerk, accountant');
+  assert.equal(C.changeRole(U, 's@example.com', []).ok, false);
+  const i = C.inviteUser(U, { name: 'N', email: 'n@example.com', role: ['accountant', 'clerk'] }); assert.ok(i.ok); assert.equal(i.users[2].role, 'clerk, accountant');
+  assert.equal(C.checkInvite(U, { name: 'N', email: 'n2@example.com', role: [] }).length, 1);
+  assert.equal(C.removeUser(U, 'h@example.com').ok, false);
+});
+
+test('send back: needs a reason, keeps the number, stays out of the reports', () => {
+  const approval = { status: 'Waiting', by: '', date: '', reasons: ['Price changed by hand: sample'], requestedBy: 'Sam Moss', requestedOn: '2026-12-14' };
+  assert.equal(C.sendBack(approval, '   ', 'Hannah Linden', '2026-12-14').ok, false);
+  assert.match(C.sendBack(approval, '', 'H', '2026-12-14').problems[0], /needs a reason\. Fix:/);
+  const r = C.sendBack(approval, ' Please use the list price ', 'Hannah Linden', '2026-12-14');
+  assert.ok(r.ok); assert.equal(r.approval.status, 'Sent back'); assert.equal(r.approval.reason, 'Please use the list price'); assert.equal(r.approval.requestedBy, 'Sam Moss');
+  assert.equal(approval.status, 'Waiting', 'the original is not changed');
+  const inv = { number: 'INV-2026-0046', totals: { gross: 100 }, dueDate: '2027-01-01', approval: r.approval };
+  assert.equal(C.invoiceStatus(inv, [], '2026-12-14'), 'Sent back');
+  assert.equal(C.isHeld(inv), true); assert.equal(C.reportInvoices([inv]).length, 0);
 });

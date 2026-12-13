@@ -240,7 +240,7 @@ test('server: every entry point refuses a removed user, a stranger and the wrong
 test('server: users are managed by the owner only, and changes are written to the Users tab', () => {
   const h = loadApp({ user: 'hannah.linden@example.com' });
   const r = h.app.inviteUser_({ name: 'Pat Reed', email: 'pat.reed@example.com', role: 'clerk' });
-  assert.ok(r.ok); assert.equal(h.sheets['Users'].values.length, 6);
+  assert.ok(r.ok); assert.equal(h.sheets['Users'].values.length, 7);
   assert.equal(h.app.changeUserRole_('pat.reed@example.com', 'accountant').ok, true);
   assert.equal(h.sheets['Users'].values.find(v => v[1] === 'pat.reed@example.com')[2], 'accountant');
   assert.equal(h.app.removeUser_('pat.reed@example.com').ok, true);
