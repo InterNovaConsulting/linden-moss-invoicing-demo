@@ -123,9 +123,13 @@ The wording follows HMRC's list of what a VAT invoice must show. Source: https:/
 | Settings | Approval limit, Discount rules, Cash discount, Expected sales and regular costs | The owner's rules. A cash discount is an early-payment reduction. If one is offered, the invoice must say so, so it prints only when set. |
 | Supplier invoices | Invoice no, Amount due, Due date | |
 
+## Errors and disabled buttons
+
+Main buttons (Issue invoice, Save, Record payment, Make credit note, Void, Approve import, invite) are never greyed out. If something is missing when you press one, an error summary appears at the top of the page. It lists each problem with a link to its field, and each field also shows its own message (the GOV.UK pattern). The few buttons that must stay off (Print, Save PDF, Gmail draft and Mark as sent before an invoice is issued, Draft all reminders when nothing is overdue, view-only fields for the accountant) have the reason written next to them. `00-sign-in`, `01-issue-errors`, `01b-payment-errors` and `01b/01c` on the phone show this.
+
 ## Sign-in in a real build
 
-The demo's "Sign in as" screen only picks a person. A real build would work like this:
+The demo's "Sign in as" screen lists four roles only (Owner, Clerk, Accountant, and "Removed user (shows blocked access)"), with one line above saying it is a demo. The sample person's name shows only after sign-in, in the header. It only picks a role. A real build would work like this:
 
 - Staff sign in with their own Google accounts. The Sheet is shared only with them. The accountant gets view-only access to the Sheet.
 - The Apps Script web app runs as the user who opens it. The script asks `Session.getActiveUser().getEmail()` who that is.
@@ -212,7 +216,7 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 - Life cycle tests: statuses, credit notes (reason and amount checks), review, lock and adjustments, on both the page and the Apps Script mocks.
 - Report period tests: this and last month, quarter and year; January and leap years; Custom with bad dates; VAT quarters; the As at date; and every weekday shown matches the calendar.
 - An overflow test opens every tab, sub-tab and state at 1280, 1024 and 390 pixels wide and fails on text that spills out of its box, anything sticking out of a card or table, a table that scrolls sideways, or a figure shown in the heading font.
-- `npm run pagecheck` clicks every path in the page with Chromium (341 checks, 79 screenshots) and watches the console. It also measures the gaps in the browser: space above every section heading (40px desktop, 32px phone), below it (12px), label to field (8px) and between stacked fields (24px) must all be equal. No errors at desktop or phone width. Tables use fixed, standard column widths and stack as cards on phones.
+- `npm run pagecheck` clicks every path in the page with Chromium (381 checks, 82 screenshots) and watches the console. It also measures the gaps in the browser: space above every section heading (40px desktop, 32px phone), below it (12px), label to field (8px) and between stacked fields (24px) must all be equal. No errors at desktop or phone width. Tables use fixed, standard column widths and stack as cards on phones.
 
 ## Chasing, payments and a few small rules
 

@@ -383,6 +383,10 @@ tbody tr:nth-child(even) td{background:transparent}
 @media(max-width:640px){.odrow,details>.odrow{grid-template-columns:minmax(0,1fr) 1fr}.sec .field input[type=date]{width:100%}.odrow .t,.odrow .m{text-align:left}}
 .field>.hint{margin:0 0 var(--sp-label);font-size:var(--fs-hint);font-weight:400}
 
+/* Round 6: error summary pattern */
+.errsum{margin:0 0 var(--s4)}.errsum a{color:inherit;text-decoration:underline;font-weight:600}.errsum a:focus-visible{outline:2px solid #007B80;outline-offset:2px}
+.fielderr{color:#9B2335;font-size:var(--fs-hint);margin:var(--s1) 0 0;font-weight:600}
+input[aria-invalid=true],select[aria-invalid=true]{border:2px solid #9B2335}
 /* Round 5: quotes, approvals, settings, sources */
 .inrow{display:block}.inrow input{width:100%}.inrow button{margin-top:var(--s2);width:auto;min-height:44px;padding:0 var(--s4);white-space:nowrap}
 .stnote{display:block;margin-top:var(--s1);color:#262626}
@@ -575,7 +579,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 <main id="main" class="wrap">
   <section class="panel" id="p-signin" role="region" aria-labelledby="signH" hidden>
     <h1 id="signH">Sign in</h1>
-    <div class="sec"><p class="small demoline">Demo sign-in. Pick a person. There is no password.</p><h2>Sign in as</h2><div id="signList" class="signlist"></div><p id="signMsg" class="status" role="alert"></p></div>
+    <div class="sec"><p class="small demoline">Demo: pick a role to see what that person can see and do. In the real system everyone signs in with their own account.</p><h2>Sign in as</h2><div id="signList" class="signlist"></div><p id="signMsg" class="status" role="alert"></p></div>
   </section>
   <section class="panel" id="p-denied" role="region" aria-labelledby="denH" hidden>
     <h1 id="denH">No access</h1>
@@ -617,7 +621,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="sec">
       <h2>Data checks</h2>
       <div id="impChecks"></div>
-      <div class="btnrow two"><button type="button" id="impApprove" class="primary" disabled>Approve import</button><button type="button" id="impClear">Clear the list</button></div>
+      <div class="btnrow two"><button type="button" id="impApprove" class="primary">Approve import</button><button type="button" id="impClear">Clear the list</button></div>
       <div id="impStatus" class="status" role="status"></div>
     </div>
     <div class="sec">
@@ -694,6 +698,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
             <button type="button" id="draftBtn" disabled>Make Gmail draft</button>
             <button type="button" id="sentBtn" disabled>Mark as sent</button>
           </div>
+          <p class="hint" id="sendWhy"></p>
         </div>
       </div>
     </div>
@@ -836,6 +841,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       <h2>Overdue invoices</h2>
       <div class="tablewrap"><table class="t-od"><thead><tr><th>Invoice no</th><th>Client</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th class="a"><span class="sr">Reminder</span></th></tr></thead><tbody id="odBody"></tbody></table></div>
       <div class="btnrow two"><button type="button" id="allDrafts" class="primary">Draft all reminders</button></div>
+      <p class="hint" id="odWhy"></p>
       <div id="odStatus" class="status" role="status"></div>
     </div>
     <div class="sec" id="remSec" hidden>
@@ -1046,6 +1052,35 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     };
   }
   var esc = escapeHtml;
+  /* error summary at the top, link to each field, message under each field */
+  function ensureBox(id, panelId) {
+    var b = $(id); if (!b) { b = document.createElement('div'); b.id = id; b.className = 'box'; b.hidden = true; b.setAttribute('aria-live', 'polite'); }
+    var h = $(panelId).querySelector('h1'); h.parentNode.insertBefore(b, h.nextSibling); b.classList.add('errsum'); b.setAttribute('tabindex', '-1'); return b;
+  }
+  function clearFieldErrs(key) {
+    Array.prototype.forEach.call(document.querySelectorAll('.fielderr[data-form="' + key + '"]'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-inv="' + key + '"]'), function (n) { n.removeAttribute('aria-invalid'); n.removeAttribute('data-inv'); n.removeAttribute('aria-describedby'); });
+  }
+  function showErrs(boxId, key, verb, errs, focus) {
+    var box = $(boxId); clearFieldErrs(key);
+    if (!errs.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = '<strong>&#9888; ' + errs.length + (errs.length === 1 ? ' thing' : ' things') + ' to fix ' + verb + '</strong><ul class="errlist">' + errs.map(function (e) {
+      return '<li>' + (e.field && $(e.field) ? '<a href="#' + e.field + '" data-jump="' + e.field + '">' + esc(e.text) + '</a>' : esc(e.text)) + '</li>'; }).join('') + '</ul>';
+    errs.forEach(function (e) {
+      var f = e.field && $(e.field); if (!f || $('fe-' + e.field)) return;
+      f.setAttribute('aria-invalid', 'true'); f.setAttribute('data-inv', key); f.setAttribute('aria-describedby', 'fe-' + e.field);
+      var m = document.createElement('p'); m.className = 'fielderr'; m.id = 'fe-' + e.field; m.setAttribute('data-form', key); m.textContent = e.text;
+      (f.closest('.inrow') || f).insertAdjacentElement('afterend', m);
+    });
+    if (focus) box.focus({ preventScroll: false });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-jump]'); if (!a) return; e.preventDefault();
+    var f = $(a.getAttribute('data-jump')); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); }
+  });
+  [['checks', 'p-issue'], ['payChecks', 'p-record'], ['cnChecks', 'p-log'], ['vChecks', 'p-log'], ['stChecks', 'p-settings'], ['invChecks', 'p-users'], ['callChecks', 'p-ageing'], ['billChecks', 'p-cash'], ['impSum', 'p-product']].forEach(function (x) { ensureBox(x[0], x[1]); });
+  function mapField(list, text, dflt) { for (var i = 0; i < list.length; i++) if (list[i][0].test(text)) return list[i][1]; return dflt || ''; }
   var money = formatMoney;
 
   /* ---------- roles and pages ---------- */
@@ -1079,8 +1114,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   }
   function showSignin() {
     S.user = null; chrome(); showOnly('p-signin'); S.tab = '';
-    $('signList').innerHTML = S.users.map(function (u, i) {
-      return '<button type="button" class="person" data-who="' + i + '"><span class="rl"><b>' + esc(u.name) + '</b>' + (u.status === 'Removed' ? '<span class="pill none">Removed</span>' : u.status === 'Invited' ? '<span class="pill check">Invited</span>' : '') + '</span><span class="em">' + esc(u.email) + '</span><span>' + esc(roleLabel(u.role)) + '</span></button>';
+    var picks = [['owner', 'Owner'], ['clerk', 'Clerk'], ['accountant', 'Accountant']].map(function (r) { return [S.users.findIndex(function (u) { return u.role === r[0] && u.status === 'Active'; }), r[1]]; });
+    picks.push([S.users.findIndex(function (u) { return u.status === 'Removed'; }), 'Removed user (shows blocked access)']);
+    $('signList').innerHTML = picks.filter(function (x) { return x[0] >= 0; }).map(function (x) {
+      return '<button type="button" class="person" data-who="' + x[0] + '" data-email="' + esc(S.users[x[0]].email) + '"><span class="rl"><b>' + esc(x[1]) + '</b></span></button>';
     }).join('');
     $('signMsg').textContent = '';
   }
@@ -1248,11 +1285,13 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('docType').innerHTML = !cl ? '' : dt ?
       'This will be ' + (/^[aeiou]/i.test(dt) ? 'an' : 'a') + ' <strong>' + dt + '</strong> (' + esc(cl.country) + '). Payment terms: ' + esc(cl.terms) + '.' :
       '';
-    var box = $('checks');
-    box.hidden = !S.touched;
-    if (!S.touched) box.innerHTML = '';
-    else if (errs.length) box.innerHTML = '<strong>&#9888; ' + errs.length + (errs.length === 1 ? ' thing' : ' things') + ' to fix before issuing</strong><ul class="errlist">' + errs.map(function (e) { return '<li>' + esc(e.text) + '</li>'; }).join('') + '</ul>';
-    else box.innerHTML = '<div class="ok">&#10003; All checks passed. Ready to issue.</div>';
+    if (S.showErrs) showErrs('checks', 'issue', 'before issuing', errs.map(function (e) {
+      var t = e.text, n = e.line, f;
+      if (n > 0) f = /not the list price|reason for the price/i.test(t) ? 'iWhy' : /quantity/i.test(t) ? 'qty' + (n - 1) : /price/i.test(t) ? 'pr' + (n - 1) : 'sku' + (n - 1);
+      else f = /tax point/i.test(t) ? 'iTax' : /invoice date/i.test(t) ? 'iDate' : /no product lines/i.test(t) ? 'sku0' : 'iClient';
+      return { text: t, field: f };
+    }));
+    else showErrs('checks', 'issue', '', []);
     // preview
     var pv = $('previewBox');
     if (S.lastIssued && !S.touched) {
@@ -1267,6 +1306,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var haveIssued = !!S.lastIssued && !S.touched, okToSend = haveIssued && !isWaiting(S.lastIssued) && !S.lastIssued.void;
     ['printBtn', 'driveBtn', 'draftBtn'].forEach(function (b) { $(b).disabled = !okToSend; });
     $('sentBtn').disabled = !okToSend || !!S.lastIssued.sentAt || !can('markSent'); $('sentBtn').textContent = okToSend && S.lastIssued.sentAt ? 'Sent ' + formatUK(S.lastIssued.sentAt) : 'Mark as sent';
+    $('sendWhy').textContent = !haveIssued ? 'These four buttons switch on after you issue an invoice. They act on the invoice you just issued.' : isWaiting(S.lastIssued) ? 'Waiting for the owner to approve this invoice. It cannot be printed, drafted or sent until then.' : S.lastIssued.sentAt ? 'Mark as sent is off because this invoice was sent on ' + formatUK(S.lastIssued.sentAt) + ' by ' + S.lastIssued.sentBy + '.' : '';
     $('saveQuoteBtn').hidden = !can('quotes'); $('saveDraftBtn').hidden = !can('issueInvoice');
   }
   function statusPill(st) {
@@ -1290,11 +1330,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var res = makeCreditNote({ invoices: S.invoices, payments: S.payments, invoice: d.invoice, amount: d.amount, reason: d.reason, date: S.today, by: S.user.name, approved: can('approve') });
     $('cnStatus').textContent = '';
     if (!res.ok) {
-      box.hidden = false;
-      box.innerHTML = '<strong>&#9888; ' + res.problems.length + (res.problems.length === 1 ? ' thing' : ' things') + ' to fix before making the credit note</strong><ul class="errlist">' + res.problems.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+      showErrs('cnChecks', 'cn', 'before making the credit note', res.problems.map(function (t) { return { text: t, field: mapField([[/reason/i, 'cnWhy'], [/amount|credit is more/i, 'cnAmt']], t, 'cnInv') }; }), true);
       $('cnStatus').innerHTML = '<span class="err">&#9888; Not made.</span>'; return;
     }
-    box.hidden = true; box.innerHTML = '';
+    showErrs('cnChecks', 'cn', '', []);
     var c = res.credit; c.id = c.id.replace(/\d{4}$/, ('000' + (S.payments.filter(isCreditNote).length + 1)).slice(-4));
     S.payments.push(c); S.cn = { invoice: '', amount: '', reason: '' };
     var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
@@ -1343,8 +1382,8 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('vStatus').textContent = '';
     if (!inv) res = { ok: false, problems: ['No invoice is chosen. Fix: pick the invoice to void.'] };
     else res = voidInvoice(inv, S.payments, $('vWhy').value, S.user.name, S.today);
-    if (!res.ok) { box.hidden = false; box.innerHTML = '<strong>&#9888; ' + res.problems.length + (res.problems.length === 1 ? ' thing' : ' things') + ' to fix before voiding</strong><ul class="errlist">' + res.problems.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'; $('vStatus').innerHTML = '<span class="err">&#9888; Not voided.</span>'; return; }
-    box.hidden = true; box.innerHTML = ''; inv.void = res.void; S.voidSel = ''; $('vWhy').value = '';
+    if (!res.ok) { showErrs('vChecks', 'void', 'before voiding', res.problems.map(function (t) { return { text: t, field: /reason/i.test(t) ? 'vWhy' : 'vInv' }; }), true); $('vStatus').innerHTML = '<span class="err">&#9888; Not voided.</span>'; return; }
+    showErrs('vChecks', 'void', '', []); inv.void = res.void; S.voidSel = ''; $('vWhy').value = '';
     renderLog(); $('voidDet').open = true;
     $('vStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(inv.number) + ' is void. Reason kept: ' + esc(res.void.reason) + '. It is left out of the reports.</span>';
   });
@@ -1415,8 +1454,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (!can('issueInvoice')) { showDenied('issue'); return; }
     S.touched = true; var c = ctx(), input = currentInput(), errs = checkInvoice(input, c), lk = lockProblem(S.reviews, normaliseDate(input.issueDate) || '');
     if (lk && !errs.length) { $('issueStatus').innerHTML = '<span class="err">&#9888; Not issued. No number was used. ' + esc(lk) + '</span>'; return; }
-    if (errs.length) { refreshIssue.fromIssue = true; refreshIssue(); refreshIssue.fromIssue = false; $('issueStatus').innerHTML = '<span class="err">&#9888; Not issued. No number was used. Fix the ' + errs.length + (errs.length === 1 ? ' item' : ' items') + ' above.</span>'; return; }
+    S.showErrs = true;
+    if (errs.length) { refreshIssue.fromIssue = true; refreshIssue(); refreshIssue.fromIssue = false; $('checks').focus(); $('issueStatus').innerHTML = '<span class="err">&#9888; Not issued. No number was used. Fix the ' + errs.length + (errs.length === 1 ? ' item' : ' items') + ' above.</span>'; return; }
     if (S.locked) { $('issueStatus').innerHTML = '<span class="err">&#9888; Someone else is issuing an invoice. Fix: wait a moment and press again.</span>'; return; }
+    S.showErrs = false; showErrs('checks', 'issue', '', []);
     S.locked = true; var inv, why = [];
     try { // in the real Sheet this block runs inside LockService
       var year = +normaliseDate(input.issueDate).slice(0, 4);
@@ -1484,7 +1525,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function itemHtml(it) {
     var key = it.kind + '|' + it.id;
     if (it.cat === 'other') return '<div class="item setitem"><span class="otherlbl">' + esc(it.label) + ' <span class="small">(from Settings)</span></span><span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
-    return '<div class="item"><input type="checkbox" id="pd-' + esc(key) + '" data-key="' + esc(key) + '"' + (it.paid ? ' checked' : '') + (it.locked || !can('editCash') ? ' disabled' : '') + '><label for="pd-' + esc(key) + '"><span class="sr">Paid: </span>' + esc(it.label) + '</label>' +
+    return '<div class="item"><input type="checkbox" id="pd-' + esc(key) + '" data-key="' + esc(key) + '"' + (it.paid ? ' checked' : '') + (it.locked || !can('editCash') ? ' disabled' : '') + '><label for="pd-' + esc(key) + '"><span class="sr">Paid: </span>' + esc(it.label) + (it.locked ? ' <span class="small">(paid by a recorded payment, so it stays ticked)</span>' : '') + '</label>' +
       '<span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
   }
   function weekLabel(w) { return formatUK(w.start).replace(/ \d{4}$/, '') + ' to ' + formatUK(w.end).replace(/ \d{4}$/, ''); }
@@ -1559,11 +1600,11 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       '<div class="field"><label for="bVat">VAT (£)</label><input type="text" id="bVat" inputmode="decimal" value="' + esc(d.vat) + '"></div>' +
       '<div class="field"><label for="bDate">Invoice date</label><input type="date" lang="en-GB" id="bDate" value="' + esc(d.date) + '"></div>' +
       '<div class="field"><label for="bDue">Due date</label><input type="date" lang="en-GB" id="bDue" value="' + esc(d.due) + '"></div></div>' +
-      '<div class="btnrow two"><button type="submit" class="primary">Add supplier invoice</button></div></form>' +
-      (S.billErr.length ? '<ul class="errlist" role="alert">' + S.billErr.map(function (e) { return '<li>&#9888; ' + esc(e) + '</li>'; }).join('') + '</ul>' : '');
+      '<div class="btnrow two"><button type="submit" class="primary">Add supplier invoice</button></div></form>';
     out.push(det('sup', 'Supplier invoices (' + S.bills.length + (checks.length ? ', ' + checks.length + ' to check' : '') + ')', !!S.open.sup || S.billErr.length > 0, sb));
     out.push(det('paid', 'Marked as paid (' + paid.length + ')', !!S.open.paid, '<p class="small">Untick to put an item back.</p><div class="paidlist">' + (paid.map(function (x) { return itemHtml(x); }).join('') || '<p class="small muted">None yet.</p>') + '</div>'));
     $('cashBody').innerHTML = out.join('');
+    showErrs('billChecks', 'bill', 'before adding the supplier invoice', S.billErr.map(function (t) { return { text: t, field: mapField([[/reference|invoice number/i, 'bRef'], [/VAT/, 'bVat'], [/amount/i, 'bAmt'], [/due date/i, 'bDue'], [/invoice date/i, 'bDate']], t, 'bRef') }; }));
     labelCells($('cashBody'));
     if (focusKey) { var el = document.querySelector('[data-key="' + focusKey.replace(/"/g, '') + '"]'); if (el) el.focus(); focusKey = null; }
   }
@@ -1659,8 +1700,8 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function categories() { var c = PRODUCT_CATEGORIES.slice(); S.products.forEach(function (p) { if (c.indexOf(p.category) < 0) c.push(p.category); }); return c; }
   function renderImport() {
     $("impText").classList.toggle("has", !!$("impText").value);
-    var text = $('impText').value; impResult = null;
-    if (!text.trim() && !S.importFiles.length) { $('impChecks').innerHTML = '<p class="muted">The checks run as soon as you paste a list or choose a file.</p>'; $('impApprove').disabled = true; return; }
+    var text = $('impText').value; impResult = null; showErrs('impSum', 'imp', '', []);
+    if (!text.trim() && !S.importFiles.length) { $('impChecks').innerHTML = '<p class="muted">The checks run as soon as you paste a list or choose a file.</p>'; return; }
     impResult = checkPriceList(text, categories(), S.importFiles.map(function (f) { return { name: f.name, type: f.type, size: f.size }; }));
     var formatBad = impResult.problems.some(function (p) { return p.kind === 'format'; });
     var groups = formatBad ? CHECK_GROUPS.slice(-1) : CHECK_GROUPS.slice(0, -1).filter(function (g) { return g.kinds[0] !== 'image' || impResult.hasImages; });
@@ -1671,7 +1712,6 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       return '<li class="bad"><span aria-hidden="true">&#9888;</span><span>' + g.label + '</span><span class="st">' + probs.length + ' to fix</span><ul class="fixes">' +
         probs.slice(0, 4).map(function (p) { return '<li>' + esc(p.text) + '</li>'; }).join('') + more + '</ul></li>';
     }).join('') + '</ul>';
-    $('impApprove').disabled = !impResult.ok;
   }
   $('impText').addEventListener('input', function () { $('impStatus').textContent = ''; renderImport(); });
   $('impFile').addEventListener('change', function () {
@@ -1681,7 +1721,11 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   $('impClear').addEventListener('click', function () { S.importFiles = []; $('impImgs').value = ''; $('impImgName').textContent = ''; $('impText').value = ''; $('impFile').value = ''; $('impName').textContent = ''; $('impStatus').textContent = ''; renderImport(); });
   $('impApprove').addEventListener('click', function () {
     if (!can('editProducts')) { showDenied('product'); return; }
-    if (!impResult || !impResult.ok) return;
+    if (!impResult || !impResult.ok) {
+      var ps = impResult ? impResult.problems.slice(0, 6).map(function (p) { return p.text; }) : ['No price list yet. Fix: paste a list or choose a file.'];
+      showErrs('impSum', 'imp', 'before approving the import', ps.map(function (t) { return { text: t, field: 'impText' }; }), true); $('impStatus').innerHTML = '<span class="err">&#9888; Not approved. Nothing changed.</span>'; return;
+    }
+    showErrs('impSum', 'imp', '', []);
     var imgs = {}; S.importFiles.forEach(function (f) { imgs[f.name.toLowerCase()] = f.dataUrl; });
     var r = applyPriceList(S.products, impResult.rows, imgs); S.products = r.products; S.importFiles = []; $('impImgs').value = ''; $('impImgName').textContent = '';
     $('impText').value = ''; $('impFile').value = ''; $('impName').textContent = '';
@@ -1743,11 +1787,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (lk) errs.push({ line: 'date', text: lk });
     $('payStatus').textContent = '';
     if (errs.length) {
-      box.hidden = false;
-      box.innerHTML = '<strong>&#9888; ' + errs.length + (errs.length === 1 ? ' thing' : ' things') + ' to fix before recording</strong><ul class="errlist">' + errs.map(function (e) { return '<li>' + esc(e.text) + '</li>'; }).join('') + '</ul>';
+      showErrs('payChecks', 'pay', 'before recording', errs.map(function (e) { return { text: e.text, field: mapField([[/payment date/i, 'pDate'], [/amount/i, 'pAmt'], [/method/i, 'pMethod']], e.text, 'pInv') }; }), true);
       $('payStatus').innerHTML = '<span class="err">&#9888; Not recorded.</span>'; return;
     }
-    box.hidden = true; box.innerHTML = '';
+    showErrs('payChecks', 'pay', '', []);
     var pay = buildPayment(d, S.payments); S.payments.push(pay);
     var inv = S.invoices.filter(function (i) { return i.number === pay.invoice; })[0], left = outstandingPence(inv, S.payments);
     S.payDraft = { invoice: '', date: S.today, amount: '', method: 'Bank transfer' };
@@ -1771,7 +1814,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + (chasedThisWeek(r.number) ? ' <span class="pill home">&#10003; Chased</span>' : '') + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
         '<td><button type="button" class="small" data-rem="' + esc(r.number) + '"' + (S.reminder === r.number ? ' aria-pressed="true"' : '') + '>Reminder draft</button></td></tr>';
     }).join('') : '<tr><td colspan="6">Nothing is overdue.</td></tr>';
-    $('allDrafts').disabled = !late.length;
+    $('allDrafts').disabled = !late.length; $('odWhy').textContent = late.length ? '' : 'Draft all reminders is off because nothing is overdue.';
     var rem = S.reminder && late.some(function (r) { return r.number === S.reminder; }) ? reminderFor(S.reminder) : null;
     $('remSec').hidden = !rem;
     if (rem) { $('remTitle').textContent = 'Reminder draft for ' + rem.inv.number; $('remBox').textContent = 'To: ' + rem.inv.client.email + '\nSubject: ' + rem.subject + '\n\n' + rem.body; }
@@ -1874,18 +1917,25 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('stLimit').value = (st.approvalThresholdPence / 100).toFixed(2);
     $('stCdPct').value = st.cashDiscount ? st.cashDiscount.pct : ''; $('stCdDays').value = st.cashDiscount ? st.cashDiscount.days : '';
     $('stRules').innerHTML = st.discountRules.map(function (r, i) {
-      var who = r.kind === 'trade' ? r.clientIds.map(clientName).join(', ') : 'Any client', qty = r.kind === 'trade' ? '&ndash;' : '<input type="text" data-rf="minQty" data-ri="' + i + '" value="' + esc(r.minQty) + '" inputmode="numeric" aria-label="Quantity where the volume break starts">';
-      return '<tr><td>' + esc(r.label) + '</td><td>' + who + '</td><td class="n">' + qty + '</td><td class="n"><input type="text" data-rf="pct" data-ri="' + i + '" value="' + esc(r.pct) + '" inputmode="decimal" aria-label="Percent off, ' + esc(r.label) + '"></td><td><input type="text" data-rf="reason" data-ri="' + i + '" value="' + esc(r.reason) + '" aria-label="Reason on the invoice, ' + esc(r.label) + '"></td></tr>';
+      var who = r.kind === 'trade' ? r.clientIds.map(clientName).join(', ') : 'Any client', qty = r.kind === 'trade' ? '&ndash;' : '<input type="text" id="stR' + i + 'minQty" data-rf="minQty" data-ri="' + i + '" value="' + esc(r.minQty) + '" inputmode="numeric" aria-label="Quantity where the volume break starts">';
+      return '<tr><td>' + esc(r.label) + '</td><td>' + who + '</td><td class="n">' + qty + '</td><td class="n"><input type="text" id="stR' + i + 'pct" data-rf="pct" data-ri="' + i + '" value="' + esc(r.pct) + '" inputmode="decimal" aria-label="Percent off, ' + esc(r.label) + '"></td><td><input type="text" id="stR' + i + 'reason" data-rf="reason" data-ri="' + i + '" value="' + esc(r.reason) + '" aria-label="Reason on the invoice, ' + esc(r.label) + '"></td></tr>';
     }).join('');
     $('stAssume').innerHTML = st.assumptions.map(function (a, i) {
-      return '<tr><td><input type="text" data-af="label" data-ai="' + i + '" value="' + esc(a.label) + '" aria-label="Line name"></td><td><input type="text" data-af="source" data-ai="' + i + '" value="' + esc(a.source) + '" aria-label="Source"></td>' +
+      return '<tr><td><input type="text" id="stA' + i + 'label" data-af="label" data-ai="' + i + '" value="' + esc(a.label) + '" aria-label="Line name"></td><td><input type="text" id="stA' + i + 'source" data-af="source" data-ai="' + i + '" value="' + esc(a.source) + '" aria-label="Source"></td>' +
         '<td><select data-af="kind" data-ai="' + i + '" aria-label="Type"><option value="in"' + (a.kind === 'in' ? ' selected' : '') + '>Receipt</option><option value="out"' + (a.kind === 'out' ? ' selected' : '') + '>Payment</option></select></td>' +
-        '<td class="n"><input type="text" data-af="amount" data-ai="' + i + '" value="' + (a.amountPence / 100).toFixed(2) + '" inputmode="decimal" aria-label="Amount in pounds"></td>' +
-        '<td><select data-af="freq" data-ai="' + i + '" aria-label="How often">' + ASSUMPTION_FREQS.map(function (f) { return '<option' + (a.freq === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></td>' +
-        '<td><input type="date" lang="en-GB" data-af="start" data-ai="' + i + '" value="' + esc(a.start) + '" aria-label="First date"></td><td><button type="button" class="small" data-arm="' + i + '" aria-label="Remove ' + esc(a.label) + '">Remove</button></td></tr>';
+        '<td class="n"><input type="text" id="stA' + i + 'amount" data-af="amount" data-ai="' + i + '" value="' + (a.amountPence / 100).toFixed(2) + '" inputmode="decimal" aria-label="Amount in pounds"></td>' +
+        '<td><select id="stA' + i + 'freq" data-af="freq" data-ai="' + i + '" aria-label="How often">' + ASSUMPTION_FREQS.map(function (f) { return '<option' + (a.freq === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></td>' +
+        '<td><input type="date" lang="en-GB" id="stA' + i + 'start" data-af="start" data-ai="' + i + '" value="' + esc(a.start) + '" aria-label="First date"></td><td><button type="button" class="small" data-arm="' + i + '" aria-label="Remove ' + esc(a.label) + '">Remove</button></td></tr>';
     }).join('');
-    $('stChecks').hidden = true;
     labelCells($('p-settings'));
+  }
+  function settingsField(st, t) {
+    if (/approval limit/i.test(t)) return 'stLimit';
+    if (/cash discount/i.test(t)) return 'stCdPct';
+    var i, r, a;
+    for (i = 0; i < st.discountRules.length; i++) { r = st.discountRules[i]; if (t.indexOf(r.label + ':') === 0) return 'stR' + i + (/quantity/i.test(t) ? 'minQty' : /reason/i.test(t) ? 'reason' : 'pct'); }
+    for (i = 0; i < st.assumptions.length; i++) { a = st.assumptions[i]; if ((a.label && t.indexOf(a.label + ':') === 0) || (!a.label && /no name/i.test(t))) return 'stA' + i + (/amount/i.test(t) ? 'amount' : /date/i.test(t) ? 'start' : /how often/i.test(t) ? 'freq' : 'label'); }
+    return '';
   }
   function readSettings() {
     var st = cloneSettings(S.settings), lim = toPence($('stLimit').value);
@@ -1915,10 +1965,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (!can('settings')) { showDenied('settings'); return; }
     var st = readSettings(), errs = checkSettings(st), box = $('stChecks');
     if (errs.length) {
-      box.hidden = false; box.innerHTML = '<strong>&#9888; ' + errs.length + (errs.length === 1 ? ' thing' : ' things') + ' to fix before saving</strong><ul class="errlist">' + errs.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+      showErrs('stChecks', 'set', 'before saving', errs.map(function (t) { return { text: t, field: settingsField(st, t) }; }), true);
       $('stStatus').innerHTML = '<span class="err">&#9888; Not saved.</span>'; return;
     }
-    S.settings = st; renderSettings(); $('stStatus').innerHTML = '<span style="color:var(--good)">&#10003; Saved on ' + formatUK(S.today) + '. New invoices and the Cash flow forecast use these settings now.</span>';
+    showErrs('stChecks', 'set', '', []); S.settings = st; renderSettings(); $('stStatus').innerHTML = '<span style="color:var(--good)">&#10003; Saved on ' + formatUK(S.today) + '. New invoices and the Cash flow forecast use these settings now.</span>';
   });
 
   /* ---------- users and access ---------- */
@@ -1943,7 +1993,8 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   $('invBtn').addEventListener('click', function () {
     if (!can('manageUsers')) { showDenied('users'); return; }
     var inv = { name: $('invName').value, email: $('invEmail').value, role: $('invRole').value }, r = inviteUser(S.users, inv, S.today);
-    if (!r.ok) { $('invStatus').innerHTML = '<ul class="errlist">' + r.problems.map(function (m) { return '<li>' + ICONS.warn + '<span>' + esc(m) + '</span></li>'; }).join('') + '</ul>'; return; }
+    if (!r.ok) { $('invStatus').textContent = ''; showErrs('invChecks', 'inv', 'before sending the invite', r.problems.map(function (m) { return { text: m, field: /^Name/.test(m) ? 'invName' : /role/i.test(m) && !/Email|email/.test(m.slice(0, 6)) ? 'invRole' : 'invEmail' }; }), true); return; }
+    showErrs('invChecks', 'inv', '', []);
     S.users = r.users; $('invStatus').innerHTML = '<span style="color:var(--good)">&#10003; Invite created for ' + esc(inv.name.trim()) + ' (' + esc(inv.email.trim()) + ') as ' + esc(roleLabel(inv.role)) + '. They show as Invited until they sign in with their Google account. Nothing has been sent.</span>';
     $('invName').value = ''; $('invEmail').value = ''; $('invRole').value = ''; renderUsers();
   });
@@ -2041,7 +2092,8 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (!d) errs.push('The call date is not a real date. Fix: pick the day you called.');
     else if (d > S.today) errs.push('The call date is in the future. Fix: pick today or an earlier day.');
     if (!note) errs.push('The note is empty. Fix: write what was said, for example "Promised payment by Friday".');
-    if (errs.length) { $('callErr').innerHTML = '<ul class="errlist">' + errs.map(function (t) { return '<li>&#9888; ' + esc(t) + '</li>'; }).join('') + '</ul>'; return; }
+    if (errs.length) { showErrs('callChecks', 'call', 'before marking the chase as sent', errs.map(function (t) { return { text: t, field: /note/i.test(t) ? 'cNote' : 'cDate' }; }), true); return; }
+    showErrs('callChecks', 'call', '', []);
     var n = S.chase.invoice; S.chases.push({ invoice: n, date: d, kind: 'Call', note: note, by: S.user.name });
     $('callErr').textContent = ''; S.chase = null; renderAgeing();
     $('chaseSec').hidden = false; $('chaseReminder').hidden = true; $('chaseCall').hidden = true; $('chaseTitle').textContent = 'Chase marked as sent';
