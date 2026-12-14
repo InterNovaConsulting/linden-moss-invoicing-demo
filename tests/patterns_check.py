@@ -12,7 +12,7 @@ def check(c, m):
     if not c: print('FAIL ' + m); problems.append(m)
     else: print('PASS ' + m)
 OWNER = 'hannah.linden@example.com'
-ROLE_OF = {'log': 'sales', 'quotes': 'sales', 'product': 'office', 'parties': 'office', 'users': 'access', 'settings': 'access', 'pack': 'reports'}
+ROLE_OF = {'record': 'pay', 'log': 'sales', 'quotes': 'sales', 'product': 'office', 'parties': 'office', 'users': 'access', 'settings': 'access', 'pack': 'reports'}
 BAD_NAMES = re.compile(r'decision log|activity log|audit trail|audit log|approval log|history$', re.I)
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -70,6 +70,19 @@ with sync_playwright() as p:
             check(pg.locator(f'{lst} .arow.addrow .epanel').count() == 1, f'{L} {tab} {key}: Add opens the form in place')
             tap(f'{lst} .epanel [data-ecancel]')
             check(pg.locator(f'{lst} .epanel').count() == 0, f'{L} {tab} {key}: Cancel closes the add form')
+        # --- Record payment: row action in the Sales log and the list on the Record a payment screen
+        go('log'); pg.evaluate("document.querySelectorAll('#logBody .lrow').forEach(d => d.open = true)")
+        okp = pg.evaluate("[...document.querySelectorAll('#logBody .lrow')].every(d => { const st = d.querySelector('.lst').textContent.replace(/[^A-Za-z ]/g, '').trim(); return !!d.querySelector('[data-payopen]') === ['Sent', 'Part paid', 'Overdue'].includes(st); })")
+        check(okp, f'{L} Sales log: Record payment shows only on Sent, Part paid and Overdue invoices')
+        tap('#logBody [data-payopen]')
+        check(pg.locator('#logBody .lrow[open] .epanel').count() == 1 and pg.input_value('#pAmt') != '' and pg.locator('#payBtn').inner_text() == 'Save payment' and pg.locator('#logBody .epanel [data-payfull]').count() == 1 and pg.locator('#pDate').count() == 1 and pg.locator('#pMethod').count() == 1, f'{L} Sales log: the payment panel is under its row with the owed amount, Pay in full, a date, a method and one Save')
+        tap('#logBody .epanel [data-ecancel]'); check(pg.locator('#logBody .epanel').count() == 0, f'{L} Sales log: Cancel closes the payment panel')
+        go('record')
+        n = pg.locator('#payList .arow').count()
+        check(n >= 3 and pg.locator('#pInv').count() == 0 and pg.locator('#payList .arow [data-payopen]').count() == n and pg.locator('#payList .epanel').count() == 0, f'{L} Record a payment: a list of unpaid invoices, each with Record payment, no invoice picker ({n} rows)')
+        tap('#payList [data-payopen]'); check(pg.locator('#payList .epanel').count() == 1 and pg.input_value('#pAmt') != '', f'{L} Record a payment: the row opens the same prefilled panel')
+        tap('#payList .arow:nth-child(2) [data-payopen]'); check(pg.locator('#payList .epanel').count() == 1 and pg.locator('#payList .arow').nth(0).locator('.epanel').count() == 0, f'{L} Record a payment: only one row is open at a time')
+        tap('#payList .epanel [data-ecancel]')
         # --- locked row shows a reason, not Edit
         go('users'); tap('#uList .arow [data-edit]')
         lock = pg.evaluate("[...document.querySelectorAll('#uList .arow')].filter(r => r.querySelector('.lockwhy')).length")

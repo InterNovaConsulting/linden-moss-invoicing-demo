@@ -2,7 +2,7 @@
 it works with mouse, touch and keyboard, has a visible focus outline, and follows the tile look
 (number centred in Open Sans bold, label below, gold 2px border and a warning icon only when it needs
 attention, 2 by 2 on a phone). Run: python3 -I tests/kpi_check.py"""
-import pathlib, sys
+import re, pathlib, sys
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
 url = (root / 'docs' / 'index.html').as_uri()
@@ -21,7 +21,7 @@ def items(tab, f, sec):
     if sec == 'supDet': return '#sList .arow'
     if sec == 'ruleSec': return '#ruleList .arow'
     if sec == 'costSec': return '#costList .arow'
-    if sec == 'pInv': return '#pInv option:not([value=""])'
+    if sec == 'payListSec': return '#payList .arow'
     if sec == 'payDet': return '#payBody tr'
     if sec == 'limSec': return None
     return {'log': '#logBody .lrow', 'quotes': '#qBody tr:not(.hrow)', 'users': '#uList .arow', 'parties': '#cList .arow', 'product': '#pBody tr', 'overdue': '#odBody tr', 'pack': '#packBody tr'}.get(tab)
@@ -32,8 +32,8 @@ LOOK_JS = """(host) => { const out = []; document.querySelectorAll(host + ' a.kp
   if (Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2) > 2 || Math.abs((t.top + t.bottom) / 2 - (b.top + b.bottom) / 2) > 3) out.push('number off centre in ' + l.textContent);
   if (lr.top < b.bottom - 0.5 || Math.abs((lr.left + lr.right) / 2 - (b.left + b.right) / 2) > 2) out.push('label not centred below ' + l.textContent);
   if (l.textContent.trim().split(/\\s+/).length > 3) out.push('label longer than 3 words: ' + l.textContent);
-  const warn = a.classList.contains('warn'), bw = getComputedStyle(box).borderTopWidth, icon = !!a.querySelector('.kw');
-  if (warn !== icon) out.push('warning icon and warning style disagree: ' + l.textContent);
+  const warn = a.classList.contains('warn'), bw = getComputedStyle(box).borderTopWidth;
+  if (a.querySelector('.kw') || /\u26a0/.test(a.textContent)) out.push('tile has a warning icon: ' + l.textContent);
   if (warn && (bw !== '2px' || getComputedStyle(box).borderTopColor !== 'rgb(245, 214, 152)')) out.push('warning tile needs a 2px gold border: ' + l.textContent + ' ' + bw);
   if (!warn && bw === '2px' && !a.classList.contains('on')) out.push('quiet tile has a thick border: ' + l.textContent);
   if (a.classList.contains('zero') && warn) out.push('zero tile is not quiet: ' + l.textContent);
@@ -58,6 +58,8 @@ with sync_playwright() as p:
             check(max(ws) - min(ws) <= 1 and max(look['hs']) - min(look['hs']) <= 1, f'{width} {tab}: tiles are equal in size (an odd last tile spans the row on a phone)')
             if width == 390: check(look['rows'] == (len(tiles) + 1) // 2, f'{width} {tab}: tiles sit 2 by 2 ({look["rows"]} rows for {len(tiles)})')
             else: check(look['rows'] == 1, f'{width} {tab}: tiles sit in one row')
+            sm = pg.evaluate("(h) => [...document.querySelectorAll(h + ' .card.needs')].map(c => ({lines: c.querySelectorAll('p.sumline').length, extra: c.querySelectorAll('h1,h2,h3,ul,ol,p:not(.sumline)').length, bar: getComputedStyle(c).borderLeftColor, w: getComputedStyle(c).borderLeftWidth, txt: c.textContent.trim(), sentences: (c.textContent.match(/[.!?](\\s|$)/g) || []).length}))", host)
+            check(len(sm) == 1 and sm[0]['lines'] == 1 and sm[0]['extra'] == 0 and sm[0]['bar'] == 'rgb(49, 214, 207)' and sm[0]['txt'] != '', f'{width} {tab}: one summary box with one plain line, no heading, turquoise #31D6CF bar ({sm})')
             check(pg.evaluate("(h) => !document.querySelector(h).closest('.card') && !/Use this to|Decision/.test(document.querySelector(h).textContent)", host), f'{width} {tab}: no summary card text, no use-this line')
             pg.close()
             for i, t in enumerate(tiles):
@@ -89,6 +91,15 @@ with sync_playwright() as p:
                 pg.keyboard.press('Enter'); pg.wait_for_timeout(80)
                 check(pg.evaluate("() => !!document.querySelector('[role=tab][aria-selected=true]')"), f'{tab}: Enter opens the tile')
                 pg.close()
+    for width, touch in ((1280, False), (390, True)):
+        ctx = b.new_context(locale='en-GB', viewport={'width': width, 'height': 900}, has_touch=touch, is_mobile=touch)
+        pg = ctx.new_page(); pg.goto(url); pg.click(f'[data-email="{OWNER}"]')
+        for tab, host in (('cash', '#cNeeds'), ('day', '#dNeeds'), ('ageing', '#aNeeds'), ('vat', '#vNeeds'), ('salesby', '#sNeeds')):
+            pg.click('#r-reports'); pg.click('#t-' + tab)
+            r = pg.evaluate("(h) => { const c = document.querySelector(h); return {cls: c.className, lines: c.querySelectorAll('p.sumline').length, extra: c.querySelectorAll('h1,h2,h3,ul,ol,p:not(.sumline)').length, bar: getComputedStyle(c).borderLeftColor, txt: c.textContent.trim(), sent: (c.textContent.match(/[.!?](\\s|$)/g) || []).length}; }", host)
+            check('needs' in r['cls'] and r['lines'] == 1 and r['extra'] == 0 and r['bar'] == 'rgb(49, 214, 207)' and r['txt'] != '' and r['sent'] <= 2, f'{width} {tab}: the summary box is one plain line with no heading and a turquoise bar ({r})')
+        pg.click('#t-ageing'); check(re.search(r'^£[\d,.]+ owed: £[\d,.]+ current, £[\d,.]+ overdue\.$', pg.inner_text('#aNeeds').strip()) is not None, f'{width} ageing: the line reads "£x owed: £y current, £z overdue." ({pg.inner_text("#aNeeds").strip()})')
+        ctx.close()
     b.close()
 print('\nALL KPI CHECKS PASSED' if not problems else '\nPROBLEMS:\n - ' + '\n - '.join(problems[:40]))
 sys.exit(1 if problems else 0)

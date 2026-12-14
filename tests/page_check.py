@@ -1,5 +1,5 @@
 # Clicks through the demo page with Playwright, checks the console, and takes screenshots.
-import sys, pathlib
+import re, sys, pathlib
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
 url = (root / 'docs' / 'index.html').as_uri()
@@ -23,6 +23,8 @@ def go(pg, tab):
     pg.click('#r-' + ROLE_OF[tab])
     pg.click('#t-' + tab)
     assert pg.get_attribute('#t-' + tab, 'aria-selected') == 'true'
+def open_pay(q, inv='INV-2026-0039'):
+    q.locator(f'[data-payopen="{inv}"]:visible').first.click()
 def open_cn(q, inv='INV-2026-0039'):
     q.evaluate("document.querySelectorAll('.lrow').forEach(d => d.open = true)"); q.click(f'[data-cnopen="{inv}"]')
 def open_void(q, inv=None):
@@ -217,9 +219,9 @@ with sync_playwright() as p:
     go(pg, 'cash')
     check(pg.inner_text('#p-cash h1') == 'Cash flow forecast: next 13 weeks', 'cash flow heading is the standard 13-week forecast')
     check(pg.locator('#cashBody details[open]').count() == 0, 'cash flow: nothing is open by default')
-    check('What needs your attention' in pg.inner_text('#cNeeds') and pg.locator('.attn li').count() <= 5, 'attention box has at most 5 lines')
-    check('Check' in pg.inner_text('.attn'), 'Check marks visible without opening anything')
-    check('Decision' not in pg.inner_text('#cNeeds'), 'the attention box has no Decision line')
+    check(pg.locator('#cNeeds p.sumline').count() == 1 and pg.locator('#cNeeds h2').count() == 0 and pg.locator('#cWarn li').count() <= 5 and pg.locator('#cWarn li').count() >= 1, 'the summary box is one plain line and the warnings list below it has at most 5 lines')
+    check('Check' in pg.inner_text('#cWarn'), 'Check marks visible without opening anything')
+    check('Decision' not in pg.inner_text('#cNeeds') and 'Decision' not in pg.inner_text('#cWarn'), 'the summary and warnings have no Decision line')
     ks = pg.evaluate("[...document.querySelectorAll('#p-cash .stat')].map(s => [s.querySelector('.k').textContent.trim(), s.querySelector('.sub').textContent.trim()])")
     check([k[0] for k in ks[:4]] == ['Opening bank balance', 'Total receipts', 'Total payments', 'Closing bank balance'], f'KPI blocks in order ({[k[0] for k in ks]})')
     check([k[1] for k in ks[:4]] == ['Entered 14 Dec 2026', 'Next 13 weeks', 'Next 13 weeks', 'Week ending 14 Mar 2027'], f'KPI sub-lines ({[k[1] for k in ks[:4]]})')
@@ -278,12 +280,21 @@ with sync_playwright() as p:
     # payments
     go(pg, 'record')
     check(pg.locator('#rNeeds a.kpi').count() == 3 and 'Still owed' in pg.inner_text('#rNeeds'), 'record page opens with the plain-words box')
-    pg.click('#payBtn'); check('Fix:' in pg.inner_text('#payChecks') and 'Not recorded' in pg.inner_text('#payStatus'), 'empty payment refused with Fix messages')
-    pg.select_option('#pInv', 'INV-2026-0039'); pg.fill('#pAmt', '99999'); pg.click('#payBtn')
+    check(pg.locator('#pInv').count() == 0 and pg.locator('#payList .arow').count() >= 4 and pg.locator('#payList .arow [data-payopen]').count() == pg.locator('#payList .arow').count() and pg.locator('#payList .epanel').count() == 0, 'Record a payment is a list of unpaid invoices, each with Record payment, no invoice picker, nothing open')
+    open_pay(pg); check(pg.input_value('#pAmt') == '1200.60' and pg.input_value('#pMethod') == 'Bank transfer' and pg.input_value('#pDate') == '2026-12-14', 'the payment panel is prefilled with the amount still owed, today and Bank transfer')
+    pg.fill('#pAmt', ''); pg.click('#payBtn'); check('Fix:' in pg.inner_text('#payChecks'), 'empty payment refused with Fix messages')
+    pg.fill('#pAmt', '99999'); pg.click('#payBtn')
     check('more than' in pg.inner_text('#payChecks'), 'overpayment refused')
     pg.fill('#pAmt', '500'); pg.select_option('#pMethod', 'Bank transfer'); pg.click('#payBtn')
     check('Part paid' in pg.inner_text('#payStatus') and '700.60' in pg.inner_text('#payStatus'), 'partial payment recorded, balance 700.60 (' + pg.inner_text('#payStatus') + ')')
-    pg.evaluate("document.getElementById('payDet').open = true")
+    # Record payment as a row action in the Sales log: only Sent, Part paid and Overdue
+    go(pg, 'log'); pg.evaluate("document.querySelectorAll('.lrow').forEach(d => d.open = true)")
+    rows = pg.evaluate("[...document.querySelectorAll('#logBody .lrow')].map(d => [d.querySelector('.lst').textContent.replace(/[^A-Za-z ]/g, '').trim(), !!d.querySelector('[data-payopen]')])")
+    check(rows and all(has == (st in ('Sent', 'Part paid', 'Overdue')) for st, has in rows), f'Record payment shows in the Sales log only on Sent, Part paid and Overdue invoices ({rows})')
+    pg.locator('#logBody [data-payopen="INV-2026-0038"]').click(); check(pg.locator('#logBody .lrow[data-inv="INV-2026-0038"] .epanel').count() == 1 and pg.input_value('#pAmt') == '2808.00', 'the log row opens the payment panel under the row, prefilled with the amount owed')
+    pg.fill('#pAmt', '808'); pg.click('#payBtn'); check('Recorded: £808.00 against INV-2026-0038' in pg.inner_text('#logStatus') and 'Part paid' in pg.inner_text('#logStatus'), 'saving from the Sales log confirms what was recorded')
+    pg.evaluate("document.getElementById('payDet') && 0")
+    go(pg, 'record'); pg.evaluate("document.getElementById('payDet').open = true")
     check('INV-2026-0039' in pg.inner_text('#payBody') and '500.00' in pg.inner_text('#payBody'), 'payment list shows it ' + pg.inner_text('#payBody')[:200])
     go(pg, 'overdue')
     check(pg.locator('#oNeeds a.kpi').count() == 3 and pg.locator('#oNeeds a.kpi').first.inner_text().split('\n')[0].strip() == '3' and pg.locator('#odBody tr').count() == 3, 'overdue list: 3 invoices (' + pg.inner_text('#oNeeds')[:60] + ')')
@@ -300,7 +311,7 @@ with sync_playwright() as p:
     check(all(x in t for x in ['Current (not yet due)', '1-30 days overdue', '31-60 days overdue', '61-90 days overdue', '90+ days overdue']), 'ageing bands are Current, 1-30, 31-60, 61-90, 90+')
     check('Decision' not in pg.inner_text('#aNeeds') and 'overdue' in pg.inner_text('#aNeeds'), 'ageing summary box has no Decision line')
     go(pg, 'vat')
-    check('Decision' not in pg.inner_text('#vNeeds') and 'Check these totals' in pg.inner_text('#vNeeds') and 'Amount excl. VAT' in pg.inner_text('#p-vat') and 'VAT rate' in pg.inner_text('#p-vat'), 'VAT page uses HMRC wording and shows its decision')
+    check('Decision' not in pg.inner_text('#vNeeds') and 'Net VAT due' in pg.inner_text('#vNeeds') and 'Amount excl. VAT' in pg.inner_text('#p-vat') and 'VAT rate' in pg.inner_text('#p-vat'), 'VAT page uses HMRC wording and shows its decision')
     check('All rates' in pg.inner_text('#vatBody') and '20%' in pg.inner_text('#vatBody'), 'VAT summary lists the rate and a total')
     check('Q4 2026' in pg.inner_text('#vNeeds'), 'VAT summary names the VAT return period it covers')
     opts = pg.eval_on_selector_all('#vQ option', 'o => o.map(x => x.textContent)')
@@ -345,8 +356,6 @@ with sync_playwright() as p:
     go(pg, 'cash'); pg.evaluate("document.querySelectorAll('#cashBody details').forEach(d=>d.open=true)")
     ac = pg.evaluate("getComputedStyle(document.querySelector('#cashBody input[type=checkbox]')).accentColor")
     check(ac == 'rgb(0, 123, 128)', 'checkboxes use deep teal accent colour (' + ac + ')')
-    w = pg.evaluate("document.getElementById('opening').getBoundingClientRect().width"); go(pg, 'record'); w2 = pg.evaluate("document.getElementById('pAmt').getBoundingClientRect().width")
-    check(abs(w - w2) < 2, f'cash flow and payment fields share one width ({w}, {w2})')
     bg = pg.evaluate("getComputedStyle(document.querySelector('.tablewrap th')).backgroundColor")
     check(True, 'table header colour ' + bg)
     # demo tools picture (the only one with the panel open)
@@ -425,7 +434,7 @@ with sync_playwright() as p:
         fc.value.set_files({'name': 'BX-KRAFT-M-NAT.jpg', 'mimeType': 'image/jpeg', 'buffer': PHOTO})
         q.wait_for_selector('#imgMsg img')
     def day_open(q): q.evaluate("document.querySelectorAll('#cashBody details').forEach(d => d.open = false); document.querySelector('#cashBody details[data-sec=day]').open = true")
-    def pay_fill(q): q.select_option('#pInv', 'INV-2026-0039'); q.fill('#pAmt', '500')
+    def pay_fill(q): open_pay(q); q.fill('#pAmt', '500')
     def pay_done(q): pay_fill(q); q.click('#payBtn')
     def pay_fresh(q): pass
     def rem_open(q): q.click('[data-rem="INV-2026-0039"]')
@@ -435,7 +444,7 @@ with sync_playwright() as p:
     def sb_done(q): owner_log(q); q.click('#apprBody [data-sb]'); q.fill('#sbWhy', 'Please use the list price'); q.click('#sbGo'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
     def sb_clerk(q): sb_done(q); swap(q, CLERK); go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
     def early_err(q): q.select_option('#mPack', '2026-12'); q.click('#markReviewed')
-    def pay_errors(q): q.fill('#pAmt', ''); q.click('#payBtn')
+    def pay_errors(q): open_pay(q); q.fill('#pAmt', ''); q.click('#payBtn')
     D = [('desktop-01-issue-errors', 'issue', issue_errors), ('desktop-01b-payment-errors', 'record', pay_errors), ('desktop-02-issued', 'issue', issued), ('desktop-03-sales-log', 'log', None), ('desktop-04-products', 'product', None),
          ('desktop-04b-products-list', 'product', open_products), ('desktop-04c-product-image-added', 'product', img_added), ('desktop-05-clients', 'parties', None), ('desktop-06-import-errors', 'product', imp_err), ('desktop-07-cashflow', 'cash', None), ('desktop-07a-cashflow-day-by-day', 'day', None),
          ('desktop-09-record-payment', 'record', None), ('desktop-09b-part-payment', 'record', pay_done), ('desktop-10-overdue-reminders', 'overdue', rem_open),
@@ -485,7 +494,8 @@ with sync_playwright() as p:
     def settings_err(q): q.fill('#stLimit', ''); q.click('#stSaveLimit')
     def sources_open(q): q.evaluate("document.querySelector('#cashBody details[data-sec=src]').open = true")
     def chase_sent(q): chase_rem(q); q.click('#chaseSent')
-    def pay_full(q): q.select_option('#pInv', index=2); q.fill('#pAmt', '10'); q.click('#payFull')
+    def log_pay(q): q.evaluate("document.querySelectorAll('#logBody .lrow').forEach(d => d.open = true)"); q.click('#logBody [data-payopen="INV-2026-0039"]')
+    def pay_full(q): q.locator('#payList [data-payopen]').nth(1).click(); q.fill('#pAmt', '10'); q.click('#payList [data-payfull]')
     def big_credit(q):
         go(q, 'issue'); q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.fill('#qty0', '30000'); q.click('#issueBtn')
         go(q, 'log'); cn_done(q)
@@ -495,7 +505,7 @@ with sync_playwright() as p:
     def big_credit_pay_s(q): q.evaluate("1"); big_credit_pay(q); q.evaluate("document.getElementById('payDet').open = true")
     def cn_vat(q): go(q, 'log'); cn_done(q); go(q, 'vat')
     def cn_clerk(q): swap(q, CLERK); go(q, 'log'); cn_done(q)
-    E = [('desktop-00-sign-in', None, None, None), ('desktop-05b-client-edit', 'parties', client_edit, OWNER), ('desktop-05c-client-add', 'parties', client_add, OWNER), ('desktop-04d-products-filter-active', 'product', filter_active, OWNER), ('desktop-06b-import-open', 'product', import_open, OWNER), ('desktop-16c-user-edit', 'users', user_edit, OWNER), ('desktop-16d-invite-open', 'users', invite_open, OWNER), ('desktop-20c-settings-rule-edit', 'settings', rule_edit, OWNER), ('desktop-20d-settings-costs', 'settings', cost_open, OWNER), ('desktop-03n-history-log-open', 'log', hist_open, OWNER), ('desktop-03o-credit-note-in-row', 'log', row_cn, OWNER), ('desktop-03p-void-in-row', 'log', row_void, OWNER), ('desktop-19e-quote-history-log', 'quotes', quote_hist, OWNER), ('desktop-16-users-and-access', 'users', None, 'hannah.linden@example.com'), ('desktop-16b-invite-errors', 'users', inv_bad, 'hannah.linden@example.com'),
+    E = [('desktop-00-sign-in', None, None, None), ('desktop-09e-payment-in-sales-log-row', 'log', log_pay, OWNER), ('desktop-05b-client-edit', 'parties', client_edit, OWNER), ('desktop-05c-client-add', 'parties', client_add, OWNER), ('desktop-04d-products-filter-active', 'product', filter_active, OWNER), ('desktop-06b-import-open', 'product', import_open, OWNER), ('desktop-16c-user-edit', 'users', user_edit, OWNER), ('desktop-16d-invite-open', 'users', invite_open, OWNER), ('desktop-20c-settings-rule-edit', 'settings', rule_edit, OWNER), ('desktop-20d-settings-costs', 'settings', cost_open, OWNER), ('desktop-03n-history-log-open', 'log', hist_open, OWNER), ('desktop-03o-credit-note-in-row', 'log', row_cn, OWNER), ('desktop-03p-void-in-row', 'log', row_void, OWNER), ('desktop-19e-quote-history-log', 'quotes', quote_hist, OWNER), ('desktop-16-users-and-access', 'users', None, 'hannah.linden@example.com'), ('desktop-16b-invite-errors', 'users', inv_bad, 'hannah.linden@example.com'),
          ('desktop-17-no-access', None, denied, CLERK), ('desktop-18-nav-clerk', 'issue', None, CLERK), ('desktop-18b-nav-accountant', 'pack', None, ACCT), ('desktop-18c-nav-clerk-and-accountant', 'cash', None, 'priya.nair@example.com'),
          ('desktop-03a-sales-log-open', 'log', open_log, 'hannah.linden@example.com'), ('desktop-03b-invoice-statuses', 'log', st_open, 'hannah.linden@example.com'), ('desktop-03c-credit-note', 'log', cn_done, 'hannah.linden@example.com'),
          ('desktop-07b-cashflow-accountant', 'cash', None, ACCT), ('desktop-07d-day-by-day-accountant', 'day', None, ACCT), ('desktop-11b-ageing-send-reminder', 'ageing', chase_rem, 'hannah.linden@example.com'), ('desktop-11c-ageing-log-call', 'ageing', chase_call, 'hannah.linden@example.com'),
@@ -516,7 +526,7 @@ with sync_playwright() as p:
     n_over = ap.locator('[data-agerem]').count()
     check(n_over >= 3 and ap.locator('[data-agecall]').count() == n_over, f'Aged receivables: each overdue row has Send reminder and Log call buttons ({n_over})')
     t0 = ap.inner_text('#ageBody'); check('Chased' in t0 and 'Never chased' in t0, 'each overdue row shows one Chased pill that says when and by whom')
-    sm = ap.inner_text('#aNeeds'); check(' of %d overdue invoices chased in the last 7 days' % n_over in sm, 'summary reads N of M overdue invoices chased in the last 7 days (' + sm[:160].replace(chr(10), ' ') + ')')
+    sm = ap.inner_text('#aNeeds'); check(re.match(r'^£[\d,.]+ owed: £[\d,.]+ current, £[\d,.]+ overdue\.$', sm.strip()) is not None, 'ageing summary reads "£x owed: £y current, £z overdue." (' + sm[:160].replace(chr(10), ' ') + ')')
     ap.locator('[data-agerem]').nth(0).click(); check(ap.get_attribute('#t-ageing', 'aria-selected') == 'true' and ap.is_visible('#chaseReminder') and 'Reminder' in ap.inner_text('#chaseTitle'), 'Send reminder opens the draft in place and stays on Aged receivables')
     ap.click('#chaseClose')
     ap.locator('[data-agecall]').nth(0).click(); ap.fill('#cDate', ''); ap.fill('#cNote', ''); ap.click('#callSave'); check(ap.locator('#callChecks a[data-jump]').count() >= 2, 'Log call needs a date and a note, with Fix messages')
@@ -586,7 +596,7 @@ with sync_playwright() as p:
     q.fill('#revNote', 'Supplier amounts confirmed by phone'); q.click('#markReviewed')
     check('Locked' in q.inner_text('#packLock') and 'Hannah Linden' in q.inner_text('#packLock') and not q.is_visible('#markReviewed') and q.is_visible('#adjSec'), 'after review the pack shows who reviewed it and is locked')
     check(q.inner_text('#packTitle').startswith('Locked pack, reviewed 14 Dec 2026 by Hannah Linden') and 'Preview' not in q.inner_text('#p-pack') and 'Heads up' not in q.inner_text('#p-pack'), 'a locked pack has the locked title and no Preview or Heads up')
-    go(q, 'record'); q.select_option('#pInv', 'INV-2026-0039'); q.fill('#pDate', '2026-12-09'); q.fill('#pAmt', '1'); q.click('#payBtn')
+    go(q, 'record'); open_pay(q); q.fill('#pDate', '2026-12-09'); q.fill('#pAmt', '1'); q.click('#payBtn')
     check('locked' in q.inner_text('#payChecks') and 'Fix:' in q.inner_text('#payChecks'), 'a payment dated in the locked month is refused with a Fix message')
     go(q, 'pack'); q.evaluate("document.getElementById('adjDet').open = true"); q.fill('#adjAmt', '5'); q.click('#adjBtn'); check('reason is empty' in q.inner_text('#adjChecks') and q.locator('#adjChecks a[data-jump="adjWhy"]').count() == 1, 'an adjustment needs a reason, shown in the error summary')
     q.evaluate("document.getElementById('adjDet').open = true"); q.fill('#adjWhy', 'Bank fee'); q.click('#adjBtn')
@@ -726,7 +736,7 @@ with sync_playwright() as p:
     for m in ov[:40]: print('   ', m)
     check(not ov, f'no text spills out of its box and nothing sticks out of its card or table at 1280, 1024 and 390 ({len(ov)} found)')
     navs = []; btns = []
-    PE = [('phone-00-sign-in', None, None, None), ('phone-04b-client-edit', 'parties', client_edit, OWNER), ('phone-04c-client-add', 'parties', client_add, OWNER), ('phone-03d-products-filter-active', 'product', filter_active, OWNER), ('phone-03e-import-open', 'product', import_open, OWNER), ('phone-13b-user-edit', 'users', user_edit, OWNER), ('phone-13c-invite-open', 'users', invite_open, OWNER), ('phone-24b-settings', 'settings', None, OWNER), ('phone-24c-settings-rule-edit', 'settings', rule_edit, OWNER), ('phone-02b-history-log-open', 'log', hist_open, OWNER), ('phone-02c-credit-note-in-row', 'log', row_cn, OWNER), ('phone-18c-quote-history-log', 'quotes', quote_hist, OWNER), ('phone-13-users-and-access', 'users', None, 'hannah.linden@example.com'), ('phone-14-no-access', None, denied, CLERK), ('phone-15-nav-accountant', 'pack', None, ACCT), ('phone-15b-nav-clerk-and-accountant', 'cash', None, 'priya.nair@example.com'), ('phone-16-credit-note', 'log', cn_done, 'hannah.linden@example.com'), ('phone-17-sales-log-open', 'log', open_log, 'hannah.linden@example.com'),
+    PE = [('phone-00-sign-in', None, None, None), ('phone-02d-payment-in-sales-log-row', 'log', log_pay, OWNER), ('phone-04b-client-edit', 'parties', client_edit, OWNER), ('phone-04c-client-add', 'parties', client_add, OWNER), ('phone-03d-products-filter-active', 'product', filter_active, OWNER), ('phone-03e-import-open', 'product', import_open, OWNER), ('phone-13b-user-edit', 'users', user_edit, OWNER), ('phone-13c-invite-open', 'users', invite_open, OWNER), ('phone-24b-settings', 'settings', None, OWNER), ('phone-24c-settings-rule-edit', 'settings', rule_edit, OWNER), ('phone-02b-history-log-open', 'log', hist_open, OWNER), ('phone-02c-credit-note-in-row', 'log', row_cn, OWNER), ('phone-18c-quote-history-log', 'quotes', quote_hist, OWNER), ('phone-13-users-and-access', 'users', None, 'hannah.linden@example.com'), ('phone-14-no-access', None, denied, CLERK), ('phone-15-nav-accountant', 'pack', None, ACCT), ('phone-15b-nav-clerk-and-accountant', 'cash', None, 'priya.nair@example.com'), ('phone-16-credit-note', 'log', cn_done, 'hannah.linden@example.com'), ('phone-17-sales-log-open', 'log', open_log, 'hannah.linden@example.com'),
           ('phone-18-quotes', 'quotes', None, 'hannah.linden@example.com'), ('phone-18b-quote-reopened', 'quotes', quote_reopen, CLERK), ('phone-20c-credit-note-declined', None, cn_declined, CLERK), ('phone-11b-pack-sent-back', 'pack', pack_back, ACCT), ('phone-17b-void-with-copy', 'log', void_copy, OWNER), ('phone-17c-invoice-withdrawn', None, withdrawn, OWNER), ('phone-19-settings', 'settings', None, 'hannah.linden@example.com'), ('phone-20-waiting-for-approval', None, owner_log, 'hannah.linden@example.com'), ('phone-20b-send-back-error', None, sb_error, 'hannah.linden@example.com'), ('phone-07b-day-by-day', 'day', None, 'hannah.linden@example.com'),
           ('phone-21-cashflow-sources', 'cash', sources_open, 'hannah.linden@example.com'), ('phone-22-pay-in-full', 'record', pay_full, 'hannah.linden@example.com'), ('phone-23-discount-invoice', 'issue', disc_inv, 'hannah.linden@example.com'),
           ('phone-24-price-change-reason', 'issue', price_reason_box, CLERK)]
@@ -910,9 +920,9 @@ with sync_playwright() as p:
     q.click('#sentRem'); check(q.evaluate("window.__demo.state().chases.length") == c1 + 1, 'Mark chase as sent on Overdue and reminders logs it')
     q.close()
     # payments
-    q = fresh_as(OWNER, 'record'); q.select_option('#pInv', index=2); owed = q.input_value('#pAmt')
-    check(owed not in ('', '0.00') and 'Still owed on' in q.inner_text('#pOwed'), f'choosing an invoice fills in what is still owed ({owed})')
-    q.fill('#pAmt', '10'); q.click('#payFull'); check(q.input_value('#pAmt') == owed, 'Pay in full puts back the full amount')
+    q = fresh_as(OWNER, 'record'); open_pay(q); owed = q.input_value('#pAmt')
+    check(owed not in ('', '0.00') and 'Still owed on' in q.inner_text('#payList .epanel'), f'opening a row fills in what is still owed ({owed})')
+    q.fill('#pAmt', '10'); q.click('#payList [data-payfull]'); check(q.input_value('#pAmt') == owed, 'Pay in full puts back the full amount')
     q.close()
     # credit note lowers VAT everywhere
     q = fresh_as(OWNER, 'vat'); v0 = q.inner_text('#vNeeds')
@@ -946,7 +956,7 @@ with sync_playwright() as p:
     summary('issue', lambda: q.select_option('#iClient', label='Aldwick Gifts'), '#issueBtn', 'checks', ['sku0'], 'Issue invoice')
     check(q.is_enabled('#issueBtn') and q.is_enabled('#saveDraftBtn'), 'Issue invoice stays enabled')
     summary('issue', lambda: (q.fill('#sku0', 'BX-KRAFT-S-NAT'), q.fill('#qty0', 'abc')), '#issueBtn', 'checks', ['qty0'], 'Issue invoice, bad quantity')
-    summary('record', lambda: q.fill('#pAmt', ''), '#payBtn', 'payChecks', ['pInv', 'pAmt'], 'Record payment')
+    summary('record', lambda: (open_pay(q), q.fill('#pAmt', '')), '#payBtn', 'payChecks', ['pAmt'], 'Record payment')
     check(q.is_enabled('#payBtn'), 'Record payment stays enabled')
     summary('log', lambda: open_cn(q), '#cnBtn', 'cnChecks', ['cnAmt', 'cnWhy'], 'Credit note')
     summary('log', lambda: open_void(q), '#vBtn', 'vChecks', ['vWhy'], 'Void')
@@ -1021,11 +1031,11 @@ with sync_playwright() as p:
     q.fill('#opening', '700'); q.fill('#minimum', '400')
     check('£600' in q.inner_text('#p-cash .stats') and '£700' not in q.inner_text('#p-cash .stats'), 'typing a balance does not change the forecast until Update forecast is pressed')
     q.click('#balUpdate'); check('Forecast updated' in q.inner_text('#cashMsg') and '£700' in q.inner_text('#p-cash .stats'), 'Update forecast changes the figures and says Forecast updated')
-    pills = q.evaluate("[...document.querySelectorAll('#cNeeds li')].map(li => li.querySelectorAll('.pill').length)")
-    texts = q.inner_text('#cNeeds')
+    pills = q.evaluate("[...document.querySelectorAll('#cWarn li')].map(li => li.querySelectorAll('.pill').length)")
+    texts = q.inner_text('#cWarn')
     check(all(n == 1 for n in pills), f'one status pill per attention line ({pills})')
     q.fill('#opening', '600'); q.fill('#minimum', '500'); q.click('#balUpdate')
-    texts = q.inner_text('#cNeeds')
+    texts = q.inner_text('#cWarn')
     check('Below your £500 minimum by £681.90' in texts and 'Balance goes below zero this week' in texts and 'Check: total was blurred on the scan' in texts, 'warnings are short sentences in one pill')
     go(q, 'day'); fl = q.evaluate("[...document.querySelectorAll('#dayBody tbody tr')].map(r => r.querySelectorAll('.flags .pill').length)")
     check(max(fl) <= 1, f'Day by day: never more than one flag pill per row ({fl})')
@@ -1073,6 +1083,7 @@ with sync_playwright() as p:
     for tab, pan in [('issue', 'p-issue'), ('record', 'p-record'), ('users', 'p-users'), ('settings', 'p-settings')]:
         go(q, tab)
         if tab == 'users': q.click('[data-edit="adduser"]')
+        if tab == 'record': open_pay(q)
         check('required' in q.inner_text('#' + pan).lower() and q.locator(f'#{pan} .reqline:visible').count() >= 1, f'{tab}: one line says which fields are required')
     go(q, 'issue'); check('Tax point (optional)' in q.inner_text('#p-issue'), 'optional field is marked (optional)')
     q.close()

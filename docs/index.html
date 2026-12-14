@@ -89,7 +89,7 @@ tr.low td:first-child{border-left:4px solid var(--teal)}.flags{display:flex;flex
 .lines td{padding:6px}
 .lines .sku{min-width:170px}.lines .qty{width:76px}.lines .price{width:96px}
 details{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:#fff}details[open]{padding-bottom:12px}summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
-.late{background:var(--amberbg);font-weight:700;padding:0 6px;border-radius:4px}.odrow{padding:8px 0;border-bottom:1px solid #DBDDE1}.attn h3{margin-bottom:6px}.attn ul{list-style:none;margin:0;padding:0}.attn li{padding:6px 0;border-bottom:1px solid #DBDDE1}.attn li:last-child{border-bottom:0}.attn li.bad{color:var(--maroon);font-weight:600}
+.late{background:var(--amberbg);font-weight:700;padding:0 6px;border-radius:4px}.odrow{padding:8px 0;border-bottom:1px solid #DBDDE1}.attn h2{font-size:var(--fs-h3);line-height:var(--lh-h3);margin:0 0 var(--s2)}.attn h3{margin-bottom:6px}.attn ul{list-style:none;margin:0;padding:0}.attn li{padding:6px 0;border-bottom:1px solid #DBDDE1}.attn li:last-child{border-bottom:0}.attn li.bad{color:var(--maroon);font-weight:600}
 .preview{border:1px solid var(--line);border-radius:8px;overflow:auto;background:#fff}
 .status{min-height:1.4em;margin:8px 0;font-weight:600}
 
@@ -200,7 +200,7 @@ main.wrap{padding-top:2rem;padding-bottom:3rem}
 .panel{background:none;border:0;padding:0}
 .panel[hidden]{display:none}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:var(--pad-card)}
-.needs{border-left:6px solid var(--navy)}
+.needs{border-left:6px solid #31D6CF}.sumline{margin:0}
 .needs h2{font-size:var(--fs-h3);line-height:var(--lh-h3);margin:0 0 var(--s2)}
 .needs p{margin:0;font-size:var(--fs-body)}
 .needs .warnline{color:var(--primary)}
@@ -645,7 +645,7 @@ a.kpi .kbox{position:relative;width:100%;min-height:88px;display:flex;align-item
 a.kpi .kv{font-family:"Open Sans",system-ui,sans-serif;font-weight:700;font-size:32px;line-height:1.2;color:#111D36;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 a.kpi .kl{margin-top:8px;font-size:var(--fs-small);font-weight:600;text-align:center;color:#111D36;line-height:1.3}
 a.kpi.warn .kbox{border:2px solid #F5D698;background:#FDF7EA}
-a.kpi .kw{position:absolute;top:6px;right:8px;font-size:16px;line-height:1;color:#111D36}
+
 a.kpi.zero .kv{color:#262626;font-weight:600}
 a.kpi.on .kbox{border-color:#007B80;box-shadow:inset 0 0 0 1px #007B80}
 a.kpi:hover .kbox{border-color:#007B80}
@@ -915,19 +915,10 @@ a.kpi:focus-visible{outline:3px solid #007B80;outline-offset:3px}
   <section class="panel" id="p-record" role="tabpanel" aria-labelledby="t-record" hidden>
     <h1>Record a payment</h1>
     <div class="kpiwrap" id="rNeeds"></div>
-    <div class="sec">
-      <h2>Payment details</h2>
-      <p class="reqline">All fields are required unless they say (optional).</p>
-      <div class="grid2">
-        <div class="field"><label for="pInv">Invoice</label><select id="pInv"></select></div>
-        <div class="field"><label for="pDate">Payment date</label><input type="date" lang="en-GB" id="pDate"></div>
-      </div>
-      <div class="grid2">
-        <div class="field"><label for="pAmt">Amount (£)</label><div class="inrow"><input type="text" id="pAmt" inputmode="decimal" autocomplete="off"><button type="button" id="payFull">Pay in full</button></div><p class="hint" id="pOwed"></p></div>
-        <div class="field"><label for="pMethod">Method</label><select id="pMethod"></select></div>
-      </div>
-      <div class="btnrow two"><button type="button" id="payBtn" class="primary">Record payment</button></div>
-      <div class="box" id="payChecks" aria-live="polite" hidden></div>
+    <div class="sec" id="payListSec">
+      <h2 id="payListH">Unpaid invoices</h2>
+      <p class="hint">Sent, Part paid and Overdue invoices, newest first. Press Record payment on each one your bank statement shows.</p>
+      <div id="payList"></div>
       <div id="payStatus" class="status" role="status"></div>
     </div>
     <div class="sec">
@@ -1095,6 +1086,7 @@ a.kpi:focus-visible{outline:3px solid #007B80;outline-offset:3px}
   <section class="panel" id="p-cash" role="tabpanel" aria-labelledby="t-cash" hidden>
     <h1>Cash flow forecast: next 13 weeks</h1>
     <div class="card needs" id="cNeeds" role="status"></div>
+    <div class="card attn" id="cWarn" role="status"></div>
     <div class="sec">
       <h2>Bank balance</h2>
       <div id="balWrap">
@@ -2432,12 +2424,12 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   /* ---------- KPI tiles: each whole tile links to its filtered view ---------- */
   function kpiTile(t) {
     var warn = t.attn && t.n > 0, v = t.text !== undefined ? t.text : t.n;
-    return '<a class="kpi' + (warn ? ' warn' : '') + (t.n === 0 ? ' zero' : '') + (t.filter && kfOf(t.tab) === t.filter ? ' on' : '') + '" href="#/' + t.tab + '" data-ktab="' + t.tab + '"' + (t.filter ? ' data-kfilter="' + t.filter + '"' : '') + (t.sec ? ' data-ksec="' + t.sec + '"' : '') + (t.clear ? ' data-kclear="1"' : '') + ' data-kn="' + t.n + '" aria-label="' + esc(t.label) + ': ' + esc(String(v)) + '. ' + (t.filter ? 'Show only these.' : 'Go to this list.') + '">' +
-      '<span class="kbox"><span class="kv">' + esc(String(v)) + '</span>' + (warn ? '<span class="kw" aria-hidden="true">&#9888;</span>' : '') + '</span><span class="kl">' + esc(t.label) + '</span></a>';
+    return '<a class="kpi' + (warn ? ' warn' : '') + (t.n === 0 ? ' zero' : '') + (t.filter && kfOf(t.tab) === t.filter ? ' on' : '') + '" href="#/' + t.tab + '" data-ktab="' + t.tab + '"' + (t.filter ? ' data-kfilter="' + t.filter + '"' : '') + (t.sec ? ' data-ksec="' + t.sec + '"' : '') + (t.clear ? ' data-kclear="1"' : '') + ' data-kn="' + t.n + '" aria-label="' + esc(t.label) + ': ' + esc(String(v)) + '. ' + (warn ? 'Needs attention. ' : '') + (t.filter ? 'Show only these.' : 'Go to this list.') + '">' +
+      '<span class="kbox"><span class="kv">' + esc(String(v)) + '</span>' + '</span><span class="kl">' + esc(t.label) + '</span></a>';
   }
   function kfOf(tab) { return S.kf[tab] || ''; }
   function kpiRow(id, label, tiles, fact) {
-    $(id).innerHTML = '<div class="kpis" role="group" aria-label="' + esc(label) + '" style="--kn:' + tiles.length + '">' + tiles.map(kpiTile).join('') + '</div>' + (fact ? '<p class="kfact">' + fact + '</p>' : '');
+    $(id).innerHTML = '<div class="kpis" role="group" aria-label="' + esc(label) + '" style="--kn:' + tiles.length + '">' + tiles.map(kpiTile).join('') + '</div>' + (fact ? '<div class="card needs"><p class="sumline">' + fact + '</p></div>' : '');
   }
   function kfRow(slot, tab, text, n) {
     var f = kfOf(tab); $(slot).innerHTML = f ? '<div class="kfilter"><span>Showing: <b>' + esc(text) + ' (' + n + ')</b></span><button type="button" class="linkbtn" data-kclear="' + tab + '">Clear</button></div>' : '';
@@ -2541,7 +2533,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   function showTab(name, focus) {
     if (!S.user) { S.pending = name; showSignin(); return; }
     if (!allowed(name)) { showDenied(name); return; }
-    if (S.tab !== name) { S.edit = ''; S.confirm = ''; }
+    if (S.tab !== name) { S.edit = ''; S.confirm = ''; S.rowPanel = null; }
     var role = roleOf(name); S.tab = name; S.lastTab[role.id] = name; chrome(); setHash(name);
     ROLES.forEach(function (r) { var on = r.id === role.id; $('r-' + r.id).setAttribute('aria-selected', on); $('r-' + r.id).tabIndex = on ? 0 : -1; });
     $('p-signin').hidden = true; $('p-denied').hidden = true;
@@ -2626,7 +2618,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     var ncat = cats.length - 1; $('pClear').hidden = !($('pSearch').value.trim() || (cur !== cats[0]) || kfOf('product')); $('pShow').textContent = kfOf('product') ? 'Showing only products with no image.' : '';
     $('pSum').textContent = 'Products (' + S.products.length + ')';
     var nNoImg = S.products.filter(function (p) { return !p.image; }).length;
-    kpiRow('pNeeds', 'Products summary', [{ tab: 'product', clear: true, n: S.products.length, label: 'Products' }, { tab: 'product', filter: 'noimage', n: nNoImg, label: 'No image' }], 'Unit prices are before VAT.');
+    kpiRow('pNeeds', 'Products summary', [{ tab: 'product', clear: true, n: S.products.length, label: 'Products' }, { tab: 'product', filter: 'noimage', n: nNoImg, label: 'No image' }], S.products.length + ' products in ' + ncat + ' categories, unit prices before VAT.');
   }
   $('impOpen').addEventListener('click', function () { var h = $('impPanel').hidden; $('impPanel').hidden = !h; this.setAttribute('aria-expanded', h ? 'true' : 'false'); this.textContent = h ? 'Close the import' : 'Import a price list'; if (h) $('impText').focus(); });
   $('pMore').addEventListener('click', function () { S.showAll = true; renderProducts(); });
@@ -2657,7 +2649,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     $('cliAddWrap').innerHTML = addBtn('addclient', 'Add client'); $('supAddWrap').innerHTML = addBtn('addsupplier', 'Add supplier');
     $('cList').innerHTML = partyRows('Client'); $('sList').innerHTML = partyRows('Supplier');
     if (/^(supplier|addsupplier)/.test(S.edit)) $('supDet').open = true;
-    kpiRow('cNeedsP', 'Clients summary', [{ tab: 'parties', clear: true, n: nc.length, label: 'Clients' }, { tab: 'parties', filter: 'nocountry', n: miss.length, label: 'No country', attn: true }, { tab: 'parties', sec: 'supDet', n: ns, label: 'Suppliers' }]);
+    kpiRow('cNeedsP', 'Clients summary', [{ tab: 'parties', clear: true, n: nc.length, label: 'Clients' }, { tab: 'parties', filter: 'nocountry', n: miss.length, label: 'No country', attn: true }, { tab: 'parties', sec: 'supDet', n: ns, label: 'Suppliers' }], nc.length + ' clients and ' + ns + ' suppliers, ' + miss.length + (miss.length === 1 ? ' client' : ' clients') + ' with no country.');
     kfRow('kfs-clients', 'parties', 'Clients with no country', miss.length);
     labelCells($('p-parties'));
   }
@@ -2800,6 +2792,11 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
 
   function rowPanelHtml(inv) {
     var rp = S.rowPanel; if (!rp || rp.inv !== inv.number) return '';
+    if (rp.kind === 'pay') {
+      var dd = S.payDraft, pw = outstandingPence(inv, S.payments);
+      var amt = '<div class="field"><label for="pAmt">Amount (£)</label><div class="inrow"><input type="text" id="pAmt" inputmode="decimal" autocomplete="off" value="' + esc(dd.amount) + '"><button type="button" data-payfull>Pay in full</button></div><p class="hint">Still owed on ' + esc(inv.number) + ': ' + money(pw) + '. Change the amount for a part payment.</p></div>';
+      return epanel(fld('pDate', 'Payment date', dd.date, { type: 'date' }) + amt + sel('pMethod', 'Method', PAYMENT_METHODS.map(function (m) { return [m, m]; }), dd.method), { label: 'Record payment for ' + inv.number, save: 'Save payment' }).replace('data-esave', 'id="payBtn" data-esave').replace('id="eChecks"', 'id="payChecks"');
+    }
     if (rp.kind === 'cn') {
       var owed = outstandingPence(inv, S.payments);
       return epanel(fld('cnAmt', 'Credit amount (£)', S.cn.amount, { mode: 'decimal', hint: 'Up to ' + money(owed) + ' is still owed. A credit note reduces what is owed and keeps the reason.' }) + fld('cnWhy', 'Reason', S.cn.reason), { label: 'Credit note for ' + inv.number, save: S.cnResub ? 'Resubmit credit note' : 'Make credit note', extra: '' }).replace('data-esave', 'id="cnBtn" data-esave').replace('id="eChecks"', 'id="cnChecks"');
@@ -2810,9 +2807,12 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   document.getElementById('main').addEventListener('input', function (e) {
     if (e.target.id === 'cnAmt' || e.target.id === 'cnWhy') S.cn = { invoice: S.rowPanel ? S.rowPanel.inv : '', amount: val('cnAmt'), reason: val('cnWhy') };
     if (e.target.id === 'vWhy') S.voidWhy = e.target.value;
+    if (S.rowPanel && S.rowPanel.kind === 'pay' && /^(pDate|pAmt|pMethod)$/.test(e.target.id)) S.payDraft = { invoice: S.rowPanel.inv, date: val('pDate'), amount: val('pAmt'), method: val('pMethod') };
   });
   $('logBody').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-cnopen],[data-voidopen],[data-ecancel]'); if (!b) return;
+    var b = e.target.closest('[data-cnopen],[data-voidopen],[data-payopen],[data-payfull],[data-ecancel]'); if (!b) return;
+    if (b.hasAttribute('data-payopen')) { openPay(b.getAttribute('data-payopen')); return; }
+    if (b.hasAttribute('data-payfull')) { payFull(); return; }
     if (b.hasAttribute('data-ecancel') && S.rowPanel) { e.stopPropagation(); closeRowPanel(); renderLog(); return; }
     if (b.hasAttribute('data-cnopen')) { if (!can('creditNote')) { showDenied('log'); return; } S.edit = ''; closeRowPanel(); S.rowPanel = { kind: 'cn', inv: b.getAttribute('data-cnopen') }; renderLog(); $('cnAmt').focus(); return; }
     if (b.hasAttribute('data-voidopen')) { if (!can('voidInvoice')) { showDenied('log'); return; } S.edit = ''; closeRowPanel(); S.rowPanel = { kind: 'void', inv: b.getAttribute('data-voidopen') }; renderLog(); $('vWhy').focus(); }
@@ -2820,7 +2820,14 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   EDIT_SAVE.rowpanel = null;
   document.getElementById('logBody').addEventListener('click', function (e) {
     if (!e.target.closest('[data-esave]') || !S.rowPanel) return;
-    if (S.rowPanel.kind === 'cn') makeCredit(); else doVoid();
+    if (S.rowPanel.kind === 'cn') makeCredit(); else if (S.rowPanel.kind === 'pay') recordPay(); else doVoid();
+  });
+  $('payList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-payopen],[data-payfull],[data-ecancel],[data-esave]'); if (!b) return;
+    if (b.hasAttribute('data-payopen')) { openPay(b.getAttribute('data-payopen')); return; }
+    if (b.hasAttribute('data-payfull')) { payFull(); return; }
+    if (b.hasAttribute('data-ecancel')) { e.stopPropagation(); closeRowPanel(); renderAll(); return; }
+    if (S.rowPanel && S.rowPanel.kind === 'pay') recordPay();
   });
   function makeCredit() {
     if (!can('creditNote')) { showDenied('log'); return; }
@@ -2989,6 +2996,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
       if (isSentBack(inv) && can('approve')) btn += '<button type="button" class="small" data-voidopen="' + esc(inv.number) + '">Void</button>';
       if (isHeld(inv) && can('issueInvoice') && !can('approve')) btn += '<button type="button" class="small" data-withdraw="' + esc(inv.number) + '">Withdraw</button>';
       if (inv.void && can('issueInvoice')) btn = '<button type="button" class="small" data-copy="' + esc(inv.number) + '">Copy to a new invoice</button>';
+      if (!inv.void && !isHeld(inv) && isPayable(inv) && can('recordPayment')) btn += '<button type="button" class="small" data-payopen="' + esc(inv.number) + '">Record payment</button>';
       if (!inv.void && !isHeld(inv) && outstandingPence(inv, S.payments) > 0 && can('creditNote')) btn += '<button type="button" class="small" data-cnopen="' + esc(inv.number) + '">Make a credit note</button>';
       if (!inv.void && !isHeld(inv) && paidPence(inv.number, S.payments) === 0 && can('voidInvoice')) btn += '<button type="button" class="small" data-voidopen="' + esc(inv.number) + '">Void invoice</button>';
       var closed = st === 'Paid' || st === 'Credited' || st === 'Void' || st === 'Withdrawn';
@@ -3006,12 +3014,12 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     var nums = S.invoices.map(function (i) { return i.number; }), probs = findNumberProblems(nums);
     var nWait = S.invoices.filter(isWaiting).length + S.payments.filter(function (p) { return p.pending; }).length;
     var nApr = S.invoices.filter(isWaiting).length + S.payments.filter(function (p) { return p.pending && !isSentBack(p); }).length;
-    kpiRow('lNeeds', 'Sales log summary', [{ tab: 'log', filter: 'open', n: nOpen, label: 'Open' }, { tab: 'log', filter: 'overdue', n: nOver, label: 'Overdue', attn: true }, { tab: 'log', sec: 'apprSec', n: nApr, label: 'Needs approval', attn: true }, { tab: 'log', filter: 'paid', n: nPaid, label: 'Paid' }], (probs.length ? '&#9888; Look at the invoice numbers: ' + esc(probs[0].type + ' ' + probs[0].number) + '. Fix: a gap may be a deleted line. Put it back.' : 'Numbers run from ' + esc(nums[0]) + ' to ' + esc(nums[nums.length - 1]) + ' with no gaps or repeats. ' + money(net) + ' excl. VAT in the reports.'));
+    kpiRow('lNeeds', 'Sales log summary', [{ tab: 'log', filter: 'open', n: nOpen, label: 'Open' }, { tab: 'log', filter: 'overdue', n: nOver, label: 'Overdue', attn: true }, { tab: 'log', sec: 'apprSec', n: nApr, label: 'Needs approval', attn: true }, { tab: 'log', filter: 'paid', n: nPaid, label: 'Paid' }], (probs.length ? '&#9888; Check the invoice numbers: ' + esc(probs[0].type + ' ' + probs[0].number) + '. Fix: put the missing line back.' : money(net) + ' excl. VAT across ' + S.invoices.length + ' invoices: ' + nOpen + ' open, ' + nOver + ' overdue, ' + nPaid + ' paid.'));
   }
   function renderIssueNeeds() {
     var last = S.invoices[S.invoices.length - 1];
     var acc = S.quotes.filter(function (q) { return quoteStatus(q, S.today) === 'Accepted' && !q.invoice; }).length, apr = S.invoices.filter(isWaiting).length + S.payments.filter(function (p) { return p.pending && !isSentBack(p); }).length;
-    kpiRow('iNeeds', 'Issue summary', [{ tab: 'quotes', filter: 'accepted', n: acc, label: 'Accepted quotes', attn: true }, { tab: 'quotes', sec: 'dDet', n: S.drafts.length, label: 'Saved drafts' }, { tab: 'log', sec: 'apprSec', n: apr, label: 'Needs approval', attn: true }], 'Last invoice: ' + esc(last.number) + ' for ' + esc(last.client.name) + ', ' + money(last.totals.gross) + '.');
+    kpiRow('iNeeds', 'Issue summary', [{ tab: 'quotes', filter: 'accepted', n: acc, label: 'Accepted quotes', attn: true }, { tab: 'quotes', sec: 'dDet', n: S.drafts.length, label: 'Saved drafts' }, { tab: 'log', sec: 'apprSec', n: apr, label: 'Needs approval', attn: true }], 'Last invoice ' + esc(last.number) + ' for ' + esc(last.client.name) + ': ' + money(last.totals.gross) + '.');
   }
   function renderIssue() { renderClientSelect(); renderLines(); refreshIssue(); renderIssueNeeds(); labelCells($('p-issue')); }
 
@@ -3081,7 +3089,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     if (!inv || inv.void || isHeld(inv) || inv.sentAt) return false;
     inv.sentAt = S.today; inv.sentBy = S.user.name; return true;
   }
-  function clearSaid() { ['issueStatus', 'logStatus', 'vStatus', 'cnStatus', 'apprStatus', 'sbStatus'].forEach(function (id) { if ($(id)) $(id).textContent = ''; }); }
+  function clearSaid() { ['issueStatus', 'logStatus', 'payStatus', 'apprStatus', 'sbStatus'].forEach(function (id) { if ($(id)) $(id).textContent = ''; }); }
   function sentMsg() { return '<span style="color:var(--good)">&#10003; Marked as sent, ' + formatUK(S.today) + ' by ' + esc(S.user.name) + '</span>'; }
   $('sentBtn').addEventListener('click', function () { if (S.lastIssued && markSent(S.lastIssued.number)) { clearSaid(); refreshIssue(); $('issueStatus').innerHTML = sentMsg(); } });
   $('printBtn').addEventListener('click', function () { window.print(); });
@@ -3126,7 +3134,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     $('balRO').innerHTML = ed ? '' : '<div class="field"><span class="lbl">Opening bank balance</span><p class="rov">' + money(toPence(S.opening) || 0) + '</p></div><div class="field"><span class="lbl">Minimum cash balance</span><p class="rov">' + money(toPence(S.minimum) || 0) + '</p></div>';
     var r = buildWeekly({ settle: true, today: S.today, opening: S.opening, minimum: S.minimum, items: all });
     var out = [];
-    if (!r.ok) { $('cNeeds').className = 'card needs'; $('cNeeds').innerHTML = '<h2>Check the two balances</h2><p>The forecast appears once the opening balance and the minimum are amounts.</p>'; $('cashBody').innerHTML = ''; return; }
+    if (!r.ok) { $('cWarn').innerHTML = ''; $('cNeeds').className = 'card needs'; $('cNeeds').innerHTML = '<p class="sumline">Type the opening balance and the minimum as amounts to see the forecast.</p>'; $('cashBody').innerHTML = ''; return; }
     var paid = all.filter(function (x) { return x.paid && x.cat !== 'other'; }), checks = S.bills.filter(function (b) { return b.check && !b.paid; });
     function det(key, label, open, body) { return '<details data-sec="' + key + '"' + (open ? ' open' : '') + '><summary>' + label + '</summary>' + body + '</details>'; }
     var below = r.below, five = !!below;
@@ -3148,8 +3156,10 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     checks.slice(0, checks.length > 3 ? 2 : 3).forEach(function (b) { att.push(li('chk', '<span class="pill check sent">&#9888; ' + esc(chkWhy(b)) + '</span>', esc(b.ref + ' ' + b.supplier) + ', ' + money(b.amountPence) + ' due ' + formatUK(b.due) + '.')); });
     if (checks.length > 3) att.push(li('chk', '<span class="pill check sent">&#9888; Check: ' + (checks.length - 2) + ' more supplier invoices</span>', 'Open "Supplier invoices" below.'));
     if (r.problems.length) att.push(li('bad', '<span class="pill err sent">&#9888; Fix the figures first</span>', esc(r.problems[0]) + (r.problems.length > 1 ? ' (and ' + (r.problems.length - 1) + ' more)' : '')));
-    $('cNeeds').className = 'card needs attn';
-    $('cNeeds').innerHTML = '<h2>What needs your attention</h2><ul>' + att.slice(0, 5).join('') + '</ul>';
+    var nBelow = r.weeks.filter(function (w) { return w.closing < r.minimumPence; }).length;
+    $('cWarn').innerHTML = '<h2>Warnings</h2><ul>' + att.slice(0, 5).join('') + '</ul>';
+    $('cNeeds').className = 'card needs';
+    $('cNeeds').innerHTML = '<p class="sumline">' + money(r.closingPence) + ' closing balance in 13 weeks: ' + (below ? nBelow + (nBelow === 1 ? ' week' : ' weeks') + ' below your ' + wholeP(r.minimumPence) + ' minimum, first week ending ' + formatUK(below.end) + ' at ' + money(below.closingPence) + '.' : 'every week closes above your ' + wholeP(r.minimumPence) + ' minimum.') + '</p>';
     out.push(odLine);
     // weekly table: weeks are columns
     var W = r.weeks, row = function (label, fn, cls, key) { return '<tr class="' + (cls || '') + '"><th scope="row">' + label + '</th>' + W.map(function (w) { return '<td class="n' + (key && w[key] < 0 ? ' neg' : '') + (below && below.index === w.index && cls === 'close' ? ' lowwk' : '') + '">' + fn(w) + '</td>'; }).join('') + '</tr>'; };
@@ -3197,11 +3207,11 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   function renderDay() {
     var r = buildCashflow({ settle: true, overdueSuppliers: true, today: S.today, opening: S.opening, items: forecastItems(), days: 14 });
     
-    if (!r.ok) { $('dNeeds').className = 'card needs'; $('dNeeds').innerHTML = '<h2>Type your bank balance</h2><p>Enter the opening bank balance on the Cash flow page first.</p>'; $('dayBody').innerHTML = ''; return; }
+    if (!r.ok) { $('dNeeds').className = 'card needs'; $('dNeeds').innerHTML = '<p class="sumline">Type the opening bank balance on Cash flow to see the days.</p>'; $('dayBody').innerHTML = ''; return; }
     var minP = toPence(S.minimum); if (minP === null || minP < 0) minP = 50000;
     var belowDays = r.days.filter(function (d) { return d.closingPence < minP; });
     $('dNeeds').className = 'card needs';
-    $('dNeeds').innerHTML = '<h2>' + (belowDays.length ? belowDays.length + (belowDays.length === 1 ? ' day is' : ' days are') + ' below your minimum cash balance' : 'No day is below your minimum cash balance') + '</h2><p>' + (belowDays.length ? 'First: ' + formatUK(belowDays[0].date, true) + ', closing at ' + money(belowDays[0].closingPence) + ' against a minimum of ' + money(minP) + '. ' : 'Minimum cash balance: ' + money(minP) + '. ') + 'Tick an item when it is paid. The 13-week forecast on Cash flow updates.</p>';
+    $('dNeeds').innerHTML = '<p class="sumline">' + (belowDays.length ? belowDays.length + (belowDays.length === 1 ? ' day is' : ' days are') + ' below your ' + money(minP) + ' minimum: first ' + formatUK(belowDays[0].date, true) + ', closing at ' + money(belowDays[0].closingPence) + '.' : 'No day is below your ' + money(minP) + ' minimum.') + '</p>';
     var t = ['<div class="tablewrap"><table class="t-day"><caption class="sr">Day by day for 14 days</caption><thead><tr><th>Date</th><th class="n">Cash in</th><th class="n">Cash out</th><th class="n">Closing balance</th><th>Flags</th></tr></thead><tbody>'];
     r.days.forEach(function (d, i) {
       var ins = d.items.filter(function (x) { return x.kind === 'in'; }), outs = d.items.filter(function (x) { return x.kind === 'out' && !x.overdueBill; }), ods = d.items.filter(function (x) { return x.overdueBill; }), neg = d.closingPence < 0;
@@ -3343,19 +3353,19 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
 
   /* ---------- payments ---------- */
   function repInv() { return reportInvoices(S.invoices); }
-  function openInvoices() { return repInv().filter(function (i) { return outstandingPence(i, S.payments) > 0; }); }
+  function isPayable(i) { var st = invoiceStatus(i, S.payments, S.today); return outstandingPence(i, S.payments) > 0 && (st === 'Sent' || st === 'Part paid' || st === 'Overdue'); }
+  function openInvoices() { return repInv().filter(isPayable); }
   function sumOwed(list) { var t = 0; list.forEach(function (i) { t += outstandingPence(i, S.payments); }); return t; }
+  function payRowHtml(inv) {
+    var st = invoiceStatus(inv, S.payments, S.today), open = S.rowPanel && S.rowPanel.kind === 'pay' && S.rowPanel.inv === inv.number;
+    var btn = can('recordPayment') ? '<button type="button" class="small" data-payopen="' + esc(inv.number) + '" aria-label="Record payment for ' + esc(inv.number) + '" aria-expanded="' + (open ? 'true' : 'false') + '">Record payment</button>' : '<span class="lockwhy">Only the clerk or owner records payments.</span>';
+    return '<div class="arow' + (open ? ' open' : '') + '" data-inv="' + esc(inv.number) + '"><div class="ahead"><div class="atext"><span class="atitle">' + esc(inv.number) + ' <b class="nm">' + esc(inv.client.name) + '</b></span><span class="apill">' + statusPill(st) + '</span><span class="afacts">Issued ' + formatUK(inv.issueDate) + ', due ' + formatUK(inv.dueDate) + '. ' + money(outstandingPence(inv, S.payments)) + ' still owed of ' + money(inv.totals.gross) + '.</span></div><div class="aact">' + btn + '</div></div>' + (open ? rowPanelHtml(inv) : '') + '</div>';
+  }
   function renderPay() {
-    var open = openInvoices(), d = S.payDraft;
-    kpiRow('rNeeds', 'Payments summary', [{ tab: 'record', sec: 'pInv', n: open.length, label: 'Still owed' }, { tab: 'overdue', clear: true, n: lateRows().length, label: 'Overdue', attn: true }, { tab: 'record', sec: 'payDet', n: S.payments.filter(function (p) { return !isCreditNote(p); }).length, label: 'Payments' }], money(sumOwed(open)) + ' is still owed. A part payment is fine: type what arrived.');
-    $('pInv').innerHTML = '<option value="">Choose an invoice</option>' + open.map(function (i) {
-      return '<option value="' + esc(i.number) + '"' + (d.invoice === i.number ? ' selected' : '') + '>' + esc(i.number) + ' ' + esc(i.client.name) + ', ' + money(outstandingPence(i, S.payments)) + ' owed</option>';
-    }).join('');
-    $('pMethod').innerHTML = PAYMENT_METHODS.map(function (m) { return '<option' + (d.method === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('');
-    var cur = open.filter(function (i) { return i.number === d.invoice; })[0];
-    if (cur && d.amount === '') d.amount = (outstandingPence(cur, S.payments) / 100).toFixed(2);
-    $('pDate').value = d.date; $('pAmt').value = d.amount;
-    $('pOwed').textContent = cur ? 'Still owed on ' + cur.number + ': ' + money(outstandingPence(cur, S.payments)) + '. Change the amount for a part payment.' : 'Choose an invoice and the amount still owed appears here.';
+    var open = openInvoices().sort(function (x, y) { return x.issueDate === y.issueDate ? (x.number < y.number ? 1 : -1) : (x.issueDate < y.issueDate ? 1 : -1); });
+    kpiRow('rNeeds', 'Payments summary', [{ tab: 'record', sec: 'payListSec', clear: true, n: open.length, label: 'Still owed' }, { tab: 'overdue', clear: true, n: lateRows().length, label: 'Overdue', attn: true }, { tab: 'record', sec: 'payDet', n: S.payments.filter(function (p) { return !isCreditNote(p); }).length, label: 'Payments' }], money(sumOwed(open)) + ' owed across ' + open.length + (open.length === 1 ? ' unpaid invoice' : ' unpaid invoices') + ': ' + money(sumOwed(open.filter(function (i) { return invoiceStatus(i, S.payments, S.today) !== 'Overdue'; }))) + ' current, ' + money(sumOwed(open.filter(function (i) { return invoiceStatus(i, S.payments, S.today) === 'Overdue'; }))) + ' overdue.');
+    $('payListH').textContent = 'Unpaid invoices (' + open.length + ')';
+    $('payList').innerHTML = open.map(payRowHtml).join('') || '<p class="hint">Nothing is waiting for a payment.</p>';
     var list = S.payments.filter(function (p) { return !p.pending; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
     $('payBody').innerHTML = list.map(function (p) {
       return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.invoice) + '</td><td>' + formatUK(p.date) + '</td><td class="n">' + money(p.amountPence) + '</td><td>' + esc(p.method) + '</td></tr>';
@@ -3363,35 +3373,32 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     $('paySum').textContent = 'Payments (' + list.length + ')';
     labelCells($('p-record'));
   }
-  ['pInv', 'pDate', 'pAmt', 'pMethod'].forEach(function (id) {
-    $(id).addEventListener('input', function () { S.payDraft = { invoice: $('pInv').value, date: $('pDate').value, amount: $('pAmt').value, method: $('pMethod').value }; });
-  });
-  $('pInv').addEventListener('change', function () {
-    var inv = openInvoices().filter(function (i) { return i.number === this.value; }.bind(this))[0];
-    S.payDraft.invoice = this.value; S.payDraft.amount = inv ? (outstandingPence(inv, S.payments) / 100).toFixed(2) : ''; renderPay();
-  });
-  $('payFull').addEventListener('click', function () {
-    var inv = openInvoices().filter(function (i) { return i.number === $('pInv').value; })[0];
-    if (!inv) { $('pOwed').innerHTML = '<span class="err">&#9888; Choose an invoice first. Fix: pick one from the list.</span>'; return; }
-    S.payDraft.amount = (outstandingPence(inv, S.payments) / 100).toFixed(2); S.payDraft.invoice = inv.number; renderPay();
-  });
-  $('payBtn').addEventListener('click', function () {
-    if (!can('recordPayment')) { showDenied('record'); return; }
-    var d = S.payDraft = { invoice: $('pInv').value, date: $('pDate').value, amount: $('pAmt').value, method: $('pMethod').value };
-    var errs = checkPayment(d, repInv(), S.payments, S.today), box = $('payChecks'), lk = lockProblem(S.reviews, normaliseDate(d.date) || '');
+  function openPay(n) {
+    if (!can('recordPayment')) { showDenied(S.tab); return; }
+    var inv = S.invoices.filter(function (i) { return i.number === n; })[0]; if (!inv || !isPayable(inv)) return;
+    S.edit = ''; closeRowPanel(); S.rowPanel = { kind: 'pay', inv: n };
+    S.payDraft = { invoice: n, date: S.today, amount: (outstandingPence(inv, S.payments) / 100).toFixed(2), method: 'Bank transfer' };
+    renderAll(); if ($('pAmt')) { $('pAmt').focus(); $('pAmt').select(); }
+  }
+  function payFull() {
+    var inv = S.invoices.filter(function (i) { return S.rowPanel && i.number === S.rowPanel.inv; })[0]; if (!inv) return;
+    S.payDraft = { invoice: inv.number, date: val('pDate'), amount: (outstandingPence(inv, S.payments) / 100).toFixed(2), method: val('pMethod') };
+    renderAll(); $('pAmt').focus();
+  }
+  function recordPay() {
+    if (!can('recordPayment')) { showDenied(S.tab); return; }
+    var n = S.rowPanel.inv, d = S.payDraft = { invoice: n, date: val('pDate'), amount: val('pAmt'), method: val('pMethod') };
+    var errs = checkPayment(d, repInv(), S.payments, S.today), lk = lockProblem(S.reviews, normaliseDate(d.date) || '');
     if (lk) errs.push({ line: 'date', text: lk });
-    $('payStatus').textContent = '';
     if (errs.length) {
-      showErrs('payChecks', 'pay', 'before recording', errs.map(function (e) { return { text: e.text, field: mapField([[/payment date/i, 'pDate'], [/amount/i, 'pAmt'], [/method/i, 'pMethod']], e.text, 'pInv') }; }), true);
-      $('payStatus').innerHTML = '<span class="err">&#9888; Not recorded.</span>'; return;
+      showErrs('payChecks', 'pay', 'before recording', errs.map(function (e) { return { text: e.text, field: mapField([[/payment date/i, 'pDate'], [/amount/i, 'pAmt'], [/method/i, 'pMethod']], e.text, 'pAmt') }; }), true); return;
     }
-    showErrs('payChecks', 'pay', '', []);
     var pay = buildPayment(d, S.payments); S.payments.push(pay);
     var inv = S.invoices.filter(function (i) { return i.number === pay.invoice; })[0], left = outstandingPence(inv, S.payments);
-    S.payDraft = { invoice: '', date: S.today, amount: '', method: 'Bank transfer' };
-    renderPay();
-    $('payStatus').innerHTML = '<span style="color:var(--good)">&#10003; Recorded: ' + money(pay.amountPence) + ' against ' + esc(pay.invoice) + '. ' + (left > 0 ? 'Part paid, ' + money(left) + ' still owed.' : 'Paid in full.') + '</span>';
-  });
+    closeRowPanel(); clearSaid(); if ($('payStatus')) $('payStatus').textContent = '';
+    renderAll();
+    $(S.tab === 'record' ? 'payStatus' : 'logStatus').innerHTML = '<span style="color:var(--good)">&#10003; Recorded: ' + money(pay.amountPence) + ' against ' + esc(pay.invoice) + ' (' + esc(inv.client.name) + ') on ' + formatUK(pay.date) + ' by ' + esc(S.user.name) + '. ' + (left > 0 ? 'Part paid, ' + money(left) + ' still owed.' : 'Paid in full.') + '</span>';
+  }
 
   /* ---------- overdue and reminders ---------- */
   function lateRows() { return buildAgeing(repInv(), S.payments, S.today).rows.filter(function (r) { return r.daysLate >= 1; }); }
@@ -3403,7 +3410,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   function renderOverdue() {
     var late = lateRows(), total = 0; late.forEach(function (r) { total += r.owedPence; });
     var nNC = late.filter(function (r) { return !chasedThisWeek(r.number); }).length, of = kfOf('overdue'), all = late;
-    kpiRow('oNeeds', 'Overdue summary', [{ tab: 'overdue', clear: true, n: all.length, label: 'Overdue' }, { tab: 'overdue', filter: 'notchased', n: nNC, label: 'Not chased', attn: true }, { tab: 'overdue', filter: 'chased', n: all.length - nNC, label: 'Chased' }], all.length ? money(total) + ' is overdue. The oldest is at the top. A reminder is a draft: nothing is sent until you press Send in Gmail.' : 'Every open invoice is still inside its payment terms.');
+    kpiRow('oNeeds', 'Overdue summary', [{ tab: 'overdue', clear: true, n: all.length, label: 'Overdue' }, { tab: 'overdue', filter: 'notchased', n: nNC, label: 'Not chased', attn: true }, { tab: 'overdue', filter: 'chased', n: all.length - nNC, label: 'Chased' }], all.length ? money(total) + ' overdue across ' + all.length + (all.length === 1 ? ' invoice' : ' invoices') + ': ' + (all.length - nNC) + ' chased, ' + nNC + ' not chased.' : 'Nothing is overdue: every open invoice is inside its payment terms.');
     late = late.filter(function (r) { return !of || (of === 'notchased' ? !chasedThisWeek(r.number) : chasedThisWeek(r.number)); });
     kfRow('kfs-overdue', 'overdue', of === 'notchased' ? 'Not chased this week' : 'Chased this week', late.length);
     $('odBody').innerHTML = late.length ? late.map(function (r) {
@@ -3465,7 +3472,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   function renderQuotes() {
     var qs = S.quotes.slice().reverse(), open = 0, openP = 0, acc = 0, nExp = 0;
     S.quotes.forEach(function (q) { var st = quoteStatus(q, S.today); if (st === 'Sent') { open++; openP += quoteTotal(q); } if (st === 'Accepted' && !q.invoice) acc++; if (st === 'Expired') nExp++; });
-    kpiRow('qNeeds', 'Quotes summary', [{ tab: 'quotes', filter: 'sent', n: open, label: 'Sent' }, { tab: 'quotes', filter: 'accepted', n: acc, label: 'Accepted', attn: true }, { tab: 'quotes', filter: 'expired', n: nExp, label: 'Expired', attn: true }, { tab: 'quotes', sec: 'dDet', n: S.drafts.length, label: 'Saved drafts' }], open ? money(openP) + ' is waiting for an answer.' : '');
+    kpiRow('qNeeds', 'Quotes summary', [{ tab: 'quotes', filter: 'sent', n: open, label: 'Sent' }, { tab: 'quotes', filter: 'accepted', n: acc, label: 'Accepted', attn: true }, { tab: 'quotes', filter: 'expired', n: nExp, label: 'Expired', attn: true }, { tab: 'quotes', sec: 'dDet', n: S.drafts.length, label: 'Saved drafts' }], open ? money(openP) + ' waiting for an answer across ' + open + (open === 1 ? ' sent quote.' : ' sent quotes.') : 'No quotes are waiting for an answer.');
     var qf = kfOf('quotes'); qs = qs.filter(function (q) { var st = quoteStatus(q, S.today); return !qf || (qf === 'sent' && st === 'Sent') || (qf === 'accepted' && st === 'Accepted' && !q.invoice) || (qf === 'expired' && st === 'Expired'); });
     kfRow('kfs-quotes', 'quotes', { sent: 'Sent quotes', accepted: 'Accepted quotes', expired: 'Expired quotes' }[qf], qs.length);
     $('qBody').innerHTML = qs.map(function (q) {
@@ -3532,7 +3539,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   }
   function renderSettings() {
     var st = S.settings, nR = st.discountRules.length, nA = st.assumptions.length, own = can('settings');
-    kpiRow('stNeeds', 'Settings summary', [{ tab: 'settings', sec: 'limSec', n: 1, text: money(st.approvalThresholdPence).replace('.00', ''), label: 'Approval limit' }, { tab: 'settings', sec: 'ruleSec', n: nR, label: 'Discount rules' }, { tab: 'settings', sec: 'costSec', n: nA, label: 'Forecast lines' }, { tab: 'settings', sec: 'limSec', n: 1, text: st.cashDiscount ? st.cashDiscount.pct + '%' : 'None', label: 'Cash discount' }], 'Only the owner can change these.');
+    kpiRow('stNeeds', 'Settings summary', [{ tab: 'settings', sec: 'limSec', n: 1, text: money(st.approvalThresholdPence).replace('.00', ''), label: 'Approval limit' }, { tab: 'settings', sec: 'ruleSec', n: nR, label: 'Discount rules' }, { tab: 'settings', sec: 'costSec', n: nA, label: 'Forecast lines' }, { tab: 'settings', sec: 'limSec', n: 1, text: st.cashDiscount ? st.cashDiscount.pct + '%' : 'None', label: 'Cash discount' }], 'Approval limit ' + money(st.approvalThresholdPence).replace('.00', '') + ', ' + nR + ' discount rules, ' + nA + ' forecast lines, ' + (st.cashDiscount ? st.cashDiscount.pct + '% cash discount.' : 'no cash discount.'));
     if (!(document.activeElement && (document.activeElement.id === 'stLimit' || document.activeElement.id === 'stCdPct' || document.activeElement.id === 'stCdDays'))) {
       $('stLimit').value = (st.approvalThresholdPence / 100).toFixed(2);
       $('stCdPct').value = st.cashDiscount ? st.cashDiscount.pct : ''; $('stCdDays').value = st.cashDiscount ? st.cashDiscount.days : '';
@@ -3631,7 +3638,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   }
   function renderUsers() {
     var act = S.users.filter(function (u) { return u.status === 'Active'; }).length, inv = S.users.filter(function (u) { return u.status === 'Invited'; }).length, rem = S.users.filter(function (u) { return u.status === 'Removed'; }).length;
-    kpiRow('uNeeds', 'Users summary', [{ tab: 'users', filter: 'Active', n: act, label: 'Active' }, { tab: 'users', filter: 'Invited', n: inv, label: 'Invited' }, { tab: 'users', filter: 'Removed', n: rem, label: 'Removed' }], 'A change to a role or an access removal takes effect on their next click.');
+    kpiRow('uNeeds', 'Users summary', [{ tab: 'users', filter: 'Active', n: act, label: 'Active' }, { tab: 'users', filter: 'Invited', n: inv, label: 'Invited' }, { tab: 'users', filter: 'Removed', n: rem, label: 'Removed' }], S.users.length + ' people: ' + act + ' active, ' + inv + ' invited, ' + rem + ' removed.');
     $('uH').textContent = 'Who has access (' + S.users.length + ')';
     $('uAddWrap').innerHTML = addBtn('adduser', 'Invite someone');
     $('uList').innerHTML = (S.edit === 'adduser' ? '<div class="arow open addrow">' + epanel(userRolesPanel(null, true), { label: 'Invite someone', save: 'Send invite' }).replace('data-esave', 'id="invBtn" data-esave') + '</div>' : '') +
@@ -3697,9 +3704,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     var at = S.ageAt || S.today, live = at === S.today, ag = buildAgeing(repInv(), S.payments, at), od = ag.totalPence - ag.bands['current'].pence, old = { pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
     var late = ag.rows.filter(function (r) { return r.daysLate >= 1; }), chased = late.filter(function (r) { return chasedThisWeek(r.number); }).length;
     $('ageAt').value = at;
-    $('aNeeds').innerHTML = od > 0 ?
-      '<h2>' + money(od) + ' is overdue' + (live ? '' : ' as at ' + formatUK(at)) + '</h2><p>' + (live ? chased + ' of ' + late.length + ' overdue ' + (late.length === 1 ? 'invoice' : 'invoices') + ' chased in the last 7 days. ' : '') + money(old.pence) + ' of it is more than 60 days overdue. Start with the oldest.</p>' :
-      '<h2>Nothing is overdue' + (live ? '' : ' as at ' + formatUK(at)) + '</h2><p>' + money(ag.totalPence) + ' is still inside its payment terms.</p>';
+    $('aNeeds').innerHTML = '<p class="sumline">' + money(ag.totalPence) + ' owed' + (live ? '' : ' as at ' + formatUK(at)) + ': ' + money(ag.totalPence - od) + ' current, ' + money(od) + ' overdue.</p>';
     $('ageStats').innerHTML = AGEING_BANDS.map(function (b) {
       var x = ag.bands[b.key];
       return statHtml(x.count && b.key !== 'current' && b.key !== '1-30' ? 'warn' : '', b.label, money(x.pence), x.count + (x.count === 1 ? ' invoice' : ' invoices'));
@@ -3798,15 +3803,14 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     else rows += '<tr class="total"><td>All rates</td><td class="n">' + money(v.totalNetPence) + '</td><td class="n">' + money(v.totalVatPence) + '</td></tr>';
     $('vatBody').innerHTML = rows;
     $('vatNetBody').innerHTML = '<tr><td>Output VAT (charged on sales)</td><td class="n">' + money(v.outputVatPence) + '</td></tr><tr><td>Input VAT (on supplier bills)</td><td class="n">' + money(v.inputVatPence) + '</td></tr><tr class="total"><td>Net VAT due</td><td class="n">' + money(v.netVatDuePence) + '</td></tr>';
-    $('vNeeds').innerHTML = '<h2>Net VAT due, ' + pl + ': ' + money(v.netVatDuePence) + '</h2><p>Output VAT ' + money(v.outputVatPence) + ' less Input VAT ' + money(v.inputVatPence) + '. Output VAT is on ' + money(v.totalNetPence) + ' of sales (excl. VAT) across ' + v.invoiceCount + (v.invoiceCount === 1 ? ' invoice' : ' invoices') + '. ' + (isAcct() ? 'Check these totals against the return.' : 'Check these totals before they go to your accountant.') + '</p>';
+    $('vNeeds').innerHTML = '<p class="sumline">Net VAT due, ' + pl + ': ' + money(v.netVatDuePence) + ' (output ' + money(v.outputVatPence) + ' less input ' + money(v.inputVatPence) + ', ' + v.invoiceCount + (v.invoiceCount === 1 ? ' invoice' : ' invoices') + ').</p>';
     $('vatNote').textContent = 'Output VAT is from invoices issued in the period, at the rates in the Product list, less approved credit notes dated in the period. Input VAT is from supplier bills dated in the period. The cash flow forecast pays Net VAT due.';
     labelCells($('p-vat'));
   }
   function renderSalesBy() {
     var per = salesPeriod(), pl = per.ok ? per.label : monthLabel(S.month), sb = buildSalesBy(repInv(), per.ok ? per : S.month, S.payments), top = sb.byClient[0];
     renderPeriodPickers();
-    $('sNeeds').innerHTML = top ? '<h2>' + esc(top.name) + ' bought the most in ' + esc(pl) + '</h2><p>' + money(top.netPence) + ' of ' + money(sb.totalNetPence) + ' sales (excl. VAT).</p>' :
-      '<h2>No sales in ' + esc(pl) + '</h2><p>Pick another period above.</p>';
+    $('sNeeds').innerHTML = '<p class="sumline">' + (top ? esc(top.name) + ' bought the most in ' + esc(pl) + ': ' + money(top.netPence) + ' of ' + money(sb.totalNetPence) + ' sales excl. VAT.' : 'No sales in ' + esc(pl) + '.') + '</p>';
     $('scBody').innerHTML = sb.byClient.map(function (c) { return '<tr><td>' + esc(c.name) + '</td><td class="n">' + c.invoices + '</td><td class="n">' + money(c.netPence) + '</td></tr>'; }).join('') || '<tr><td colspan="3">No sales in this period.</td></tr>';
     $('spBody').innerHTML = sb.byProduct.map(function (p) { return '<tr><td>' + esc(p.sku) + '</td><td>' + esc(p.description) + '</td><td class="n">' + p.qty + '</td><td class="n">' + money(p.netPence) + '</td></tr>'; }).join('') || '<tr><td colspan="4">No sales in this period.</td></tr>';
     labelCells($('p-salesby'));
@@ -3834,8 +3838,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
     $('packHist').innerHTML = histHtml(pev, 'packHistLog');
     $('packTitle').textContent = rv ? 'Locked pack, reviewed ' + formatUK(rv.date) + ' by ' + rv.by : 'Month-end pack';
     var kpf = kfOf('pack'), nFix = me.total - me.ready;
-    kpiRow('kNeeds', 'Month-end pack summary', [{ tab: 'pack', filter: 'ready', n: me.ready, label: 'Ready' }, { tab: 'pack', filter: 'fix', n: nFix, label: 'Needs a fix', attn: true }], rv ? 'These figures were frozen when ' + esc(rv.by) + ' reviewed the pack on ' + formatUK(rv.date) + (rv.early ? ' (closed early: ' + esc(rv.note) + ')' : '') + '. Changes since then are listed under Changes after review.' :
-      (acct ? 'Read the items below before you sign this pack off.' : first ? 'Fix the items marked Needs a fix before the pack goes to your accountant.' : 'Everything is ready to go to your accountant.') + ' ' + (early ? 'The month ends on ' + formatUK(from) + '.' : 'Mark it as reviewed below when you are happy.') + (first ? ' &#9888; ' + esc(first.item) + ': ' + esc(first.note) : ''));
+    kpiRow('kNeeds', 'Month-end pack summary', [{ tab: 'pack', filter: 'ready', n: me.ready, label: 'Ready' }, { tab: 'pack', filter: 'fix', n: nFix, label: 'Needs a fix', attn: true }], rv ? 'Reviewed by ' + esc(rv.by) + ' on ' + formatUK(rv.date) + (rv.early ? ', closed early' : '') + ': figures frozen.' : me.ready + ' of ' + me.rows.length + ' items ready for ' + monthLabel(S.month) + (nFix ? ', ' + nFix + (nFix === 1 ? ' needs a fix.' : ' need a fix.') : ', none need a fix.'));
     kfRow('kfs-pack', 'pack', kpf === 'ready' ? 'Ready items' : 'Items that need a fix', kpf === 'ready' ? me.ready : nFix);
     $('packHead').textContent = rv ? 'Pack as reviewed' : (acct ? 'Month-end pack for review' : 'Preview: what goes to your accountant');
     $('packBody').innerHTML = me.rows.filter(function (r) { return !kpf || (kpf === 'ready' ? r.status === 'Ready' : r.status !== 'Ready'); }).map(function (r) {
