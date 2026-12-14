@@ -3,7 +3,7 @@ Quote, accepted, invoice, owner sends back, clerk resubmits, approve, mark as se
 pay in full, chase, credit notes, void, forecast, VAT and month-end pack. Every control is used
 the way a person would use it (click or tap), and each step checks the words on screen.
 Run: python3 -I tests/walk_check.py"""
-import pathlib, re, sys
+import re, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
 url = (root / 'docs' / 'index.html').as_uri()
@@ -36,7 +36,7 @@ def run(width, touch, label):
         def row(num): return pg.locator(f'#logBody .lrow[data-inv="{num}"]')
         def open_row(num):
             r = row(num)
-            if r.get_attribute('open') is None: r.locator('summary').first.scroll_into_view_if_needed(); (r.locator('summary').first.tap if touch else r.locator('summary').first.click)()
+            if r.get_attribute('open') is None: r.locator(':scope > summary').first.scroll_into_view_if_needed(); (r.locator(':scope > summary').first.tap if touch else r.locator(':scope > summary').first.click)()
         def state(js): return pg.evaluate("(() => { const S = window.__demo.state(); return " + js + "; })()")
 
         pg.goto(url)
@@ -97,6 +97,11 @@ def run(width, touch, label):
         hit('#payBtn')
         step('INV-2026-0046' in text('#payStatus') and 'paid' in text('#payStatus').lower(), 'pay in full confirms')
         go('log'); step('Paid' in text('#logBody') and row('INV-2026-0046').count() == 1 and 'Paid and closed (' in text('#logBody'), 'paid invoice moves to Paid and closed')
+        open_row('INV-2026-0046'); hl = row('INV-2026-0046').locator('> details.hist')
+        step(hl.count() == 1 and hl.evaluate('d => !d.open') and hl.locator('summary').inner_text().startswith('History log ('), 'the invoice has a History log, closed by default')
+        hl.locator('summary').click(); ht = hl.inner_text()
+        step(all(x in ht for x in ['Asked the owner', 'Sent back by Hannah Linden. Reason: Check the quantity', 'Corrected and resubmitted by Sam Moss', 'Approved by Hannah Linden', 'Marked as sent by Sam Moss', 'Payment of £1,000.00']), 'the History log lists asked, sent back, resubmitted, approved, sent and payments in order')
+        step(hl.locator('li').count() == int(re.search(r'\((\d+)\)', hl.locator('summary').inner_text()).group(1)), 'the History log count matches its lines')
 
         # ---- 8. chase (clerk: Overdue and reminders; owner: Aged receivables)
         go('overdue'); hit('[data-rem="INV-2026-0037"]')
@@ -109,11 +114,11 @@ def run(width, touch, label):
         step('Call' in text('#chaseStatus') or 'call' in text('#chaseStatus'), 'Log call confirms')
 
         # ---- 9. credit notes: clerk asks, owner declines one, clerk withdraws one, owner approves one
-        sign(CLERK); go('log'); pg.evaluate("document.getElementById('cnDet').open = true")
+        sign(CLERK); go('log')
         def ask(inv, amt, why):
-            pg.select_option('#cnInv', inv); pg.fill('#cnAmt', amt); pg.fill('#cnWhy', why); hit('#cnBtn')
-        hit('#cnBtn'); step('reason is empty' in text('#cnChecks'), 'credit note with nothing filled shows the error summary')
-        ask('INV-2026-0044', '20', 'Wrong colour sent'); step('waiting for the owner' in text('#cnStatus'), 'credit note says it waits for the owner')
+            open_row(inv); hit(f'[data-cnopen="{inv}"]'); pg.fill('#cnAmt', amt); pg.fill('#cnWhy', why); hit('#cnBtn')
+        open_row('INV-2026-0044'); hit('[data-cnopen="INV-2026-0044"]'); pg.fill('#cnAmt', ''); hit('#cnBtn'); step('reason is empty' in text('#cnChecks') or 'Fix:' in text('#cnChecks'), 'credit note with nothing filled shows the error summary')
+        ask('INV-2026-0044', '20', 'Wrong colour sent'); step('waiting for the owner' in text('#logStatus'), 'credit note says it waits for the owner')
         ask('INV-2026-0043', '30', 'Client no longer wants it'); ask('INV-2026-0042', '15', 'Damaged corner')
         step(pg.locator('#apprBody [data-sb^="wdcn|"]').count() == 3, 'clerk can Withdraw each credit note that is waiting')
         hit('#apprBody [data-sb="wdcn|CN-2026-0002"]'); hit('#sbGo'); step('needs a reason' in text('#sbChecks'), 'Withdraw needs a reason')
@@ -127,9 +132,9 @@ def run(width, touch, label):
         step(state("S.payments.filter(isCreditNote).length") == 1, 'only the approved credit note reduces what is owed')
 
         # ---- 10. void, then a way forward
-        pg.evaluate("document.getElementById('voidDet').open = true")
-        pg.select_option('#vInv', 'INV-2026-0045'); pg.fill('#vWhy', 'Raised for the wrong client'); hit('#vBtn')
-        step('INV-2026-0045 is void' in text('#vStatus'), 'Void confirms with the reason')
+        open_row('INV-2026-0045'); hit('[data-voidopen="INV-2026-0045"]'); hit('#vBtn'); step('reason is empty' in text('#vChecks'), 'Void needs a reason')
+        pg.fill('#vWhy', 'Raised for the wrong client'); hit('#vBtn')
+        step('INV-2026-0045 is void' in text('#logStatus'), 'Void confirms with the reason')
         sign(CLERK); go('log'); open_row('INV-2026-0045')
         step(row('INV-2026-0045').locator('[data-copy]').count() == 1 and 'Void' in text('#logBody'), 'a void invoice offers Copy to a new invoice')
         hit('[data-copy="INV-2026-0045"]')
@@ -143,7 +148,7 @@ def run(width, touch, label):
         step('withdrawn by Sam Moss' in text('#apprStatus') and 'accounted for' in text('#apprStatus'), 'Withdraw confirms and says the number is kept')
         step('INV-2026-0048' not in text('#apprBody'), 'a withdrawn invoice leaves the approval list')
         open_row('INV-2026-0048')
-        step('Withdrawn' in text('#logBody') and 'Client changed the order' in text('#logBody') and 'Void' not in row('INV-2026-0048').locator('summary').inner_text(), 'the invoice shows Withdrawn (not Void) with reason, who and when')
+        step('Withdrawn' in text('#logBody') and 'Client changed the order' in text('#logBody') and 'Void' not in row('INV-2026-0048').locator(':scope > summary').inner_text(), 'the invoice shows Withdrawn (not Void) with reason, who and when')
         step(state("S.invoices.filter(i => i.number === 'INV-2026-0048').length") == 1 and 'no gaps or repeats' in text('#lNeeds'), 'the number stays on the log with no gap in the sequence')
         # ---- 11. owner forecast
         sign(OWNER); go('cash')

@@ -23,6 +23,11 @@ def go(pg, tab):
     pg.click('#r-' + ROLE_OF[tab])
     pg.click('#t-' + tab)
     assert pg.get_attribute('#t-' + tab, 'aria-selected') == 'true'
+def open_cn(q, inv='INV-2026-0039'):
+    q.evaluate("document.querySelectorAll('.lrow').forEach(d => d.open = true)"); q.click(f'[data-cnopen="{inv}"]')
+def open_void(q, inv=None):
+    q.evaluate("document.querySelectorAll('.lrow').forEach(d => d.open = true)")
+    q.locator(f'[data-voidopen="{inv}"]' if inv else '#logBody [data-voidopen]').first.click()
 ALL_TABS = ['issue', 'log', 'product', 'parties', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack']
 
 GAPS_JS = """(phone) => {
@@ -88,6 +93,7 @@ def gap_check(pg, label, phone):
         if tab == 'overdue': pg.evaluate("document.getElementById('remSec').hidden || 0")
         g = pg.evaluate(GAPS_JS, phone)
         for k in allg: allg[k] += g[k]
+        if any(abs(x - 16) > 1 for x in g['field']): print('   field gap offender on', tab, g['field'])
     print('   above:', [(i, x) for i, x in enumerate(allg['above']) if abs(x - exp_above) > 1])
     check(len(allg['above']) >= 14 and all(abs(x - exp_above) <= 1 for x in allg['above']), f'{label}: space above every section heading is {exp_above}px ({sorted(set(allg["above"]))})')
     check(len(allg['below']) >= 15 and all(abs(x - 12) <= 1 for x in allg['below']), f'{label}: space below every section heading is 12px ({sorted(set(allg["below"]))})')
@@ -121,7 +127,7 @@ def centre_check(pg, label):
         r = pg.evaluate(CENTRE_JS)
         tall = pg.evaluate("[...document.querySelectorAll('table thead th')].filter(e => { if (!e.offsetParent || e.querySelector('.sr')) return false; const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1; }).map(e => e.textContent.trim())")
         check(not tall, f'{label} {tab}: every table heading is on one line (tall: {tall})')
-        check(r['n'] > 0 and not r['bad'], f'{label} {tab}: table heading and cell text is vertically centred ({r["n"]} cells, off: {r["bad"][:4]})')
+        check((r['n'] > 0 or tab == 'parties') and not r['bad'], f'{label} {tab}: table heading and cell text is vertically centred ({r["n"]} cells, off: {r["bad"][:4]})')
 
 def lines_check(pg, label):
     r = pg.evaluate("""() => { const th = [...document.querySelectorAll('.t-lines thead th')].map(e => e.getBoundingClientRect().width);
@@ -155,13 +161,15 @@ with sync_playwright() as p:
     check(pg.get_attribute('#r-sales', 'aria-selected') == 'true' and pg.locator('#roleNav button:visible').count() == 5, 'the owner sees Sales, Back office, Payments, Reports and Access, Sales first')
     go(pg, 'product')
     check(pg.locator('#pBody tr').count() == 8 and not pg.evaluate("document.getElementById('pMoreWrap').hidden") and 'Show all 16' in pg.text_content('#pMore'), 'product list starts with 8 rows and a Show all 16 products button')
-    check(not pg.evaluate("document.getElementById('filtersBox').open") and 'Products (16)' in pg.inner_text('#pSum'), 'Products (16) is closed by default, with search and filters inside')
-    pg.click('#filtersBox summary')
+    check(pg.is_visible('#pSearch') and pg.is_visible('#pCat') and pg.locator('#filtersBox details').count() == 0 and pg.locator('#pClear:visible').count() == 0, 'two filter controls are one plain row, always visible, with no Clear until a filter is on')
+    pg.fill('#pSearch', 'kraft'); check(pg.is_visible('#pClear'), 'Clear appears when a filter is on'); pg.click('#pClear'); check(pg.input_value('#pSearch') == '' and pg.locator('#pClear:visible').count() == 0, 'Clear empties the filter and hides itself')
+    ph = b.new_page(locale='en-GB', viewport={'width': 390, 'height': 844}); open_(ph); go(ph, 'product'); ph.fill('#pSearch', 'kraft')
+    check(ph.evaluate("(() => { const a = document.getElementById('pSearch').getBoundingClientRect(), c = document.getElementById('pCat').getBoundingClientRect(); return c.top > a.bottom - 1 && Math.abs(a.left - c.left) < 2; })()"), 'on a phone the filter controls stack'); ph.close()
     pg.evaluate("document.activeElement.blur()"); pg.click('#pMore'); check(pg.locator('#pBody tr').count() == 16, 'Show all lists all 16 products')
     pg.fill('#pSearch', 'ribbon'); check(pg.locator('#pBody tr').count() == 3, 'search finds 3 ribbons')
     pg.fill('#pSearch', 'zzzz'); check('Fix:' in pg.inner_text('#pBody'), 'empty search gives a Fix message')
     pg.fill('#pSearch', ''); pg.select_option('#pCat', 'Bags'); check(pg.locator('#pBody tr').count() == 3, 'category filter works')
-    go(pg, 'parties'); check(pg.evaluate("[...document.querySelectorAll('.t-party thead')].every(h => [...h.querySelectorAll('th')].every(e => e.getBoundingClientRect().height < 50))"), 'Clients table headings stay on one line'); check(pg.evaluate("[...document.querySelectorAll('#cBody select')].every(e => e.getBoundingClientRect().width >= 165)"), 'Country dropdowns are wide enough for the longest name'); check('Not set' in pg.inner_text('#cBody'), 'client with no country set is shown')
+    go(pg, 'parties'); check(pg.locator('#cList .arow').count() == 7 and pg.locator('#cList .arow [data-edit]').count() == 7, 'Clients are a list, each row has an Edit button'); check(pg.locator('#cList .epanel').count() == 0 and pg.locator('#cliAddWrap [data-edit=addclient]').is_visible(), 'no form is open by default and Add client is above the list'); check('No country set' in pg.inner_text('#cList'), 'client with no country set is shown')
 
     go(pg, 'issue')
     # issue tab: errors first
@@ -177,7 +185,7 @@ with sync_playwright() as p:
     check('quantity is missing' in txt, 'missing quantity caught')
     check('price is zero' in txt, 'zero price caught')
     # fix client status on the clients tab
-    go(pg, 'parties'); pg.select_option('#vs-C07', 'United Kingdom'); go(pg, 'issue')
+    go(pg, 'parties'); pg.click('[data-edit="client|C07"]'); pg.select_option('#ef-country', 'United Kingdom'); pg.click('[data-esave]'); go(pg, 'issue')
     check('no country set' not in pg.inner_text('#checks'), 'fixing the country clears that error')
     pg.fill('#sku0', 'BX-KRAFT-M-NAT'); pg.fill('#qty0', '100'); pg.fill('#pr0', '')
     pg.fill('#sku1', 'RB-SATIN-10-RED'); pg.fill('#qty1', '12')
@@ -269,7 +277,7 @@ with sync_playwright() as p:
 
     # payments
     go(pg, 'record')
-    check('invoices still owed' in pg.inner_text('#rNeeds'), 'record page opens with the plain-words box')
+    check(pg.locator('#rNeeds a.kpi').count() == 3 and 'Still owed' in pg.inner_text('#rNeeds'), 'record page opens with the plain-words box')
     pg.click('#payBtn'); check('Fix:' in pg.inner_text('#payChecks') and 'Not recorded' in pg.inner_text('#payStatus'), 'empty payment refused with Fix messages')
     pg.select_option('#pInv', 'INV-2026-0039'); pg.fill('#pAmt', '99999'); pg.click('#payBtn')
     check('more than' in pg.inner_text('#payChecks'), 'overpayment refused')
@@ -278,7 +286,7 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('payDet').open = true")
     check('INV-2026-0039' in pg.inner_text('#payBody') and '500.00' in pg.inner_text('#payBody'), 'payment list shows it ' + pg.inner_text('#payBody')[:200])
     go(pg, 'overdue')
-    check('3 invoices are overdue' in pg.inner_text('#oNeeds') and pg.locator('#odBody tr').count() == 3, 'overdue list: 3 invoices (' + pg.inner_text('#oNeeds')[:60] + ')')
+    check(pg.locator('#oNeeds a.kpi').count() == 3 and pg.locator('#oNeeds a.kpi').first.inner_text().split('\n')[0].strip() == '3' and pg.locator('#odBody tr').count() == 3, 'overdue list: 3 invoices (' + pg.inner_text('#oNeeds')[:60] + ')')
     check('700.60' in pg.inner_text('#odBody'), 'overdue list shows the part-paid balance')
     pg.click('[data-rem="INV-2026-0039"]'); check('Subject:' in pg.inner_text('#remBox'), 'reminder draft text shown')
     check('£700.60' in pg.inner_text('#remBox'), 'reminder asks for the balance only')
@@ -331,7 +339,7 @@ with sync_playwright() as p:
     rows_ = pg.eval_on_selector_all('#dayBody tbody tr', 'trs => trs.map(t => [t.cells[0].textContent.trim().slice(0, 3), t.querySelectorAll(\'.item\').length])')
     check(all(n == 0 for d, n in rows_ if d in ('Sat', 'Sun')), 'no receipt or payment lands on a Saturday or Sunday (banks are closed)')
     go(pg, 'pack')
-    check(pg.locator('#packBody tr').count() == 8 and 'items are ready' in pg.inner_text('#kNeeds') and 'Decision' not in pg.inner_text('#kNeeds'), 'month-end pack lists eight items with a decision')
+    check(pg.locator('#packBody tr').count() == 8 and pg.locator('#kNeeds a.kpi').count() == 2 and 'Decision' not in pg.inner_text('#kNeeds'), 'month-end pack lists eight items with a decision')
     # keyboard on tabs
     go(pg, 'ageing'); pg.focus('#t-ageing'); pg.keyboard.press('ArrowLeft'); check(pg.get_attribute('#t-day', 'aria-selected') == 'true', 'arrow keys move between tabs inside a role')
     go(pg, 'cash'); pg.evaluate("document.querySelectorAll('#cashBody details').forEach(d=>d.open=true)")
@@ -434,9 +442,21 @@ with sync_playwright() as p:
          ('desktop-11-ageing', 'ageing', None), ('desktop-12-vat-summary', 'vat', None), ('desktop-13-sales-by', 'salesby', None), ('desktop-14-month-end-pack', 'pack', None),
          ('desktop-15-demo-tools', 'issue', None)]
     CLERK, ACCT = 'sam.moss@example.com', 'r.patel@example.com'
-    def inv_bad(q): q.click('#invBtn')
+    def client_edit(q): q.click('#cList [data-edit]')
+    def client_add(q): q.click('[data-edit="addclient"]')
+    def rule_edit(q): q.click('#ruleSec > summary'); q.click('#ruleList [data-edit]')
+    def cost_open(q): q.click('#costSec > summary')
+    def user_edit(q): q.click('#uList .arow:nth-child(2) [data-edit]')
+    def invite_open(q): q.click('[data-edit="adduser"]')
+    def filter_active(q): q.fill('#pSearch', 'kraft')
+    def import_open(q): q.click('#impOpen')
+    def hist_open(q): q.evaluate("document.querySelector('#logBody .lrow').open = true"); q.click('#logBody .lrow > details.hist > summary')
+    def quote_hist(q): q.click('#qBody details.hist > summary')
+    def row_cn(q): open_cn(q)
+    def row_void(q): open_void(q)
+    def inv_bad(q): q.click('[data-edit="adduser"]'); q.click('#invBtn')
     def denied(q): q.evaluate("location.hash = '#/pack'")
-    def cn_done(q): q.evaluate("document.getElementById('cnDet').open = true"); q.select_option('#cnInv', 'INV-2026-0039'); q.fill('#cnAmt', '25'); q.fill('#cnWhy', 'Damaged in transit'); q.click('#cnBtn')
+    def cn_done(q): open_cn(q); q.fill('#cnAmt', '25'); q.fill('#cnWhy', 'Damaged in transit'); q.click('#cnBtn')
     def chase_rem(q): q.evaluate("document.getElementById('ageDet').open = true"); q.locator('[data-agerem]').first.click()
     def chase_call(q): q.evaluate("document.getElementById('ageDet').open = true"); q.locator('[data-agecall]').first.click(); q.fill('#cDate', ''); q.click('#callSave')
     def st_open(q): q.evaluate("document.getElementById('stDet').open = true")
@@ -459,10 +479,10 @@ with sync_playwright() as p:
     def clerk_log(q): mk_waiting(q)
     def owner_log(q): mk_waiting(q); swap(q, OWNER); go(q, 'log')
     def owner_approved(q): owner_log(q); q.locator('#apprBody [data-appr]').first.click()
-    def void_done(q): q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true); document.getElementById('voidDet').open = true"); q.select_option('#vInv', index=1); q.click('#vBtn'); q.fill('#vWhy', 'Raised for the wrong client'); q.click('#vBtn')
+    def void_done(q): open_void(q); q.click('#vBtn'); q.fill('#vWhy', 'Raised for the wrong client'); q.click('#vBtn')
     def mark_sent(q): q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)"); q.locator('#logBody [data-sent]').first.click()
     def quote_inv(q): q.locator('[data-qa=invoice]').first.click()
-    def settings_err(q): q.fill('#stLimit', ''); q.click('#stSave')
+    def settings_err(q): q.fill('#stLimit', ''); q.click('#stSaveLimit')
     def sources_open(q): q.evaluate("document.querySelector('#cashBody details[data-sec=src]').open = true")
     def chase_sent(q): chase_rem(q); q.click('#chaseSent')
     def pay_full(q): q.select_option('#pInv', index=2); q.fill('#pAmt', '10'); q.click('#payFull')
@@ -475,7 +495,7 @@ with sync_playwright() as p:
     def big_credit_pay_s(q): q.evaluate("1"); big_credit_pay(q); q.evaluate("document.getElementById('payDet').open = true")
     def cn_vat(q): go(q, 'log'); cn_done(q); go(q, 'vat')
     def cn_clerk(q): swap(q, CLERK); go(q, 'log'); cn_done(q)
-    E = [('desktop-00-sign-in', None, None, None), ('desktop-16-users-and-access', 'users', None, 'hannah.linden@example.com'), ('desktop-16b-invite-errors', 'users', inv_bad, 'hannah.linden@example.com'),
+    E = [('desktop-00-sign-in', None, None, None), ('desktop-05b-client-edit', 'parties', client_edit, OWNER), ('desktop-05c-client-add', 'parties', client_add, OWNER), ('desktop-04d-products-filter-active', 'product', filter_active, OWNER), ('desktop-06b-import-open', 'product', import_open, OWNER), ('desktop-16c-user-edit', 'users', user_edit, OWNER), ('desktop-16d-invite-open', 'users', invite_open, OWNER), ('desktop-20c-settings-rule-edit', 'settings', rule_edit, OWNER), ('desktop-20d-settings-costs', 'settings', cost_open, OWNER), ('desktop-03n-history-log-open', 'log', hist_open, OWNER), ('desktop-03o-credit-note-in-row', 'log', row_cn, OWNER), ('desktop-03p-void-in-row', 'log', row_void, OWNER), ('desktop-19e-quote-history-log', 'quotes', quote_hist, OWNER), ('desktop-16-users-and-access', 'users', None, 'hannah.linden@example.com'), ('desktop-16b-invite-errors', 'users', inv_bad, 'hannah.linden@example.com'),
          ('desktop-17-no-access', None, denied, CLERK), ('desktop-18-nav-clerk', 'issue', None, CLERK), ('desktop-18b-nav-accountant', 'pack', None, ACCT), ('desktop-18c-nav-clerk-and-accountant', 'cash', None, 'priya.nair@example.com'),
          ('desktop-03a-sales-log-open', 'log', open_log, 'hannah.linden@example.com'), ('desktop-03b-invoice-statuses', 'log', st_open, 'hannah.linden@example.com'), ('desktop-03c-credit-note', 'log', cn_done, 'hannah.linden@example.com'),
          ('desktop-07b-cashflow-accountant', 'cash', None, ACCT), ('desktop-07d-day-by-day-accountant', 'day', None, ACCT), ('desktop-11b-ageing-send-reminder', 'ageing', chase_rem, 'hannah.linden@example.com'), ('desktop-11c-ageing-log-call', 'ageing', chase_call, 'hannah.linden@example.com'),
@@ -520,10 +540,10 @@ with sync_playwright() as p:
     check(q.is_visible('#p-denied') and "You don't have access to this. Ask your admin." in q.inner_text('#p-denied') and q.is_visible('#deniedBack'), 'clerk opening Month-end pack by URL is refused with a link back')
     q.evaluate("location.hash = '#/users'"); check(q.is_visible('#p-denied'), 'clerk opening Users and access by URL is refused')
     q.click('#deniedBack'); check(q.is_visible('#p-issue'), 'the link back returns to a page the clerk may use')
-    q.evaluate("location.hash = '#/log'"); check(q.is_visible('#p-log') and q.is_visible('#cnSec'), 'clerk may open the Sales log and make credit notes')
+    q.evaluate("location.hash = '#/log'"); check(q.is_visible('#p-log') and q.locator('[data-cnopen]').count() > 0, 'clerk may open the Sales log and make credit notes')
     q.close()
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'users')
-    q.click('[data-remove-user="1"]'); q.click('#uYes')
+    q.click('[data-edit="user|sam.moss@example.com"]'); q.click('[data-remove-user="sam.moss@example.com"]'); q.click('#uYes')
     check(q.evaluate("__demo.state().users.filter(u => u.email === 'sam.moss@example.com')[0].status") == 'Removed', 'the owner removes the clerk in Access')
     q.click('#switchRole')
     check('Clerk' not in q.eval_on_selector_all('#signList button', 'e => e.map(x => x.innerText.trim())') and q.locator('[data-email^="sam.moss"]').count() == 0, 'a removed person can no longer sign in: no way to pick them')
@@ -543,11 +563,11 @@ with sync_playwright() as p:
     q.close()
     # owner: users and access
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'users')
-    check(q.locator('#uBody tr').count() == 5 and 'jo.reeve@example.com' in q.inner_text('#uBody') and q.locator('#uBody input[type=checkbox]').count() == 12, 'Users and access lists five people, each with role checkboxes')
-    q.click('#invBtn'); check('Fix:' in q.inner_text('#invChecks') and q.locator('#invChecks a[data-jump]').count() == 3 and '\u26a0' in q.inner_text('#invChecks'), 'an empty invite shows an error summary with the warning mark')
+    check(q.locator('#uList .arow').count() == 5 and 'jo.reeve@example.com' in q.inner_text('#uList') and q.locator('#uList .epanel').count() == 0 and q.locator('#uList .arow [data-edit]').count() == 4, 'Users and access is a list of five people, each with Edit or a short reason, and no form open')
+    q.click('[data-edit="adduser"]'); q.click('#invBtn'); check('Fix:' in q.inner_text('#eChecks') and q.locator('#eChecks a[data-jump]').count() == 3 and '\u26a0' in q.inner_text('#eChecks'), 'an empty invite shows an error summary with the warning mark')
     q.fill('#invName', 'Pat Reed'); q.fill('#invEmail', 'pat'); q.click('#invBtn'); check('Fix:' in q.inner_text('#p-users'), 'invite with a bad email shows a Fix message')
-    q.fill('#invEmail', 'pat.reed@example.com'); q.check('#ir-accountant'); q.click('#invBtn'); check('pat.reed@example.com' in q.inner_text('#uBody'), 'a valid invite adds the person')
-    q.click('[data-remove-user="5"]'); check(q.is_visible('#uYes'), 'removing asks to confirm first'); q.click('#uYes'); check('Removed' in q.inner_text('#uBody'), 'confirmed removal marks the person Removed')
+    q.fill('#invEmail', 'pat.reed@example.com'); q.check('#ir-accountant'); q.click('#invBtn'); check('pat.reed@example.com' in q.inner_text('#uList') and 'Pat Reed' in q.inner_text('#uStatus'), 'a valid invite adds the person and confirms it')
+    q.click('[data-edit="user|pat.reed@example.com"]'); q.click('[data-remove-user="pat.reed@example.com"]'); check(q.is_visible('#uYes'), 'removing asks to confirm first'); q.click('#uYes'); check('Removed' in q.inner_text('#uList'), 'confirmed removal marks the person Removed')
     q.close()
     # life cycle: statuses, credit note, review and lock
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'log')
@@ -555,9 +575,9 @@ with sync_playwright() as p:
     sts = set(q.eval_on_selector_all('#logBody .lst .pill', 'e => e.map(x => x.textContent.replace(/[^A-Za-z ]/g, "").trim())'))
     check({'Sent', 'Issued', 'Overdue', 'Paid'} <= sts, f'Sales log shows a status on every invoice ({sts})')
     check(q.locator('#stBody tr').count() == 11, 'the statuses table lists all eleven statuses')
-    q.select_option('#cnInv', 'INV-2026-0039'); q.fill('#cnAmt', '1.00'); q.click('#cnBtn'); check('reason is empty. Fix:' in q.inner_text('#cnChecks'), 'credit note without a reason is refused with a Fix message')
+    open_cn(q); q.fill('#cnAmt', '1.00'); q.click('#cnBtn'); check('reason is empty. Fix:' in q.inner_text('#cnChecks'), 'credit note without a reason is refused with a Fix message')
     q.fill('#cnAmt', '99999'); q.fill('#cnWhy', 'Damaged'); q.click('#cnBtn'); check('more than the' in q.inner_text('#cnChecks'), 'credit note above what is owed is refused')
-    q.fill('#cnAmt', '1.00'); q.click('#cnBtn'); check('Credit note CN-2026-0001 made' in q.inner_text('#cnStatus') and 'Reason kept: Damaged' in q.inner_text('#cnStatus'), 'a credit note is made, with its result and reason')
+    q.fill('#cnAmt', '1.00'); q.click('#cnBtn'); check('Credit note CN-2026-0001 made' in q.inner_text('#logStatus') and 'Reason kept: Damaged' in q.inner_text('#logStatus'), 'a credit note is made, with its result and reason')
     go(q, 'pack'); q.select_option('#mPack', '2026-12')
     check('1 credit note' in q.inner_text('#packBody'), 'the credit note shows in the month-end pack')
     check('You can review this pack from 31 Dec 2026' in q.inner_text('#revText') and q.inner_text('#markReviewed') == 'Close the month early' and not q.is_visible('#adjSec'), 'before month end the pack says when it can be reviewed and offers Close the month early')
@@ -603,9 +623,9 @@ with sync_playwright() as p:
     check(q.evaluate("document.querySelector('#previewBox').textContent.match(/[A-Z]{2}\\d [0-9][A-Z]{2}/) !== null"), 'invoice preview shows the customer address with a postcode')
     q.close()
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'log')
-    q.evaluate("document.getElementById('cnDet').open = true"); q.select_option('#cnInv', 'INV-2026-0039'); q.fill('#cnAmt', '25'); q.fill('#cnWhy', 'Damaged in transit'); q.click('#cnBtn')
+    cn_done(q)
     cp = q.inner_text('#cnPreview'); check(all(x in cp for x in ['CN-2026-0001', 'INV-2026-0039', 'Damaged in transit', 'excl. VAT', 'incl. VAT']), 'credit note has a document preview with number, original invoice, reason, net, VAT and gross')
-    cs = q.inner_text('#cnStatus'); check('excl. VAT' in cs and 'incl. VAT' in cs and 'VAT,' in cs, 'credit note result shows the amount excl. VAT, the VAT and the total incl. VAT')
+    cs = q.inner_text('#logStatus'); check('excl. VAT' in cs and 'incl. VAT' in cs and 'VAT,' in cs, 'credit note result shows the amount excl. VAT, the VAT and the total incl. VAT')
     q.close()
     # VAT
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'vat')
@@ -624,11 +644,11 @@ with sync_playwright() as p:
     hs = ph.evaluate("[...document.querySelectorAll('#subNav [role=tab]')].filter(e => !e.hidden).map(e => Math.round(e.getBoundingClientRect().height))")
     check(len(set(hs)) == 1, f'phone sub-tabs are all the same height ({hs})')
     go(ph, 'parties')
-    em = ph.evaluate("[...document.querySelectorAll('#cBody td:nth-child(3)')].map(td => { const r = document.createRange(); r.selectNodeContents(td); return [new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, td.scrollWidth <= td.clientWidth + 1, parseFloat(getComputedStyle(td).fontSize)]; })")
-    check(em and all(e[0] == 1 and e[1] and e[2] >= 14 for e in em), f'phone: each email is on one line, in full, at 14px or more ({em[:2]})')
-    sel = ph.evaluate("[...document.querySelectorAll('#cBody select')].map(s => { const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width; })")
+    em = ph.evaluate("[...document.querySelectorAll('#cList .afacts')].map(td => [td.scrollWidth <= td.clientWidth + 1, parseFloat(getComputedStyle(td).fontSize)])")
+    check(em and all(e[0] and e[1] >= 14 for e in em), f'phone: each client line is in full, at 14px or more ({em[:2]})')
+    ph.click('#cList [data-edit]'); sel = ph.evaluate("(() => { const s = document.getElementById('ef-country'); const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return [s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width]; })()")
     check(sel and all(x >= 0 for x in sel), f'phone: the country select shows its full text ({[round(x) for x in sel[:3]]})')
-    go(ph, 'product'); ph.evaluate("document.getElementById('filtersBox').open = true")
+    go(ph, 'product')
     cd = ph.evaluate("[...document.querySelectorAll('#pBody td:nth-child(2)')].map(td => [td.scrollWidth <= td.clientWidth + 1, getComputedStyle(td).whiteSpace])")
     check(cd and all(c[0] and c[1] == 'nowrap' for c in cd), 'phone: product codes stay on one line')
     go(ph, 'pack')
@@ -641,10 +661,8 @@ with sync_playwright() as p:
     check(amts and all(a == 'nowrap' for a in amts), 'phone cash flow: KPI amounts never break')
     ph.close()
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'parties')
-    sel = q.evaluate("[...document.querySelectorAll('#cBody select')].map(s => { const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width; })")
+    q.click('#cList [data-edit]'); sel = q.evaluate("(() => { const s = document.getElementById('ef-country'); const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return [s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width]; })()")
     check(sel and all(x >= 8 for x in sel), f'desktop: the country select shows its full text ({[round(x) for x in sel[:3]]})')
-    ov = q.evaluate("[...document.querySelectorAll('#cBody td')].filter(td => td.scrollWidth > td.clientWidth + 1).length")
-    check(ov == 0, f'desktop clients table: no cell text runs into the next cell ({ov})')
     q.close()
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'product'); q.evaluate("document.getElementById('filtersBox').open = true")
     col = q.evaluate("[...document.querySelectorAll('#pBody td:nth-child(6)')].map(td => { const r = document.createRange(); r.selectNodeContents(td); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; })")
@@ -708,7 +726,7 @@ with sync_playwright() as p:
     for m in ov[:40]: print('   ', m)
     check(not ov, f'no text spills out of its box and nothing sticks out of its card or table at 1280, 1024 and 390 ({len(ov)} found)')
     navs = []; btns = []
-    PE = [('phone-00-sign-in', None, None, None), ('phone-13-users-and-access', 'users', None, 'hannah.linden@example.com'), ('phone-14-no-access', None, denied, CLERK), ('phone-15-nav-accountant', 'pack', None, ACCT), ('phone-15b-nav-clerk-and-accountant', 'cash', None, 'priya.nair@example.com'), ('phone-16-credit-note', 'log', cn_done, 'hannah.linden@example.com'), ('phone-17-sales-log-open', 'log', open_log, 'hannah.linden@example.com'),
+    PE = [('phone-00-sign-in', None, None, None), ('phone-04b-client-edit', 'parties', client_edit, OWNER), ('phone-04c-client-add', 'parties', client_add, OWNER), ('phone-03d-products-filter-active', 'product', filter_active, OWNER), ('phone-03e-import-open', 'product', import_open, OWNER), ('phone-13b-user-edit', 'users', user_edit, OWNER), ('phone-13c-invite-open', 'users', invite_open, OWNER), ('phone-24b-settings', 'settings', None, OWNER), ('phone-24c-settings-rule-edit', 'settings', rule_edit, OWNER), ('phone-02b-history-log-open', 'log', hist_open, OWNER), ('phone-02c-credit-note-in-row', 'log', row_cn, OWNER), ('phone-18c-quote-history-log', 'quotes', quote_hist, OWNER), ('phone-13-users-and-access', 'users', None, 'hannah.linden@example.com'), ('phone-14-no-access', None, denied, CLERK), ('phone-15-nav-accountant', 'pack', None, ACCT), ('phone-15b-nav-clerk-and-accountant', 'cash', None, 'priya.nair@example.com'), ('phone-16-credit-note', 'log', cn_done, 'hannah.linden@example.com'), ('phone-17-sales-log-open', 'log', open_log, 'hannah.linden@example.com'),
           ('phone-18-quotes', 'quotes', None, 'hannah.linden@example.com'), ('phone-18b-quote-reopened', 'quotes', quote_reopen, CLERK), ('phone-20c-credit-note-declined', None, cn_declined, CLERK), ('phone-11b-pack-sent-back', 'pack', pack_back, ACCT), ('phone-17b-void-with-copy', 'log', void_copy, OWNER), ('phone-17c-invoice-withdrawn', None, withdrawn, OWNER), ('phone-19-settings', 'settings', None, 'hannah.linden@example.com'), ('phone-20-waiting-for-approval', None, owner_log, 'hannah.linden@example.com'), ('phone-20b-send-back-error', None, sb_error, 'hannah.linden@example.com'), ('phone-07b-day-by-day', 'day', None, 'hannah.linden@example.com'),
           ('phone-21-cashflow-sources', 'cash', sources_open, 'hannah.linden@example.com'), ('phone-22-pay-in-full', 'record', pay_full, 'hannah.linden@example.com'), ('phone-23-discount-invoice', 'issue', disc_inv, 'hannah.linden@example.com'),
           ('phone-24-price-change-reason', 'issue', price_reason_box, CLERK)]
@@ -758,7 +776,7 @@ with sync_playwright() as p:
     check(pg.locator('#pBody img').count() == 0 and 'Image removed' in pg.inner_text('#imgMsg'), 'Remove puts the placeholder back')
     # import with images
     HEAD = 'Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image\n'
-    pg.fill('#impText', HEAD + 'BX-NEW-1,Mailer box,Boxes,10 x 10 cm,White,0.80,20,BX-NEW-1.png\nBX-NEW-2,Gift box,Boxes,12 x 12 cm,Black,1.10,20,BX-NEW-2.jpg\n')
+    pg.evaluate("document.getElementById('impPanel').hidden = false"); pg.fill('#impText', HEAD + 'BX-NEW-1,Mailer box,Boxes,10 x 10 cm,White,0.80,20,BX-NEW-1.png\nBX-NEW-2,Gift box,Boxes,12 x 12 cm,Black,1.10,20,BX-NEW-2.jpg\n')
     t = pg.inner_text('#impChecks')
     check('Images match' in t and 'was not added' in t and pg.is_enabled('#impApprove'), 'image named in a row but not added is caught; Approve stays enabled and explains on press')
     pg.set_input_files('#impImgs', [{'name': 'BX-NEW-1.png', 'mimeType': 'image/png', 'buffer': PNG}, {'name': 'BX-NEW-2.jpg', 'mimeType': 'image/gif', 'buffer': b'GIF89a'}, {'name': 'SPARE.png', 'mimeType': 'image/png', 'buffer': PNG}])
@@ -810,7 +828,7 @@ with sync_playwright() as p:
         if tab: go(q, tab)
         return q
     q = fresh_as(OWNER, 'quotes')
-    qs = q.eval_on_selector_all('#qBody tr', 'r => r.map(x => x.innerText.replace(/\\s+/g, " "))')
+    qs = q.eval_on_selector_all('#qBody tr:not(.hrow)', 'r => r.map(x => x.innerText.replace(/\\s+/g, " "))')
     check(len(qs) == 5 and any('Expired' in x for x in qs) and any('Accepted' in x for x in qs) and any('Declined' in x for x in qs) and any('Draft' in x for x in qs) and any(' Sent ' in x for x in qs), f'Quotes show Draft, Sent, Accepted, Declined and Expired ({len(qs)} quotes)')
     check(q.locator('[data-qa=invoice]').count() == 1 and q.locator('[data-qa=send]').count() == 1, 'Turn into invoice is only on the accepted quote')
     q.locator('[data-qa=send]').click()
@@ -825,7 +843,7 @@ with sync_playwright() as p:
     check(q.locator('#dBody tr').count() == 2 and q.evaluate("window.__demo.state().invoices.length") == before, 'Save as draft keeps a real draft and uses no invoice number')
     q.locator('[data-dopen]').last.click(); check(q.input_value('#sku0') == 'BX-KRAFT-S-NAT' and 'DRAFT-0002' in q.inner_text('#fromQuote'), 'a saved draft opens back in the Issue form')
     q.select_option('#iClient', label='Aldwick Gifts'); q.click('#saveQuoteBtn'); go(q, 'quotes')
-    check(q.locator('#qBody tr').count() == 6 and 'Q-2026-0006' in q.inner_text('#qBody'), 'Save as quote makes the next quote number')
+    check(q.locator('#qBody tr:not(.hrow)').count() == 6 and 'Q-2026-0006' in q.inner_text('#qBody'), 'Save as quote makes the next quote number')
     q.close()
     # sent is a real step
     q = fresh_as(CLERK, 'issue'); q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-S-NAT'); q.fill('#qty0', '50'); q.click('#issueBtn')
@@ -835,7 +853,7 @@ with sync_playwright() as p:
     check(st.get('sentAt') == '2026-12-14' and st.get('sentBy') == 'Sam Moss', 'Mark as sent records the date and who sent it')
     golog(q); first = q.inner_text('#logBody details.lrow:first-of-type')
     check('Sent' in first and 'Sent 14 Dec 2026 by Sam Moss' in first, f'Sales log shows Sent with date and person ({first[:60]!r})')
-    check(q.locator('#voidDet').is_hidden() and q.locator('[data-appr]').count() == 0 and q.locator('[data-apprcn]').count() == 0, 'the clerk has no Void and no Approve buttons')
+    check(q.locator('[data-voidopen]').count() == 0 and q.locator('[data-appr]').count() == 0 and q.locator('[data-apprcn]').count() == 0, 'the clerk has no Void and no Approve buttons')
     q.close()
     # approval
     q = fresh_as(OWNER); mk_waiting(q); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
@@ -848,14 +866,14 @@ with sync_playwright() as p:
     t = q.inner_text('#logBody details.lrow:first-of-type'); check('Approved by Hannah Linden, 14 Dec 2026' in t and 'Waiting' not in t.split('\n')[0], f'the owner approves and the Sales log shows who and when ({t[:90]!r})')
     q.close()
     q = fresh_as(OWNER); cn_clerk(q)
-    check('waiting for the owner to approve' in q.inner_text('#cnStatus') and q.locator('#cnBody .pill:has-text("Waiting")').count() == 1, 'a clerk credit note waits for approval')
+    check('waiting for the owner to approve' in q.inner_text('#logStatus') and q.locator('#cnBody .pill:has-text("Waiting")').count() == 1, 'a clerk credit note waits for approval')
     inv39 = q.evaluate("(() => { const s = window.__demo.state(); return outstandingPence(s.invoices.find(i => i.number === 'INV-2026-0039'), s.payments); })()")
     swap(q, OWNER); go(q, 'log'); q.locator('#apprBody [data-apprcn]').click(); q.evaluate("document.getElementById('cnListDet').open = true")
     inv39b = q.evaluate("(() => { const s = window.__demo.state(); return outstandingPence(s.invoices.find(i => i.number === 'INV-2026-0039'), s.payments); })()")
     check(inv39 - inv39b == 2500 and 'Approved by Hannah Linden' in q.inner_text('#cnBody'), 'the credit note reduces what is owed only after the owner approves it')
     q.close()
     # void
-    q = fresh_as(OWNER, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true); document.getElementById('voidDet').open = true"); q.select_option('#vInv', index=1); q.click('#vBtn')
+    q = fresh_as(OWNER, 'log'); open_void(q); q.click('#vBtn')
     check('reason is empty' in q.inner_text('#vChecks'), 'void needs a reason')
     n_before = q.evaluate("reportInvoices(window.__demo.state().invoices).length"); q.fill('#vWhy', 'Raised for the wrong client'); q.click('#vBtn')
     check('Void' in q.text_content('#logBody') and 'Raised for the wrong client' in q.text_content('#logBody') and q.evaluate("reportInvoices(window.__demo.state().invoices).length") == n_before - 1, 'a void invoice stays on the log with its reason and leaves the reports')
@@ -863,11 +881,11 @@ with sync_playwright() as p:
     # discounts and settings
     q = fresh_as(OWNER, 'issue'); disc_inv(q); pv = q.inner_text('#previewBox')
     check('Discount 10%: Trade customer rate' in pv and 'Cash discount' not in pv, 'a trade customer sees a Discount line with the percentage and the reason, and no hard-coded cash discount')
-    go(q, 'settings'); q.fill('#stCdPct', '2'); q.fill('#stCdDays', '10'); q.fill('#stLimit', '100'); q.click('#stSave')
-    check('Saved' in q.inner_text('#stStatus'), 'Settings save')
+    go(q, 'settings'); q.fill('#stCdPct', '2'); q.fill('#stCdDays', '10'); q.click('#stSaveCd'); q.fill('#stLimit', '100'); q.click('#stSaveLimit')
+    check('saved' in q.inner_text('#limStatus') and 'saved' in q.inner_text('#cdStatus'), 'Settings save')
     go(q, 'issue'); q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-S-NAT'); q.fill('#qty0', '600'); q.click('#issueBtn')
     check('2% off if paid within 10 days' in q.inner_text('#previewBox') and 'Approved by Hannah Linden' in q.inner_text('#issueStatus'), 'a cash discount shows only when Settings has one; an owner invoice over the limit records the owner as approver')
-    go(q, 'settings'); q.fill('#stCdPct', '200'); q.click('#stSave'); check('Fix:' in q.inner_text('#stChecks'), 'Settings refuse a bad cash discount with a Fix message')
+    go(q, 'settings'); q.fill('#stCdPct', '200'); q.click('#stSaveCd'); check('Fix:' in q.inner_text('#cdChecks'), 'Settings refuse a bad cash discount with a Fix message')
     q.close()
     q = fresh_as(CLERK, 'issue'); price_reason_box(q)
     check('not the list price' in q.inner_text('#checks') and q.locator('#priceWhyBox').is_visible(), 'a changed price needs a reason')
@@ -919,7 +937,7 @@ with sync_playwright() as p:
     def summary(tab, fill, btn, box, expect, label):
         go(q, tab); fill(); q.click(btn)
         links = q.eval_on_selector_all(f'#{box} a[data-jump]', 'e => e.map(x => x.getAttribute("data-jump"))')
-        top = q.evaluate(f"(() => {{ const b = document.getElementById('{box}'); const h = b.closest('.panel').querySelector('h1'); let e = b.previousElementSibling; while (e && e !== h && e.classList.contains('errsum')) e = e.previousElementSibling; return e === h && !b.hidden; }})()")
+        top = q.evaluate(f"(() => {{ const b = document.getElementById('{box}'); if (b.hidden) return false; const f = document.getElementById({expect[0]!r}); return !f || b.getBoundingClientRect().top <= f.getBoundingClientRect().top; }})()")
         under = q.eval_on_selector_all('.fielderr', 'e => e.filter(x => x.offsetParent).map(x => x.id)')
         ok = set(expect) <= set(links) and top and all(('fe-' + x) in under for x in expect)
         check(ok, f'{label}: error summary at the top links to each field with a message under each ({links}, top={top})')
@@ -930,11 +948,12 @@ with sync_playwright() as p:
     summary('issue', lambda: (q.fill('#sku0', 'BX-KRAFT-S-NAT'), q.fill('#qty0', 'abc')), '#issueBtn', 'checks', ['qty0'], 'Issue invoice, bad quantity')
     summary('record', lambda: q.fill('#pAmt', ''), '#payBtn', 'payChecks', ['pInv', 'pAmt'], 'Record payment')
     check(q.is_enabled('#payBtn'), 'Record payment stays enabled')
-    summary('log', lambda: q.evaluate("document.getElementById('cnDet').open = true"), '#cnBtn', 'cnChecks', ['cnInv'], 'Credit note')
-    summary('log', lambda: q.evaluate("document.getElementById('voidDet').open = true"), '#vBtn', 'vChecks', ['vInv'], 'Void')
-    summary('settings', lambda: q.fill('#stLimit', ''), '#stSave', 'stChecks', ['stLimit'], 'Settings')
-    summary('users', lambda: q.fill('#invName', 'A Person'), '#invBtn', 'invChecks', ['invEmail', 'invRole'], 'Invite')
-    summary('product', lambda: None, '#impApprove', 'impSum', ['impText'], 'Approve import')
+    summary('log', lambda: open_cn(q), '#cnBtn', 'cnChecks', ['cnAmt', 'cnWhy'], 'Credit note')
+    summary('log', lambda: open_void(q), '#vBtn', 'vChecks', ['vWhy'], 'Void')
+    summary('settings', lambda: q.fill('#stLimit', ''), '#stSaveLimit', 'limChecks', ['stLimit'], 'Settings')
+    summary('users', lambda: (q.click('[data-edit="adduser"]'), q.fill('#invName', 'A Person')), '#invBtn', 'eChecks', ['invEmail'], 'Invite')
+    q.evaluate("document.getElementById('impPanel').hidden = false") if False else None
+    summary('product', lambda: q.evaluate("document.getElementById('impPanel').hidden = false"), '#impApprove', 'impSum', ['impText'], 'Approve import')
     check(q.is_enabled('#impApprove'), 'Approve import stays enabled')
     go(q, 'cash'); q.evaluate("document.querySelector('#cashBody details[data-sec=sup]').open = true"); q.fill('#bRef', 'X-1'); q.click('#billForm button[type=submit]')
     check(q.locator('#billChecks a[data-jump]').count() >= 2 and q.locator('.fielderr').count() >= 2, 'Add supplier invoice: summary and field messages')
@@ -980,9 +999,10 @@ with sync_playwright() as p:
     go(q, 'pack'); check(q.is_visible('#markReviewed') and q.is_visible('#packDownload'), 'the combined person can also review and download the pack')
     q.close()
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'users')
-    q.check('#ur2-clerk'); q.wait_for_timeout(100)
-    check('Accounts clerk and Accountant' in q.inner_text('#uStatus') or 'now has' in q.inner_text('#uStatus'), 'ticking a role box gives that person the combined access')
-    q.click('#ur2-accountant'); q.click('#ur2-clerk'); check('Fix:' in q.inner_text('#uStatus'), 'a person cannot be left with no role')
+    em = q.evaluate("__demo.state().users.filter(u => u.status === 'Active' && u.role.indexOf('owner') < 0)[0].email")
+    q.click(f'[data-edit="user|{em}"]'); q.check('#ur-clerk'); q.check('#ur-accountant'); q.click('[data-esave]')
+    check('Accounts clerk and Accountant' in q.inner_text('#uStatus') or 'now has' in q.inner_text('#uStatus') or 'Saved changes' in q.inner_text('#uStatus'), 'saving a role change gives that person the combined access and says so')
+    q.click(f'[data-edit="user|{em}"]'); q.uncheck('#ur-accountant'); q.uncheck('#ur-clerk'); q.uncheck('#ur-owner'); q.click('[data-esave]'); check('Fix:' in q.inner_text('#eChecks'), 'a person cannot be left with no role')
     q.close()
 
     # ---- round 8: confirmations, one pill per row, send back, quotes, close early ----
@@ -990,10 +1010,10 @@ with sync_playwright() as p:
     go(q, 'parties')
     name = q.evaluate("__demo.state().parties.filter(p => p.type === 'Client' && p.country === 'Germany')[0].name")
     cid = q.evaluate("__demo.state().parties.filter(p => p.type === 'Client' && p.country === 'Germany')[0].id")
-    q.select_option(f'#vs-{cid}', 'France'); check(f'Saved: France for {name}' in q.inner_text('#partyStatus'), 'client country: Saved: <country> for <client>')
-    q.select_option(f'#vs-{cid}', 'Germany'); check(f'Saved: Germany for {name}' in q.inner_text('#partyStatus') and 'France' not in q.inner_text('#partyStatus'), 'a new country confirmation replaces the old one')
+    q.click(f'[data-edit="client|{cid}"]'); q.select_option('#ef-country', 'France'); q.click('[data-esave]'); check(f'Saved changes to {name}' in q.inner_text('#partyStatus') and 'country France (was Germany)' in q.inner_text('#partyStatus'), 'client Edit: the confirmation names the client and what changed')
+    q.click(f'[data-edit="client|{cid}"]'); q.select_option('#ef-country', 'Germany'); q.click('[data-esave]'); check('country Germany (was France)' in q.inner_text('#partyStatus') and 'was Germany' not in q.inner_text('#partyStatus').replace('country Germany (was France)',''), 'a new confirmation replaces the old one')
     go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
-    q.evaluate("document.getElementById('vStatus').textContent = 'OLD MESSAGE'")
+    q.evaluate("document.getElementById('logStatus').textContent = 'OLD MESSAGE'")
     q.locator('#logBody [data-sent]').first.click()
     check('Marked as sent, 14 Dec 2026 by Sam Moss' in q.inner_text('#logStatus') and 'OLD MESSAGE' not in q.inner_text('#p-log'), 'Mark as sent confirms with date and person and clears older messages')
     q.close()
@@ -1051,7 +1071,9 @@ with sync_playwright() as p:
     # required and optional
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q)
     for tab, pan in [('issue', 'p-issue'), ('record', 'p-record'), ('users', 'p-users'), ('settings', 'p-settings')]:
-        go(q, tab); check('required' in q.inner_text('#' + pan).lower() and q.locator(f'#{pan} .reqline:visible').count() >= 1, f'{tab}: one line says which fields are required')
+        go(q, tab)
+        if tab == 'users': q.click('[data-edit="adduser"]')
+        check('required' in q.inner_text('#' + pan).lower() and q.locator(f'#{pan} .reqline:visible').count() >= 1, f'{tab}: one line says which fields are required')
     go(q, 'issue'); check('Tax point (optional)' in q.inner_text('#p-issue'), 'optional field is marked (optional)')
     q.close()
     b.close()

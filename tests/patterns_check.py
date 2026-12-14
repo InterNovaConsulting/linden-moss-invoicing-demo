@@ -1,0 +1,107 @@
+"""Edit and add pattern, plus the History log name, at 1280 (mouse) and 390 (touch).
+List first; Edit opens one pre-filled panel under its row with one Save changes and one Cancel; one row open at a time;
+Add is one button above the list, closed by default; locked rows give a reason; first row is in the first screen at 1280;
+every per-item log is called History log and is closed by default.
+Run: python3 -I tests/patterns_check.py"""
+import pathlib, re, sys
+from playwright.sync_api import sync_playwright
+root = pathlib.Path(__file__).resolve().parent.parent
+url = (root / 'docs' / 'index.html').as_uri()
+problems = []
+def check(c, m):
+    if not c: print('FAIL ' + m); problems.append(m)
+    else: print('PASS ' + m)
+OWNER = 'hannah.linden@example.com'
+ROLE_OF = {'log': 'sales', 'quotes': 'sales', 'product': 'office', 'parties': 'office', 'users': 'access', 'settings': 'access', 'pack': 'reports'}
+BAD_NAMES = re.compile(r'decision log|activity log|audit trail|audit log|approval log|history$', re.I)
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for width, touch in ((1280, False), (390, True)):
+        L = f'{width}'
+        ctx = b.new_context(viewport={'width': width, 'height': 900 if width > 500 else 844}, locale='en-GB', has_touch=touch, is_mobile=touch)
+        pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(url); pg.click(f'[data-email="{OWNER}"]')
+        def tap(sel):
+            (pg.locator(sel).first.tap if touch else pg.locator(sel).first.click)()
+        def go(t):
+            tap('#r-' + ROLE_OF[t]); tap('#t-' + t)
+        go('settings'); check(not pg.evaluate("document.getElementById('ruleSec').open || document.getElementById('costSec').open") and re.search(r'\(\d+\)', pg.inner_text('#ruleSec > summary')) and re.search(r'\(\d+\)', pg.inner_text('#costSec > summary')), f'{L} settings: rules and regular costs are collapsed by default, with counts in the labels')
+        check(pg.locator('#stSaveLimit').is_visible() and pg.locator('#stSaveCd').is_visible(), f'{L} settings: small settings are compact cards, each with one Save')
+        # --- list first, one open at a time, Save changes and Cancel
+        for tab, listsel, kind in (('parties', '#cList', 'client'), ('users', '#uList', 'user'), ('settings', '#ruleList', 'rule'), ('settings', '#costList', 'cost')):
+            go(tab)
+            if tab == 'settings': pg.evaluate("document.querySelectorAll('#p-settings details.acc').forEach(d => d.open = false)"); (pg.locator('#ruleSec > summary' if kind == 'rule' else '#costSec > summary').tap if touch else pg.locator('#ruleSec > summary' if kind == 'rule' else '#costSec > summary').click)()
+            rows = pg.locator(f'{listsel} .arow')
+            check(rows.count() >= 2 and pg.locator(f'{listsel} .epanel').count() == 0, f'{L} {tab} {kind}: list first, no form open by default ({rows.count()} rows)')
+            if width == 1280:
+                top = pg.evaluate(f"document.querySelector('{listsel} .arow').getBoundingClientRect().top")
+                if tab == 'settings':
+                    pg.evaluate("document.querySelectorAll('#p-settings details.acc').forEach(d => d.open = false)")
+                    sm = pg.evaluate("[...document.querySelectorAll('#ruleSec > summary, #costSec > summary')].map(e => e.getBoundingClientRect().bottom)")
+                    check(all(x < 900 for x in sm), f'{L} settings: both groups (with counts) are on the first screen, closed by default ({[round(x) for x in sm]})')
+                    pg.evaluate("document.getElementById('%s').open = true" % ('ruleSec' if kind == 'rule' else 'costSec'))
+                else:
+                    check(top < 900, f'{L} {tab} {kind}: the first row is on the first screen, nothing to scroll past ({round(top)}px)')
+            eds = pg.locator(f'{listsel} .arow [data-edit]')
+            check(eds.count() >= 1, f'{L} {tab} {kind}: rows have Edit')
+            eds.nth(0).scroll_into_view_if_needed(); (eds.nth(0).tap if touch else eds.nth(0).click)()
+            panel = pg.locator(f'{listsel} .arow .epanel')
+            check(panel.count() == 1 and pg.locator(f'{listsel} .arow').nth(0).locator('.epanel').count() == 1, f'{L} {tab} {kind}: Edit opens one panel directly under its row')
+            check(pg.locator(f'{listsel} .epanel [data-esave]').count() == 1 and pg.locator(f'{listsel} .epanel [data-esave]').inner_text() == 'Save changes' and pg.locator(f'{listsel} .epanel [data-ecancel]').count() == 1, f'{L} {tab} {kind}: one Save changes and one Cancel')
+            filled = pg.evaluate(f"(() => {{ const f = [...document.querySelectorAll('{listsel} .epanel input[type=text],{listsel} .epanel input[type=email],{listsel} .epanel select')]; if (!f.length) return document.querySelectorAll('{listsel} .epanel input[type=checkbox]:checked').length > 0; return f[0].value !== '' && f.filter(i => i.value !== '').length >= Math.ceil(f.length / 2); }})()")
+            check(filled, f'{L} {tab} {kind}: the panel is pre-filled')
+            if eds.count() >= 2:
+                eds.nth(1).scroll_into_view_if_needed(); (eds.nth(1).tap if touch else eds.nth(1).click)()
+                check(pg.locator(f'{listsel} .epanel').count() == 1 and pg.locator(f'{listsel} .arow').nth(0).locator('.epanel').count() == 0, f'{L} {tab} {kind}: only one row is open at a time')
+            tap(f'{listsel} .epanel [data-ecancel]')
+            check(pg.locator(f'{listsel} .epanel').count() == 0, f'{L} {tab} {kind}: Cancel closes the panel')
+        # --- save confirms what changed (client)
+        go('parties'); tap('#cList [data-edit]'); pg.fill('#ef-contact', 'Test Contact'); tap('#cList [data-esave]')
+        check('Saved changes to' in pg.inner_text('#partyStatus') and 'contact Test Contact' in pg.inner_text('#partyStatus'), f'{L} clients: Save changes confirms what changed')
+        # --- add buttons: above the list, top right on desktop, closed by default
+        for tab, wrap, lst, key in (('parties', '#cliAddWrap', '#cList', 'addclient'), ('users', '#uAddWrap', '#uList', 'adduser'), ('settings', '#ruleAddWrap', '#ruleList', 'addrule'), ('settings', '#costAddWrap', '#costList', 'addcost')):
+            go(tab)
+            if tab == 'settings': pg.evaluate("document.querySelectorAll('#p-settings details.acc').forEach(d => d.open = true)")
+            btn = pg.locator(f'{wrap} [data-edit="{key}"]')
+            check(btn.count() == 1 and pg.locator(f'{lst} .epanel').count() == 0, f'{L} {tab} {key}: one Add button, form closed by default')
+            bb = pg.evaluate(f"(() => {{ const b = document.querySelector('{wrap} [data-edit]').getBoundingClientRect(), l = document.querySelector('{lst}').getBoundingClientRect(); return [b.bottom <= l.top + 1, b.right]; }})()")
+            check(bb[0] and (width < 500 or bb[1] > width * 0.6), f'{L} {tab} {key}: the Add button sits above the list' + (', top right' if width > 500 else ''))
+            tap(f'{wrap} [data-edit="{key}"]')
+            check(pg.locator(f'{lst} .arow.addrow .epanel').count() == 1, f'{L} {tab} {key}: Add opens the form in place')
+            tap(f'{lst} .epanel [data-ecancel]')
+            check(pg.locator(f'{lst} .epanel').count() == 0, f'{L} {tab} {key}: Cancel closes the add form')
+        # --- locked row shows a reason, not Edit
+        go('users'); tap('#uList .arow [data-edit]')
+        lock = pg.evaluate("[...document.querySelectorAll('#uList .arow')].filter(r => r.querySelector('.lockwhy')).length")
+        check(lock >= 1, f'{L} users: a locked row (Removed or only Owner) shows a short reason ({lock})')
+        # --- product list: filter row always visible, Clear only when active, no hidden filter box
+        go('product')
+        check(pg.locator('.filterrow').first.is_visible() and pg.locator('#filtersBox summary').count() == 0, f'{L} products: the filter row is always visible, not collapsed')
+        check(not pg.locator('#pClear').is_visible(), f'{L} products: Clear is hidden while no filter is active')
+        pg.fill('#pSearch', 'kraft'); check(pg.locator('#pClear').is_visible(), f'{L} products: Clear appears when a filter is active')
+        if width < 500:
+            check(pg.evaluate("(() => { const a = document.getElementById('pSearch').getBoundingClientRect(), c = document.getElementById('pCat').getBoundingClientRect(); return c.top > a.bottom - 1; })()"), f'{L} products: filters stack on a phone')
+        tap('#pClear'); check(pg.input_value('#pSearch') == '' and not pg.locator('#pClear').is_visible(), f'{L} products: Clear empties the filters')
+        # --- History log: name, closed by default, count matches
+        go('log'); n = pg.locator('#logBody .lrow').count()
+        check(n >= 5 and pg.locator('#logBody .lrow > details.hist').count() == n, f'{L} Sales log: every invoice has a History log ({n})')
+        check(pg.evaluate("[...document.querySelectorAll('details.hist')].every(d => !d.open)"), f'{L} Sales log: every History log is closed by default')
+        pg.evaluate("document.querySelector('#logBody .lrow').open = true")
+        h = pg.locator('#logBody .lrow > details.hist').first
+        t = h.locator('summary').inner_text(); cnt = int(re.search(r'\((\d+)\)', t).group(1))
+        (h.locator('summary').tap if touch else h.locator('summary').click)()
+        check(t.startswith('History log (') and h.locator('li').count() == cnt and cnt >= 1, f'{L} Sales log: the History log opens on tap and its count matches ({t})')
+        go('quotes'); check(pg.locator('#qBody details.hist').count() == pg.locator('#qBody tr:not(.hrow)').count() and pg.evaluate("[...document.querySelectorAll('#qBody details.hist')].every(d => !d.open && /^History log \\(\\d+\\)/.test(d.querySelector('summary').textContent))"), f'{L} Quotes: each quote has a closed History log')
+        go('pack'); check(pg.locator('#packHist details.hist').count() == 1 and not pg.evaluate("document.querySelector('#packHist details.hist').open") and pg.locator('#packHist summary').inner_text().startswith('History log ('), f'{L} Month-end pack: a closed History log')
+        # whole page: no other name for a per-item log
+        bad = []
+        for t in ROLE_OF:
+            go(t)
+            for x in pg.evaluate("[...document.querySelectorAll('#p-" + t + " summary, #p-" + t + " h2, #p-" + t + " h3, #p-" + t + " h4')].map(e => e.textContent.trim())"):
+                if BAD_NAMES.search(x): bad.append(f'{t}: {x}')
+        check(not bad, f'{L}: no screen calls a per-item log anything but History log ({bad[:3]})')
+        check(not errs, f'{L}: no console errors ({errs[:2]})')
+        ctx.close()
+    b.close()
+print('\nALL PATTERN CHECKS PASSED' if not problems else '\nPROBLEMS:\n - ' + '\n - '.join(problems))
+sys.exit(1 if problems else 0)

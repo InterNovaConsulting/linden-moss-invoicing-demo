@@ -164,6 +164,7 @@ th,td{padding-left:12px;padding-right:12px}
   .tablewrap table:not(.t-lines) tbody{display:block}
   .tablewrap table:not(.t-lines) tr{display:block;border:1px solid var(--line);border-radius:8px;margin-bottom:var(--s4);padding:var(--s2) 0;background:#fff}
   .tablewrap table:not(.t-lines) td{display:grid;grid-template-columns:112px minmax(0,1fr);gap:var(--s2);padding:var(--s2) var(--s4);border:0;text-align:left;background:none}
+  .tablewrap table tr.hrow td{display:block}
   .tablewrap table:not(.t-lines) td::before{content:attr(data-label);font-weight:700;color:var(--muted);font-size:var(--fs-small)}
   .tablewrap table:not(.t-lines) td.n{text-align:left}
   .t-party td:nth-child(3),.t-prod td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
@@ -588,6 +589,70 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   .lrow .lno{grid-area:no}.lrow .lst{grid-area:st}.lrow .lcl{grid-area:cl}.lrow .ltot{grid-area:tot}.lrow .ldate{grid-area:dt;font-size:var(--fs-small)}
   .lfacts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* admin lists: rows with Edit, one panel open under its row */
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.sechead h2{margin:0}
+button.addbtn{min-width:0;white-space:nowrap}
+.arow{background:#fff;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.arow.open{border-color:#007B80}
+.ahead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px}
+.atext{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.atitle{font-weight:700;font-family:"Open Sans",system-ui,sans-serif}
+.afacts{flex-basis:100%;font-size:var(--fs-small);line-height:1.5;color:#262626}
+.afacts .addr{display:block}
+.apill .pill{min-width:0;height:auto;min-height:28px;padding:2px 10px}
+.aact{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.lockwhy{font-size:var(--fs-small);color:#262626;max-width:260px;text-align:right}
+.epanel{border-top:1px solid var(--line);padding:16px;background:#F2F5FA;border-radius:0 0 8px 8px}
+#impPanel.epanel{border:1px solid var(--line);border-radius:8px;margin:12px 0;background:#fff}
+.egrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.egrid .field{margin:0 0 16px}
+.egrid .field[hidden]{display:none}
+.epanel .btnrow{margin-top:8px;display:flex;gap:12px;flex-wrap:wrap}
+.epanel .btnrow button{min-width:140px}
+.epanel .errbox{margin-bottom:16px}
+.minis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mini{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px}
+.mini h3{margin:0 0 8px}
+.addrow{background:#F2F5FA}
+.impblock{margin-bottom:16px}.impblock .field+.field{margin-top:16px}
+@media(max-width:720px){
+  .ahead{grid-template-columns:minmax(0,1fr)}
+  .aact{justify-content:flex-start}
+  .lockwhy{text-align:left;max-width:none}
+  .egrid{grid-template-columns:minmax(0,1fr)}
+  .minis{grid-template-columns:minmax(0,1fr)}
+  .epanel .btnrow button{flex:1 1 140px}
+}
+
+.filterrow{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.filterrow .field{margin:0;flex:0 1 280px}
+.filterrow .linkbtn{min-height:44px;padding:0 4px}
+@media(max-width:720px){.filterrow{flex-direction:column;align-items:stretch}.filterrow .field{flex:1 1 auto}}
+.epanel .btnrow.two{display:flex;flex-direction:row;flex-wrap:wrap}
+.epanel .btnrow.two button{width:auto;min-width:140px}
+@media (max-width:720px){.epanel .btnrow,.epanel .btnrow.two{display:grid;grid-template-columns:1fr;max-width:none;gap:16px}.epanel .btnrow button,.epanel .btnrow.two button{width:100%;min-width:0;min-height:44px}}
+
+/* KPI tiles (InterNova look section 5): number centred, short label below, whole tile is the link */
+.kpiwrap{margin:0}
+details.acc>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}details.acc>summary h2{margin:0;display:inline}.addbar{justify-content:flex-end}details.hist{margin:8px 0}tr.hrow td{padding-top:0;white-space:normal;overflow-wrap:anywhere}details.hist li{overflow-wrap:anywhere}
+details.hist{max-width:100%}
+  .tablewrap table tr.hrow td::before{content:none}details.hist>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}details.hist ol{margin:4px 0 8px;padding-left:20px}details.hist li{margin:4px 0}.hist .hd{font-weight:600;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(var(--kn,4),minmax(0,1fr));gap:12px}
+a.kpi{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:inherit;border-radius:6px}
+a.kpi .kbox{position:relative;width:100%;min-height:88px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid rgba(49,214,207,.35);border-radius:8px}
+a.kpi .kv{font-family:"Open Sans",system-ui,sans-serif;font-weight:700;font-size:32px;line-height:1.2;color:#111D36;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+a.kpi .kl{margin-top:8px;font-size:var(--fs-small);font-weight:600;text-align:center;color:#111D36;line-height:1.3}
+a.kpi.warn .kbox{border:2px solid #F5D698;background:#FDF7EA}
+a.kpi .kw{position:absolute;top:6px;right:8px;font-size:16px;line-height:1;color:#111D36}
+a.kpi.zero .kv{color:#262626;font-weight:600}
+a.kpi.on .kbox{border-color:#007B80;box-shadow:inset 0 0 0 1px #007B80}
+a.kpi:hover .kbox{border-color:#007B80}
+a.kpi:focus-visible{outline:3px solid #007B80;outline-offset:3px}
+.kfact{margin:12px 0 0;font-size:var(--fs-hint)}
+.kfilter{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:0 0 12px;min-height:44px}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis a.kpi:last-child:nth-child(odd){grid-column:1 / -1}}
 </style>
 </head>
 <body>
@@ -623,20 +688,11 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   </section>
   <section class="panel" id="p-users" role="tabpanel" aria-labelledby="t-users" hidden>
     <h1>Users and access</h1>
-    <div class="card needs" id="uNeeds" role="status"></div>
+    <div class="kpiwrap" id="uNeeds"></div>
     <div class="sec">
-      <h2>Invite someone</h2>
-      <p class="reqline">All fields are required unless they say (optional).</p>
-      <div class="field"><label for="invName">Name</label><input type="text" id="invName" autocomplete="off"></div>
-      <div class="field"><label for="invEmail">Google account email</label><input type="text" id="invEmail" inputmode="email" autocomplete="off"></div>
-      <div class="field"><label id="invRoleLbl">Roles (tick one or more)</label><div id="invRole" tabindex="-1" role="group" aria-labelledby="invRoleLbl"></div></div>
-      <div class="btnrow two"><button type="button" id="invBtn" class="primary">Send invite</button></div>
-      <div id="invStatus" class="status" role="status"></div>
-    </div>
-    <div class="sec">
-      <h2>Who has access</h2>
-      <div id="uConfirm" role="alert"></div>
-      <div class="tablewrap"><table class="t-users"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last active</th><th>Remove</th></tr></thead><tbody id="uBody"></tbody></table></div>
+      <div class="sechead"><h2 id="uH">Who has access</h2><span id="uAddWrap"></span></div>
+      <div class="kfslot" id="kfs-users"></div>
+      <div id="uList"></div>
       <p id="uStatus" class="status" role="status"></p>
     </div>
     <div class="sec">
@@ -648,47 +704,54 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 
   <section class="panel" id="p-product" role="tabpanel" aria-labelledby="t-product">
     <h1>Products and prices</h1>
-    <div class="card needs" id="pNeeds" role="status"></div>
+    <div class="kpiwrap" id="pNeeds"></div>
     <div class="sec">
-      <h2>Import a price list</h2>
+      <div class="sechead"><h2>All products</h2><button type="button" class="small addbtn" id="impOpen" aria-expanded="false">Import a price list</button></div>
+      <p class="hint">Names and prices change only when a price list is imported and approved.</p>
+      <div id="impPanel" class="epanel" hidden>
+    <div class="impblock">
+      <h3>Import a price list</h3>
       <p class="reqline">Paste a list or choose a file. Images are optional.</p>
       <div class="field"><label for="impText">Price list</label><p class="hint" id="impHint">Paste the supplier's list with the columns Product code, Name, Category, Size, Colour, Unit price, VAT rate.</p><textarea id="impText" aria-describedby="impHint" spellcheck="false" autocomplete="off"></textarea></div>
       <div class="field"><label for="impFile">Or choose a CSV file</label><div class="filerow"><input type="file" id="impFile" accept=".csv,.txt,text/csv" class="filein"><label for="impFile" class="filebtn">Choose a file</label><span id="impName" class="filename"></span></div></div>
       <div class="field"><label for="impImgs">Add product images (optional)</label><p class="hint" id="impImgHint">Name each image after its product code, for example BX-KRAFT-M-NAT.jpg.</p><div class="filerow"><input type="file" id="impImgs" class="filein" accept="image/jpeg,image/png" multiple><label for="impImgs" class="filebtn">Choose images</label><span id="impImgName" class="filename"></span></div></div>
     </div>
-    <div class="sec">
-      <h2>Data checks</h2>
+    <div class="impblock">
+      <h3>Data checks</h3>
       <div id="impChecks"></div>
       <div class="btnrow two"><button type="button" id="impApprove" class="primary">Approve import</button><button type="button" id="impClear">Clear the list</button></div>
       <div id="impStatus" class="status" role="status"></div>
     </div>
-    <div class="sec">
-      <h2>All products</h2>
-      <details id="filtersBox"><summary id="pSum">Products</summary>
-        <div class="grid2">
+      </div>
+      <div id="filtersBox"><span id="pSum" class="sr"></span>
+        <div class="filterrow">
           <div class="field"><label for="pSearch">Search</label><input type="text" id="pSearch"></div>
           <div class="field"><label for="pCat">Category</label><select id="pCat"></select></div>
+          <span id="pShow" class="small"></span><button type="button" class="linkbtn" id="pClear" hidden>Clear</button>
         </div>
       <div class="box" id="imgMsg" role="status" hidden></div>
       <input type="file" id="imgPick" class="filein" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true">
       <div class="tablewrap"><table class="t-prod"><thead><tr><th>Image</th><th>Product code</th><th>Name</th><th>Category</th><th>Size</th><th>Colour</th><th class="n">Unit price</th><th class="n">VAT rate</th><th>Image options</th></tr></thead><tbody id="pBody"></tbody></table></div>
       <p class="count" id="pCount"></p>
       <div class="btnrow two" id="pMoreWrap" hidden><button type="button" id="pMore">Show all products</button></div>
-      </details>
+      </div>
     </div>
   </section>
 
   <section class="panel" id="p-parties" role="tabpanel" aria-labelledby="t-parties" hidden>
     <h1>Clients and suppliers</h1>
-    <div class="card needs" id="cNeedsP" role="status"></div>
+    <div class="kpiwrap" id="cNeedsP"></div>
     <div class="sec">
-      <h2>Clients</h2>
-      <div class="tablewrap"><table class="t-party"><thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Payment terms</th><th>Country</th><th>Invoice folder</th></tr></thead><tbody id="cBody"></tbody></table></div>
+      <div class="sechead"><h2 id="cliH">Clients</h2><span id="cliAddWrap"></span></div>
+      <div class="kfslot" id="kfs-clients"></div>
+      <div id="cList"></div>
       <p id="partyStatus" class="status" role="status"></p>
     </div>
     <div class="sec">
-      <details><summary>Suppliers (4)</summary>
-        <div class="tablewrap"><table class="t-party"><thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Payment terms</th><th>Country</th><th>Invoice folder</th></tr></thead><tbody id="sBody"></tbody></table></div>
+      <details id="supDet"><summary id="supSum">Suppliers</summary>
+        <div class="sechead"><span></span><span id="supAddWrap"></span></div>
+        <div id="sList"></div>
+        <p id="suppStatus" class="status" role="status"></p>
       </details>
     </div>
   </section>
@@ -696,7 +759,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   <section class="panel" id="p-issue" role="tabpanel" aria-labelledby="t-issue" hidden>
     <h1>Issue an invoice</h1>
     <div class="card needs" id="resubBox" role="status" hidden></div>
-    <div class="card needs" id="iNeeds" role="status"></div>
+    <div class="kpiwrap" id="iNeeds"></div>
     <div class="cols">
       <div class="col">
         <div class="sec">
@@ -747,10 +810,11 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 
   <section class="panel" id="p-quotes" role="tabpanel" aria-labelledby="t-quotes" hidden>
     <h1>Quotes and drafts</h1>
-    <div class="card needs" id="qNeeds" role="status"></div>
+    <div class="kpiwrap" id="qNeeds"></div>
     <div class="sec">
       <h2>Quotes</h2>
       <p class="hint">A quote is an offer. Mark it as sent when you send it. When the client says yes, mark it accepted, then turn it into an invoice.</p>
+      <div class="kfslot" id="kfs-quotes"></div>
       <details id="qDet" open><summary id="qSum">Quotes</summary>
         <div class="tablewrap"><table class="t-quote"><thead><tr><th>Quote no</th><th>Client</th><th>Date</th><th>Valid until</th><th class="n">Total incl. VAT</th><th>Status</th><th>Action</th></tr></thead><tbody id="qBody"></tbody></table></div>
       </details>
@@ -773,39 +837,52 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 
   <section class="panel" id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
     <h1>Settings</h1>
-    <div class="card needs" id="sNeeds" role="status"></div>
-    <div class="sec">
-      <h2>Approval limit</h2>
-      <p class="reqline">All fields are required, except the cash discount: leave both boxes empty to offer none.</p>
-      <p class="hint">Invoices over this total, and every credit note, wait for the owner. A price that is not the list price waits too.</p>
-      <div class="grid2"><div class="field"><label for="stLimit">Invoices over (£)</label><input type="text" id="stLimit" inputmode="decimal" autocomplete="off"></div></div>
+    <div class="kpiwrap" id="stNeeds"></div>
+    <div class="sec" id="limSec">
+      <h2>Approval limit and cash discount</h2>
+      <p class="reqline">All fields are required unless they say (optional).</p>
+      <div class="minis">
+        <div class="mini">
+          <h3>Approval limit</h3>
+          <p class="hint">Invoices over this total, and every credit note, wait for the owner. A price that is not the list price waits too.</p>
+          <div class="box errbox" id="limChecks" aria-live="polite" hidden></div>
+          <div class="field"><label for="stLimit">Invoices over (£)</label><input type="text" id="stLimit" inputmode="decimal" autocomplete="off"></div>
+          <div class="btnrow two"><button type="button" class="primary" id="stSaveLimit">Save changes</button></div>
+          <div id="limStatus" class="status" role="status"></div>
+        </div>
+        <div class="mini">
+          <h3>Cash discount</h3>
+          <p class="hint">Leave both boxes empty to offer none. Nothing prints on the invoice unless you set it here.</p>
+          <div class="box errbox" id="cdChecks" aria-live="polite" hidden></div>
+          <div class="field"><label for="stCdPct">Percent off for early payment</label><input type="text" id="stCdPct" inputmode="decimal" autocomplete="off"></div>
+          <div class="field"><label for="stCdDays">If paid within (days)</label><input type="text" id="stCdDays" inputmode="numeric" autocomplete="off"></div>
+          <div class="btnrow two"><button type="button" class="primary" id="stSaveCd">Save changes</button></div>
+          <div id="cdStatus" class="status" role="status"></div>
+        </div>
+      </div>
     </div>
-    <div class="sec">
-      <h2>Discount rules</h2>
+    <details class="sec acc" id="ruleSec">
+      <summary id="ruleH">Discount rules</summary>
+      <div class="sechead addbar"><span id="ruleAddWrap"></span></div>
       <p class="hint">These are the only automatic discounts. The invoice shows a Discount line with the percentage and the reason. If two rules fit, the larger one applies.</p>
-      <div class="tablewrap"><table class="t-rules"><thead><tr><th>Rule</th><th>Applies to</th><th class="n">From quantity</th><th class="n">Percent off</th><th>Reason on the invoice</th></tr></thead><tbody id="stRules"></tbody></table></div>
-    </div>
-    <div class="sec">
-      <h2>Cash discount</h2>
-      <p class="hint">Leave both boxes empty to offer none. Nothing prints on the invoice unless you set it here.</p>
-      <div class="grid2"><div class="field"><label for="stCdPct">Percent off for early payment</label><input type="text" id="stCdPct" inputmode="decimal" autocomplete="off"></div><div class="field"><label for="stCdDays">If paid within (days)</label><input type="text" id="stCdDays" inputmode="numeric" autocomplete="off"></div></div>
-    </div>
-    <div class="sec">
-      <h2>Expected sales and regular costs</h2>
+      <div id="ruleList"></div>
+      <div id="ruleStatus" class="status" role="status"></div>
+    </details>
+    <details class="sec acc" id="costSec">
+      <summary id="costH">Expected sales and regular costs</summary>
+      <div class="sechead addbar"><span id="costAddWrap"></span></div>
       <p class="hint">These feed Other receipts and Other payments in the Cash flow forecast. Each line keeps its source label. VAT payments come from the VAT summary, due one month and seven days after each quarter.</p>
-      <div class="tablewrap"><table class="t-assume"><thead><tr><th>Line</th><th>Source</th><th>Type</th><th class="n">Amount (£)</th><th>How often</th><th>First date</th><th class="a"><span class="sr">Remove</span></th></tr></thead><tbody id="stAssume"></tbody></table></div>
-      <div class="btnrow two"><button type="button" id="stAdd">Add a line</button><button type="button" id="stSave" class="primary">Save settings</button></div>
-      <div class="box" id="stChecks" aria-live="polite" hidden></div>
-      <div id="stStatus" class="status" role="status"></div>
-    </div>
+      <div id="costList"></div>
+      <div id="costStatus" class="status" role="status"></div>
+    </details>
   </section>
 
   <section class="panel" id="p-log" role="tabpanel" aria-labelledby="t-log" hidden>
     <h1>Sales log</h1>
-    <div class="card needs" id="lNeeds" role="status"></div>
+    <div class="kpiwrap" id="lNeeds"></div>
     <div class="sec">
       <h2>All invoices</h2>
-      <div id="logDet"><div id="logBody"></div><p class="hint" id="logHint">Tap an invoice to see its lines and actions. Newest first.</p><span id="logSum" hidden></span></div>
+      <div id="logDet"><div class="kfslot" id="kfs-log"></div><div id="logBody"></div><p class="hint" id="logHint">Tap an invoice to see its lines and actions. Newest first.</p><span id="logSum" hidden></span></div>
       <p id="logStatus" class="status" role="status"></p>
     </div>
     <div class="sec" id="apprSec">
@@ -821,34 +898,11 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       <div id="apprStatus" class="status" role="status"></div>
     </div>
     <div class="sec" id="cnSec">
-      <h2>Change an issued invoice</h2>
-      <details id="cnDet"><summary>Make a credit note</summary>
-        <p class="reqline">All fields are required unless they say (optional).</p>
-        <p class="hint">An issued invoice is never edited. A credit note reduces what is owed, and keeps the reason.</p>
-        <div class="grid2">
-          <div class="field"><label for="cnInv">Invoice</label><select id="cnInv"></select></div>
-          <div class="field"><label for="cnAmt">Credit amount (£)</label><input type="text" id="cnAmt" inputmode="decimal" autocomplete="off"></div>
-        </div>
-        <div class="field"><label for="cnWhy">Reason</label><input type="text" id="cnWhy" autocomplete="off"></div>
-        <div class="btnrow two"><button type="button" id="cnBtn" class="primary">Make credit note</button></div>
-        <div class="box" id="cnChecks" aria-live="polite" hidden></div>
-        <div id="cnStatus" class="status" role="status"></div>
-        <div id="cnPreview" class="preview" hidden></div>
-      </details>
-      <details id="voidDet"><summary>Void an invoice</summary>
-        <p class="reqline">All fields are required unless they say (optional).</p>
-        <p class="hint">Void cancels an invoice that was issued by mistake and has no payment. The number stays on the Sales log and the reason is kept. Only the owner can void.</p>
-        <div class="grid2">
-          <div class="field"><label for="vInv">Invoice</label><select id="vInv"></select></div>
-          <div class="field"><label for="vWhy">Reason</label><input type="text" id="vWhy" autocomplete="off"></div>
-        </div>
-        <div class="btnrow two"><button type="button" id="vBtn" class="primary">Void invoice</button></div>
-        <div class="box" id="vChecks" aria-live="polite" hidden></div>
-        <div id="vStatus" class="status" role="status"></div>
-      </details>
+      <h2>Credit notes</h2>
       <details id="cnListDet"><summary id="cnListSum">Credit notes (0)</summary>
         <div class="tablewrap"><table class="t-cn"><thead><tr><th>Credit note</th><th>Date</th><th>Invoice no</th><th class="n">Amount excl. VAT</th><th class="n">VAT</th><th class="n">Total incl. VAT</th><th>Reason</th><th>Approval</th></tr></thead><tbody id="cnBody"></tbody></table></div>
       </details>
+      <div id="cnPreview" class="preview" hidden></div>
     </div>
     <div class="sec">
       <h2>Invoice statuses</h2>
@@ -860,7 +914,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 
   <section class="panel" id="p-record" role="tabpanel" aria-labelledby="t-record" hidden>
     <h1>Record a payment</h1>
-    <div class="card needs" id="rNeeds" role="status"></div>
+    <div class="kpiwrap" id="rNeeds"></div>
     <div class="sec">
       <h2>Payment details</h2>
       <p class="reqline">All fields are required unless they say (optional).</p>
@@ -886,9 +940,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 
   <section class="panel" id="p-overdue" role="tabpanel" aria-labelledby="t-overdue" hidden>
     <h1>Overdue and reminders</h1>
-    <div class="card needs" id="oNeeds" role="status"></div>
+    <div class="kpiwrap" id="oNeeds"></div>
     <div class="sec">
       <h2>Overdue invoices</h2>
+      <div class="kfslot" id="kfs-overdue"></div>
       <div class="tablewrap"><table class="t-od"><thead><tr><th>Invoice no</th><th>Client</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th class="a"><span class="sr">Reminder</span></th></tr></thead><tbody id="odBody"></tbody></table></div>
       <div class="btnrow two"><button type="button" id="allDrafts" class="primary">Draft all reminders</button></div>
       <p class="hint" id="odWhy"></p>
@@ -992,7 +1047,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 
   <section class="panel" id="p-pack" role="tabpanel" aria-labelledby="t-pack" hidden>
     <h1 id="packTitle">Month-end pack</h1>
-    <div class="card needs" id="kNeeds" role="status"></div>
+    <div class="kpiwrap" id="kNeeds"></div>
     <div class="sec">
       <h2>Month</h2>
       <div class="field"><label for="mPack">Month-end for</label><select id="mPack" data-month></select></div>
@@ -1000,6 +1055,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="sec">
       <h2 id="packHead">Month-end pack</h2>
       <div id="packLock" class="lockbar" role="status" hidden></div>
+      <div class="kfslot" id="kfs-pack"></div>
       <div class="tablewrap"><table class="t-pack"><thead><tr><th>Item</th><th>Where it comes from</th><th>What is in it</th><th>Status</th><th>Note</th></tr></thead><tbody id="packBody"></tbody></table></div>
       <div class="btnrow two"><button type="button" id="packDownload">Download pack</button><button type="button" id="packDraft" class="primary">Email draft</button></div>
       <p id="packStatus" class="status" role="status"></p>
@@ -1010,6 +1066,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       <div class="field" id="revNoteF"><label for="revNote" id="revNoteL">Why it is fine to go ahead</label><input type="text" id="revNote" autocomplete="off"></div>
       <div class="btnrow two"><button type="button" id="markReviewed" class="primary">Mark as reviewed</button></div>
       <div id="revStatus" class="status" role="status"></div>
+      <div id="packHist"></div>
       <div id="backSec" hidden>
         <h3>Send it back</h3>
         <p class="hint" id="backText"></p>
@@ -1095,7 +1152,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     return {
       today: seed.demoToday, opening: (seed.opening / 100).toFixed(2), minimum: '500.00', products: seed.products, parties: seed.parties,
       invoices: seed.invoices, payments: seed.payments, bills: seed.bills, samples: seed.samples, counters: counters, lastIssued: null,
-      month: seed.demoToday.slice(0, 7), reviews: { '2026-10': { by: 'R. Patel', date: '2026-11-05', note: '' } }, adjustments: [{ month: '2026-10', amountPence: -1250, reason: 'Bank charge found after review', by: 'Hannah Linden', date: '2026-11-12' }], cn: { invoice: '', amount: '', reason: '' }, cnClosed: [], packBack: {}, sPer: { kind: 'thisMonth', from: '', to: '' }, vPer: { id: 'q', from: '', to: '' }, ageAt: '', reminder: null, chases: [{ invoice: 'INV-2026-0036', date: '2026-12-09', kind: 'Reminder', note: 'Reminder draft made', by: 'Sam Moss' }, { invoice: 'INV-2026-0039', date: '2026-12-11', kind: 'Call', note: 'Spoke to Mina Harlow. Payment promised by Friday.', by: 'Sam Moss' }], chase: null, vatPaid: false, users: seed.users, user: null, pending: null, confirm: '', payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'issue', lastTab: {},
+      month: seed.demoToday.slice(0, 7), reviews: { '2026-10': { by: 'R. Patel', date: '2026-11-05', note: '' } }, adjustments: [{ month: '2026-10', amountPence: -1250, reason: 'Bank charge found after review', by: 'Hannah Linden', date: '2026-11-12' }], cn: { invoice: '', amount: '', reason: '' }, cnClosed: [], packBack: {}, packLog: {}, kf: {}, edit: '', rowPanel: null, voidWhy: '', sPer: { kind: 'thisMonth', from: '', to: '' }, vPer: { id: 'q', from: '', to: '' }, ageAt: '', reminder: null, chases: [{ invoice: 'INV-2026-0036', date: '2026-12-09', kind: 'Reminder', note: 'Reminder draft made', by: 'Sam Moss' }, { invoice: 'INV-2026-0039', date: '2026-12-11', kind: 'Call', note: 'Spoke to Mina Harlow. Payment promised by Friday.', by: 'Sam Moss' }], chase: null, vatPaid: false, users: seed.users, user: null, pending: null, confirm: '', payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'issue', lastTab: {},
       form: { clientId: '', date: seed.demoToday, taxPoint: '', priceReason: '', lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] },
       settings: cloneSettings(DEFAULT_SETTINGS), fromQuote: '', fromDraft: '',
       quotes: [
@@ -1117,6 +1174,47 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     };
   }
   var esc = escapeHtml;
+  var EDIT_SAVE = {};
+  function histEv(o, text) { (o.hist = o.hist || []).push({ date: S.today, text: text }); }
+  function histHtml(ev, id) {
+    ev = ev.filter(function (e) { return e && e.date; }).map(function (e, i) { e.i = i; return e; }).sort(function (a, b) { return a.date === b.date ? a.i - b.i : (a.date < b.date ? -1 : 1); });
+    return '<details class="hist"' + (id ? ' id="' + id + '"' : '') + '><summary>History log (' + ev.length + ')</summary>' + (ev.length ? '<ol>' + ev.map(function (e) { return '<li><span class="hd">' + formatUK(e.date) + '</span> ' + esc(e.text) + '</li>'; }).join('') + '</ol>' : '<p class="hint">Nothing has happened to this yet.</p>') + '</details>';
+  }
+  function invHistory(inv) {
+    var ev = [{ date: inv.issueDate, text: (inv.approval && inv.approval.requestedBy ? 'Created' : 'Issued') + ' as ' + inv.docType + ' for ' + inv.client.name + ', ' + money(inv.totals.gross) + '.' }].concat((inv.hist || []).map(function (e) { return { date: e.date, text: e.text }; }));
+    if (isWaiting(inv) && !(inv.hist || []).some(function (e) { return /^Asked the owner/.test(e.text) && e.date === inv.approval.requestedOn; })) ev.push({ date: inv.approval.requestedOn, text: 'Asked the owner to approve it (' + inv.approval.requestedBy + '): ' + inv.approval.reasons.join('; ') });
+    if (inv.sentAt) ev.push({ date: inv.sentAt, text: 'Marked as sent by ' + inv.sentBy + '.' });
+    S.payments.filter(function (p) { return p.invoice === inv.number; }).forEach(function (p) {
+      if (isCreditNote(p)) ev.push({ date: p.date, text: 'Credit note ' + p.id + ' for ' + money(p.amountPence) + ' made by ' + (p.by || 'the clerk') + (p.pending ? ' (waiting for the owner)' : '') + '. Reason: ' + (p.reason || 'none given') + '.' });
+      else ev.push({ date: p.date, text: 'Payment of ' + money(p.amountPence) + ' received (' + p.method + ').' });
+    });
+    if (inv.void) ev.push({ date: inv.void.date, text: (inv.void.withdrawn ? 'Withdrawn by ' : 'Voided by ') + inv.void.by + '. Reason: ' + inv.void.reason });
+    return histHtml(ev);
+  }
+  /* ---------- KPI tiles: each whole tile links to its filtered view ---------- */
+  function kpiTile(t) {
+    var warn = t.attn && t.n > 0, v = t.text !== undefined ? t.text : t.n;
+    return '<a class="kpi' + (warn ? ' warn' : '') + (t.n === 0 ? ' zero' : '') + (t.filter && kfOf(t.tab) === t.filter ? ' on' : '') + '" href="#/' + t.tab + '" data-ktab="' + t.tab + '"' + (t.filter ? ' data-kfilter="' + t.filter + '"' : '') + (t.sec ? ' data-ksec="' + t.sec + '"' : '') + (t.clear ? ' data-kclear="1"' : '') + ' data-kn="' + t.n + '" aria-label="' + esc(t.label) + ': ' + esc(String(v)) + '. ' + (t.filter ? 'Show only these.' : 'Go to this list.') + '">' +
+      '<span class="kbox"><span class="kv">' + esc(String(v)) + '</span>' + (warn ? '<span class="kw" aria-hidden="true">&#9888;</span>' : '') + '</span><span class="kl">' + esc(t.label) + '</span></a>';
+  }
+  function kfOf(tab) { return S.kf[tab] || ''; }
+  function kpiRow(id, label, tiles, fact) {
+    $(id).innerHTML = '<div class="kpis" role="group" aria-label="' + esc(label) + '" style="--kn:' + tiles.length + '">' + tiles.map(kpiTile).join('') + '</div>' + (fact ? '<p class="kfact">' + fact + '</p>' : '');
+  }
+  function kfRow(slot, tab, text, n) {
+    var f = kfOf(tab); $(slot).innerHTML = f ? '<div class="kfilter"><span>Showing: <b>' + esc(text) + ' (' + n + ')</b></span><button type="button" class="linkbtn" data-kclear="' + tab + '">Clear</button></div>' : '';
+  }
+  document.getElementById('main').addEventListener('click', function (e) {
+    var c = e.target.closest('button[data-kclear]'); if (c) { S.kf[c.getAttribute('data-kclear')] = ''; renderAll(); return; }
+    var a = e.target.closest('a.kpi'); if (!a) return; e.preventDefault();
+    var tab = a.getAttribute('data-ktab'), f = a.getAttribute('data-kfilter') || '', sec = a.getAttribute('data-ksec') || '';
+    if (!allowed(tab)) { showDenied(tab); return; }
+    if (tab !== S.tab) showTab(tab);
+    if (f) S.kf[tab] = S.kf[tab] === f ? '' : f; else if (a.hasAttribute('data-kclear')) S.kf[tab] = '';
+    renderAll();
+    var tgt = sec ? $(sec) : null; if (tgt) { if (tgt.tagName === 'DETAILS') tgt.open = true; tgt.scrollIntoView({ block: 'start' }); var h = tgt.querySelector('h2,summary'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+  });
+
   /* error summary at the top, link to each field, message under each field */
   function ensureBox(id, panelId) {
     var b = $(id); if (!b) { b = document.createElement('div'); b.id = id; b.className = 'box'; b.hidden = true; b.setAttribute('aria-live', 'polite'); }
@@ -1144,7 +1242,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var a = e.target.closest('[data-jump]'); if (!a) return; e.preventDefault();
     var f = $(a.getAttribute('data-jump')); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); }
   });
-  [['checks', 'p-issue'], ['payChecks', 'p-record'], ['cnChecks', 'p-log'], ['vChecks', 'p-log'], ['stChecks', 'p-settings'], ['invChecks', 'p-users'], ['callChecks', 'p-ageing'], ['billChecks', 'p-cash'], ['impSum', 'p-product'], ['revChecks', 'p-pack'], ['adjChecks', 'p-pack'], ['balChecks', 'p-cash'], ['sbChecks', 'p-log']].forEach(function (x) { ensureBox(x[0], x[1]); });
+  [['checks', 'p-issue'], ['payChecks', 'p-record'], ['callChecks', 'p-ageing'], ['billChecks', 'p-cash'], ['impSum', 'p-product'], ['revChecks', 'p-pack'], ['adjChecks', 'p-pack'], ['balChecks', 'p-cash'], ['sbChecks', 'p-log']].forEach(function (x) { ensureBox(x[0], x[1]); });
   function mapField(list, text, dflt) { for (var i = 0; i < list.length; i++) if (list[i][0].test(text)) return list[i][1]; return dflt || ''; }
   var money = formatMoney;
 
@@ -1178,8 +1276,9 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     ROLES.forEach(function (r) { $('r-' + r.id).classList.toggle('odd', vr.length % 2 === 1 && r === vr[vr.length - 1]); });
   }
   function clearForms() {
+    S.kf = {};
     S.form = { clientId: '', date: S.today, taxPoint: '', priceReason: '', lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] };
-    S.cn = { invoice: '', amount: '', reason: '' }; S.cnResub = ''; S.resub = ''; S.fromQuote = ''; S.fromDraft = ''; S.lastIssued = null; S.touched = false; S.showErrs = false; S.sb = ''; S.voidSel = '';
+    S.cn = { invoice: '', amount: '', reason: '' }; S.cnResub = ''; S.rowPanel = null; S.voidWhy = ''; S.edit = ''; S.resub = ''; S.fromQuote = ''; S.fromDraft = ''; S.lastIssued = null; S.touched = false; S.showErrs = false; S.sb = ''; S.voidSel = '';
     S.payDraft = { invoice: '', date: S.today, amount: '', method: 'Bank transfer' }; S.payErr = [];
     ['cnWhy', 'cnAmt', 'vWhy', 'sbWhy', 'pAmt', 'revNote', 'adjAmt', 'adjWhy', 'iWhy', 'impText', 'invName', 'invEmail'].forEach(function (id) { if ($(id)) $(id).value = ''; });
     document.querySelectorAll('#main .status,#main .box[aria-live]').forEach(function (x) { if (x.classList.contains('status')) x.textContent = ''; else x.hidden = true; });
@@ -1204,6 +1303,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function showTab(name, focus) {
     if (!S.user) { S.pending = name; showSignin(); return; }
     if (!allowed(name)) { showDenied(name); return; }
+    if (S.tab !== name) { S.edit = ''; S.confirm = ''; }
     var role = roleOf(name); S.tab = name; S.lastTab[role.id] = name; chrome(); setHash(name);
     ROLES.forEach(function (r) { var on = r.id === role.id; $('r-' + r.id).setAttribute('aria-selected', on); $('r-' + r.id).tabIndex = on ? 0 : -1; });
     $('p-signin').hidden = true; $('p-denied').hidden = true;
@@ -1277,7 +1377,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     sel.innerHTML = cats.map(function (c) { return '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
     var q = $('pSearch').value.trim().toLowerCase();
     var rows = S.products.filter(function (p) {
-      return (cur === cats[0] || p.category === cur) && (!q || (p.sku + ' ' + p.name + ' ' + p.colour).toLowerCase().indexOf(q) > -1);
+      return (cur === cats[0] || p.category === cur) && (kfOf('product') !== 'noimage' || !p.image) && (!q || (p.sku + ' ' + p.name + ' ' + p.colour).toLowerCase().indexOf(q) > -1);
     });
     $('pBody').innerHTML = rows.map(function (p) {
       return '<tr><td>' + thumb(p.image) + '</td><td>' + esc(p.sku) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.category) + '</td><td>' + esc(p.size) + '</td><td>' + esc(p.colour) +
@@ -1285,38 +1385,72 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
         (p.image ? '<button type="button" class="small" data-imgrm="' + esc(p.sku) + '" aria-label="Remove image for ' + esc(p.sku) + '">Remove</button>' : '') + '</div></td></tr>';
     }).slice(0, S.showAll || rows.length <= PAGE_N() ? rows.length : PAGE_N()).join('') || '<tr><td colspan="9">Nothing matches. Fix: clear the search or pick "All categories".</td></tr>';
     var cut = !S.showAll && rows.length > PAGE_N(); $('pCount').textContent = (cut ? PAGE_N() : rows.length) + ' of ' + S.products.length + ' products shown'; $('pMoreWrap').hidden = !cut; $('pMore').textContent = 'Show all ' + rows.length + ' products';
-    var ncat = cats.length - 1;
+    var ncat = cats.length - 1; $('pClear').hidden = !($('pSearch').value.trim() || (cur !== cats[0]) || kfOf('product')); $('pShow').textContent = kfOf('product') ? 'Showing only products with no image.' : '';
     $('pSum').textContent = 'Products (' + S.products.length + ')';
-    $('pNeeds').innerHTML = '<h2>' + S.products.length + ' products in ' + ncat + ' categories</h2><p>Unit prices are before VAT. Import a new price list when your supplier sends one.</p>';
+    var nNoImg = S.products.filter(function (p) { return !p.image; }).length;
+    kpiRow('pNeeds', 'Products summary', [{ tab: 'product', clear: true, n: S.products.length, label: 'Products' }, { tab: 'product', filter: 'noimage', n: nNoImg, label: 'No image' }], 'Unit prices are before VAT.');
   }
+  $('impOpen').addEventListener('click', function () { var h = $('impPanel').hidden; $('impPanel').hidden = !h; this.setAttribute('aria-expanded', h ? 'true' : 'false'); this.textContent = h ? 'Close the import' : 'Import a price list'; if (h) $('impText').focus(); });
   $('pMore').addEventListener('click', function () { S.showAll = true; renderProducts(); });
+  $('pClear').addEventListener('click', function () { $('pSearch').value = ''; $('pCat').value = ''; S.kf.product = ''; S.showAll = false; renderProducts(); $('pSearch').focus(); });
   $('pSearch').addEventListener('input', renderProducts);
   $('pCat').addEventListener('change', renderProducts);
 
   /* ---------- 2. parties ---------- */
-  function statusCell(p) {
-    var opts = [''].concat(countryList()).map(function (v) { return '<option value="' + v + '"' + (p.country === v ? ' selected' : '') + '>' + (v || 'Not set') + '</option>'; }).join('');
-    var warn = !p.country;
-    return '<span class="vswrap">' + (warn ? '<span class="wi" aria-hidden="true">&#9888;</span>' : '') + '<label class="sr" for="vs-' + p.id + '">Country for ' + esc(p.name) + '</label><select class="vs' + (warn ? ' none' : '') + '" id="vs-' + p.id + '" data-id="' + p.id + '">' + opts + '</select></span>';
+  var TERMS = ['7 days', '14 days', '30 days', '45 days', '60 days'];
+  function partyFields(p, add) {
+    var terms = TERMS.indexOf(p.terms) < 0 && p.terms ? TERMS.concat([p.terms]) : TERMS;
+    return (add ? fld('ef-name', 'Name', '') : '') + fld('ef-contact', 'Contact', p.contact) + fld('ef-email', 'Email', p.email, { mode: 'email' }) +
+      sel('ef-terms', 'Payment terms', terms.map(function (t) { return [t, t]; }), p.terms || '30 days') +
+      sel('ef-country', 'Country', [['', 'Not set']].concat(countryList().map(function (c) { return [c, c]; })), p.country) + (add ? fld('ef-address', 'Address', '', { opt: true, hint: 'Separate lines with a comma.' }) : '');
+  }
+  function partyRows(type) {
+    var add = type === 'Client' ? 'addclient' : 'addsupplier', kind = type === 'Client' ? 'client' : 'supplier';
+    return (S.edit === add ? '<div class="arow open addrow">' + epanel(partyFields({ contact: '', email: '', terms: '30 days', country: '' }, true), { label: 'Add a ' + kind, save: 'Add ' + kind }) + '</div>' : '') +
+      S.parties.filter(function (p) { return p.type === type && !(type === 'Client' && kfOf('parties') === 'nocountry' && p.country); }).map(function (p) {
+        var key = kind + '|' + p.id, warn = !p.country;
+        var facts = esc(p.contact) + ', ' + esc(p.email) + '. Pays in ' + esc(p.terms) + '. ' + (warn ? '<span class="warnline">&#9888; No country set. Set it before you invoice them, so we charge the right VAT.</span>' : esc(p.country) + '.') + (p.address ? '<span class="addr">' + p.address.split('|').map(function (x) { return esc(x); }).join(', ') + '</span>' : '');
+        return arow(key, '<b class="nm">' + esc(p.name) + '</b>', facts, editBtn(key, p.name), epanel(partyFields(p, false), { label: 'Edit ' + p.name }));
+      }).join('');
   }
   function renderParties() {
-    function rows(type) {
-      return S.parties.filter(function (p) { return p.type === type; }).map(function (p) {
-        return '<tr><td>' + esc(p.name) + (p.address ? '<div class="small addr">' + p.address.split('|').map(function (x, i, a) { return i === a.length - 1 ? '<span class="nb">' + esc(x) + '</span>' : esc(x); }).join(', ') + '</div>' : '') + '</td><td>' + esc(p.contact) + '</td><td>' + esc(p.email) + '</td><td>' + esc(p.terms) + '</td><td>' + statusCell(p) + '</td><td>' + esc(p.drive) + '</td></tr>';
-      }).join('');
-    }
-    $('cBody').innerHTML = rows('Client'); $('sBody').innerHTML = rows('Supplier');
-    var nc = S.parties.filter(function (p) { return p.type === 'Client'; }), miss = nc.filter(function (p) { return !p.country; });
-    $('cNeedsP').innerHTML = '<h2>' + nc.length + ' clients, ' + (S.parties.length - nc.length) + ' suppliers</h2><p' + (miss.length ? ' class="warnline">&#9888; ' + miss.map(function (p) { return esc(p.name); }).join(', ') + (miss.length === 1 ? ' has' : ' have') + ' no country set. Set it before you invoice them, so we charge the right VAT.' : '>Every client has a country set.') + '</p>';
+    var nc = S.parties.filter(function (p) { return p.type === 'Client'; }), ns = S.parties.length - nc.length, miss = nc.filter(function (p) { return !p.country; });
+    $('cliH').textContent = 'Clients (' + nc.length + ')'; $('supSum').textContent = 'Suppliers (' + ns + ')';
+    $('cliAddWrap').innerHTML = addBtn('addclient', 'Add client'); $('supAddWrap').innerHTML = addBtn('addsupplier', 'Add supplier');
+    $('cList').innerHTML = partyRows('Client'); $('sList').innerHTML = partyRows('Supplier');
+    if (/^(supplier|addsupplier)/.test(S.edit)) $('supDet').open = true;
+    kpiRow('cNeedsP', 'Clients summary', [{ tab: 'parties', clear: true, n: nc.length, label: 'Clients' }, { tab: 'parties', filter: 'nocountry', n: miss.length, label: 'No country', attn: true }, { tab: 'parties', sec: 'supDet', n: ns, label: 'Suppliers' }]);
+    kfRow('kfs-clients', 'parties', 'Clients with no country', miss.length);
     labelCells($('p-parties'));
   }
-  $('p-parties').addEventListener('change', function (e) {
-    if (!e.target.classList.contains('vs')) return;
-    var p = S.parties.filter(function (x) { return x.id === e.target.dataset.id; })[0];
-    p.country = e.target.value; renderParties();
-    $('partyStatus').innerHTML = p.country ? '<span style="color:var(--good)">&#10003; Saved: ' + esc(p.country) + ' for ' + esc(p.name) + '</span>' : '<span class="err">&#9888; ' + esc(p.name) + ' has no country set.</span>';
-    var again = $('vs-' + p.id); if (again) again.focus();
-  });
+  function partyErrs(p, others) {
+    var e = [];
+    if (p.name !== undefined && !p.name.trim()) e.push({ text: 'The name is empty. Fix: type the name.', field: 'ef-name' });
+    else if (p.name !== undefined && S.parties.some(function (x) { return x.name.toLowerCase() === p.name.trim().toLowerCase(); })) e.push({ text: p.name.trim() + ' is already on the list. Fix: edit that one instead.', field: 'ef-name' });
+    if (!p.contact.trim()) e.push({ text: 'The contact is empty. Fix: type who to write to.', field: 'ef-contact' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email.trim())) e.push({ text: '"' + p.email.trim() + '" is not an email address. Fix: check the spelling, like name@example.com.', field: 'ef-email' });
+    return e;
+  }
+  EDIT_SAVE.client = EDIT_SAVE.supplier = EDIT_SAVE.addclient = EDIT_SAVE.addsupplier = function (key) {
+    if (!can('editClients')) { showDenied('parties'); return; }
+    var kind = key.split('|')[0], add = /^add/.test(kind), type = /client/.test(kind) ? 'Client' : 'Supplier';
+    var nu = { contact: val('ef-contact'), email: val('ef-email'), terms: val('ef-terms'), country: val('ef-country') };
+    if (add) nu.name = val('ef-name');
+    var errs = partyErrs(nu); if (errs.length) { showErrs('eChecks', 'e', 'before saving', errs, true); return; }
+    var statusId = type === 'Client' ? 'partyStatus' : 'suppStatus', msg;
+    if (add) {
+      var pre = type === 'Client' ? 'C' : 'S', n = S.parties.filter(function (x) { return x.type === type; }).length + 1;
+      while (S.parties.some(function (x) { return x.id === pre + ('0' + n).slice(-2); })) n++;
+      var np = { id: pre + ('0' + n).slice(-2), type: type, name: nu.name.trim(), contact: nu.contact.trim(), email: nu.email.trim(), terms: nu.terms, country: nu.country, drive: 'Drive > ' + type + 's > ' + nu.name.trim(), address: val('ef-address').split(',').map(function (x) { return x.trim(); }).filter(Boolean).join('|') };
+      S.parties.push(np); msg = np.name + ' added by ' + S.user.name + ' on ' + formatUK(S.today) + ': ' + (np.country || 'no country set') + ', pays in ' + np.terms + '.';
+    } else {
+      var pr = S.parties.filter(function (x) { return x.id === key.split('|')[1]; })[0], ch = [];
+      [['contact', 'contact'], ['email', 'email'], ['terms', 'payment terms'], ['country', 'country']].forEach(function (f) { if (pr[f[0]] !== nu[f[0]]) ch.push(f[1] + ' ' + (nu[f[0]] || 'not set') + ' (was ' + (pr[f[0]] || 'not set') + ')'); });
+      pr.contact = nu.contact.trim(); pr.email = nu.email.trim(); pr.terms = nu.terms; pr.country = nu.country;
+      msg = 'Saved changes to ' + pr.name + ' by ' + S.user.name + ' on ' + formatUK(S.today) + ': ' + (ch.length ? ch.join(', ') : 'nothing changed') + '.';
+    }
+    S.edit = ''; renderAll(); $(statusId).innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(msg) + '</span>';
+  };
 
   /* ---------- 3. issue ---------- */
   function renderClientSelect() {
@@ -1394,40 +1528,96 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('stBody').innerHTML = INVOICE_STATUSES.map(function (x) { return '<tr><td>' + statusPill(x.name) + '</td><td>' + esc(x.means) + '</td><td>' + esc(x.next) + '</td><td>' + esc(x.buttons) + '</td><td>' + esc(x.goes) + '</td></tr>'; }).join('');
     labelCells($('stDet'));
   }
-  function renderCreditNote() {
-    $('cnSec').hidden = !can('creditNote');
-    var d = S.cn;
-    $('cnInv').innerHTML = '<option value="">Choose an invoice</option>' + openInvoices().map(function (i) { return '<option value="' + esc(i.number) + '"' + (d.invoice === i.number ? ' selected' : '') + '>' + esc(i.number) + ' ' + esc(i.client.name) + ', ' + money(outstandingPence(i, S.payments)) + ' owed</option>'; }).join('');
-    $('cnAmt').value = d.amount; $('cnWhy').value = d.reason;
+
+  /* ---------- one editor open at a time: Edit opens a pre-filled panel under its row ---------- */
+  function fld(id, label, val, o) { o = o || {}; return '<div class="field"><label for="' + id + '">' + label + (o.opt ? ' (optional)' : '') + '</label>' + (o.hint ? '<p class="hint" id="' + id + 'H">' + o.hint + '</p>' : '') + '<input type="' + (o.type || 'text') + '"' + (o.type === 'date' ? ' lang="en-GB"' : '') + ' id="' + id + '" value="' + esc(val === undefined || val === null ? '' : val) + '"' + (o.mode ? ' inputmode="' + o.mode + '"' : '') + ' autocomplete="off"' + (o.hint ? ' aria-describedby="' + id + 'H"' : '') + '></div>'; }
+  function sel(id, label, opts, val) { return '<div class="field"><label for="' + id + '">' + label + '</label><select id="' + id + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>'; }
+  function epanel(inner, o) {
+    o = o || {};
+    return '<div class="epanel" role="group" aria-label="' + esc(o.label || 'Edit') + '"><p class="reqline">All fields are required unless they say (optional).</p><div class="box errbox" id="eChecks" aria-live="polite" hidden></div><div class="egrid">' + inner + '</div><div class="btnrow two"><button type="button" class="primary" data-esave>' + (o.save || 'Save changes') + '</button><button type="button" data-ecancel>Cancel</button>' + (o.extra || '') + '</div></div>';
   }
-  ['cnInv', 'cnAmt', 'cnWhy'].forEach(function (id) { $(id).addEventListener('input', function () { S.cn = { invoice: $('cnInv').value, amount: $('cnAmt').value, reason: $('cnWhy').value }; }); });
-  $('cnBtn').addEventListener('click', function () {
-    if (!can('creditNote')) { showDenied('log'); return; }
-    var d = S.cn = { invoice: $('cnInv').value, amount: $('cnAmt').value, reason: $('cnWhy').value }, box = $('cnChecks');
-    var res = makeCreditNote({ invoices: S.invoices, payments: S.payments, invoice: d.invoice, amount: d.amount, reason: d.reason, date: S.today, by: S.user.name, approved: can('approve') });
-    $('cnStatus').textContent = '';
-    if (!res.ok) {
-      showErrs('cnChecks', 'cn', 'before making the credit note', res.problems.map(function (t) { return { text: t, field: mapField([[/reason/i, 'cnWhy'], [/amount|credit is more/i, 'cnAmt']], t, 'cnInv') }; }), true);
-      $('cnStatus').innerHTML = '<span class="err">&#9888; Not made.</span>'; return;
-    }
-    showErrs('cnChecks', 'cn', '', []);
-    var c = res.credit; c.id = c.id.replace(/\d{4}$/, ('000' + (S.payments.filter(isCreditNote).length + S.cnClosed.length + 1)).slice(-4));
-    if (S.cnResub) { var oldC = S.payments.filter(function (p) { return p.id === S.cnResub; })[0]; if (oldC) { c.id = oldC.id; S.payments[S.payments.indexOf(oldC)] = c; } else S.payments.push(c); S.cnResub = ''; $('cnBtn').textContent = 'Make credit note'; }
-    else S.payments.push(c); S.cn = { invoice: '', amount: '', reason: '' };
-    var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
-    renderLog();
-    $('cnStatus').innerHTML = '<span style="color:var(--good)">&#10003; Credit note ' + esc(c.id) + ' made: ' + money(c.netPence) + ' excl. VAT, ' + money(c.vatPence) + ' VAT, ' + money(c.amountPence) + ' incl. VAT, against ' + esc(c.invoice) + '. ' + (c.pending ? 'It is waiting for the owner to approve it. It does not reduce the amount owed until then. ' : 'Approved by ' + esc(c.approval.by) + '. ') + 'The invoice is now ' + invoiceStatus(inv, S.payments, S.today) + '. Reason kept: ' + esc(c.reason) + '</span>';
-    showCreditPreview(c.id);
+  function arow(key, title, facts, act, panel, pill) {
+    var open = S.edit === key;
+    return '<div class="arow' + (open ? ' open' : '') + '" data-key="' + esc(key) + '"><div class="ahead"><div class="atext"><span class="atitle">' + title + '</span>' + (pill ? '<span class="apill">' + pill + '</span>' : '') + '<span class="afacts">' + facts + '</span></div><div class="aact">' + act + '</div></div>' + (open ? panel : '') + '</div>';
+  }
+  function editBtn(key, name) { return '<button type="button" class="small" data-edit="' + esc(key) + '" aria-label="Edit ' + esc(name) + '"' + (S.edit === key ? ' aria-expanded="true"' : ' aria-expanded="false"') + '>Edit</button>'; }
+  function addBtn(key, label) { return '<button type="button" class="small addbtn" data-edit="' + esc(key) + '" aria-expanded="' + (S.edit === key ? 'true' : 'false') + '">' + label + '</button>'; }
+  function openEditor(key) { S.edit = S.edit === key ? '' : key; renderAll(); var f = document.querySelector('.epanel input:not([type=checkbox]),.epanel select'); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } }
+  function closeEditor() { S.edit = ''; renderAll(); }
+  function val(id) { var e = $(id); return e ? e.value : ''; }
+  function newErrs(cand, base, fn) { var had = fn(base); return fn(cand).filter(function (t) { return had.indexOf(t) < 0; }); }
+  document.getElementById('main').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-edit],[data-esave],[data-ecancel]'); if (!b) return;
+    if (b.hasAttribute('data-edit')) { var k = b.getAttribute('data-edit'); if (!editAllowed(k)) { showDenied(S.tab); return; } openEditor(k); return; }
+    if (b.hasAttribute('data-ecancel')) { closeEditor(); return; }
+    var kind = S.edit.split('|')[0]; if (EDIT_SAVE[kind]) EDIT_SAVE[kind](S.edit);
   });
+  function editAllowed(k) {
+    var kind = k.split('|')[0];
+    if (/^(rule|addrule|cost|addcost)$/.test(kind)) return can('settings');
+    if (/^(user|adduser)$/.test(kind)) return can('manageUsers');
+    if (/^(client|supplier|addclient|addsupplier)$/.test(kind)) return can('editClients');
+    return true;
+  }
+
+  function rowPanelHtml(inv) {
+    var rp = S.rowPanel; if (!rp || rp.inv !== inv.number) return '';
+    if (rp.kind === 'cn') {
+      var owed = outstandingPence(inv, S.payments);
+      return epanel(fld('cnAmt', 'Credit amount (£)', S.cn.amount, { mode: 'decimal', hint: 'Up to ' + money(owed) + ' is still owed. A credit note reduces what is owed and keeps the reason.' }) + fld('cnWhy', 'Reason', S.cn.reason), { label: 'Credit note for ' + inv.number, save: S.cnResub ? 'Resubmit credit note' : 'Make credit note', extra: '' }).replace('data-esave', 'id="cnBtn" data-esave').replace('id="eChecks"', 'id="cnChecks"');
+    }
+    return epanel(fld('vWhy', 'Reason', S.voidWhy || '', { hint: 'Void cancels an invoice issued by mistake that has no payment. The number stays on the Sales log and the reason is kept.' }), { label: 'Void ' + inv.number, save: 'Void invoice' }).replace('data-esave', 'id="vBtn" data-esave').replace('id="eChecks"', 'id="vChecks"');
+  }
+  function closeRowPanel() { S.rowPanel = null; S.cnResub = ''; S.voidWhy = ''; S.cn = { invoice: '', amount: '', reason: '' }; }
+  document.getElementById('main').addEventListener('input', function (e) {
+    if (e.target.id === 'cnAmt' || e.target.id === 'cnWhy') S.cn = { invoice: S.rowPanel ? S.rowPanel.inv : '', amount: val('cnAmt'), reason: val('cnWhy') };
+    if (e.target.id === 'vWhy') S.voidWhy = e.target.value;
+  });
+  $('logBody').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cnopen],[data-voidopen],[data-ecancel]'); if (!b) return;
+    if (b.hasAttribute('data-ecancel') && S.rowPanel) { e.stopPropagation(); closeRowPanel(); renderLog(); return; }
+    if (b.hasAttribute('data-cnopen')) { if (!can('creditNote')) { showDenied('log'); return; } S.edit = ''; closeRowPanel(); S.rowPanel = { kind: 'cn', inv: b.getAttribute('data-cnopen') }; renderLog(); $('cnAmt').focus(); return; }
+    if (b.hasAttribute('data-voidopen')) { if (!can('voidInvoice')) { showDenied('log'); return; } S.edit = ''; closeRowPanel(); S.rowPanel = { kind: 'void', inv: b.getAttribute('data-voidopen') }; renderLog(); $('vWhy').focus(); }
+  });
+  EDIT_SAVE.rowpanel = null;
+  document.getElementById('logBody').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-esave]') || !S.rowPanel) return;
+    if (S.rowPanel.kind === 'cn') makeCredit(); else doVoid();
+  });
+  function makeCredit() {
+    if (!can('creditNote')) { showDenied('log'); return; }
+    var d = S.cn = { invoice: S.rowPanel.inv, amount: val('cnAmt'), reason: val('cnWhy') };
+    var res = makeCreditNote({ invoices: S.invoices, payments: S.payments, invoice: d.invoice, amount: d.amount, reason: d.reason, date: S.today, by: S.user.name, approved: can('approve') });
+    if (!res.ok) {
+      showErrs('cnChecks', 'cn', 'before making the credit note', res.problems.map(function (t) { return { text: t, field: mapField([[/reason/i, 'cnWhy'], [/amount|credit is more/i, 'cnAmt']], t, 'cnAmt') }; }), true); return;
+    }
+    var c = res.credit; c.id = c.id.replace(/\d{4}$/, ('000' + (S.payments.filter(isCreditNote).length + S.cnClosed.length + 1)).slice(-4));
+    if (S.cnResub) { var oldC = S.payments.filter(function (p) { return p.id === S.cnResub; })[0]; if (oldC) { c.id = oldC.id; S.payments[S.payments.indexOf(oldC)] = c; } else S.payments.push(c); }
+    else S.payments.push(c);
+    var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
+    closeRowPanel(); clearSaid(); renderLog();
+    $('logStatus').innerHTML = '<span style="color:var(--good)">&#10003; Credit note ' + esc(c.id) + ' made: ' + money(c.netPence) + ' excl. VAT, ' + money(c.vatPence) + ' VAT, ' + money(c.amountPence) + ' incl. VAT, against ' + esc(c.invoice) + '. ' + (c.pending ? 'It is waiting for the owner to approve it. It does not reduce the amount owed until then. ' : 'Approved by ' + esc(c.approval.by) + '. ') + 'The invoice is now ' + invoiceStatus(inv, S.payments, S.today) + '. Reason kept: ' + esc(c.reason) + '</span>';
+    showCreditPreview(c.id);
+  }
+  function doVoid() {
+    if (!can('voidInvoice')) { showDenied('log'); return; }
+    var inv = S.invoices.filter(function (i) { return i.number === S.rowPanel.inv; })[0], res;
+    res = voidInvoice(inv, S.payments, val('vWhy'), S.user.name, S.today);
+    if (!res.ok) { showErrs('vChecks', 'void', 'before voiding', res.problems.map(function (t) { return { text: t, field: /reason/i.test(t) ? 'vWhy' : '' }; }), true); return; }
+    inv.void = res.void; closeRowPanel(); clearSaid(); renderLog();
+    $('logStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(inv.number) + ' is void. Reason kept: ' + esc(res.void.reason) + '. It is left out of the reports.</span>';
+  }
   function showCreditPreview(id) {
     var c = S.payments.filter(function (p) { return p.id === id && isCreditNote(p); })[0], box = $('cnPreview');
     if (!c) { box.hidden = true; return; }
     var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
-    box.innerHTML = renderCreditNoteHtml(c, inv); box.hidden = false; $('cnDet').open = true;
+    var cev = [{ date: c.date, text: 'Made by ' + (c.by || 'the clerk') + ' for ' + money(c.amountPence) + '. Reason: ' + (c.reason || 'none given') + '.' }].concat((c.hist || []).map(function (e) { return { date: e.date, text: e.text }; }));
+    if (c.pending && !isSentBack(c)) cev.push({ date: c.date, text: 'Waiting for the owner to approve it.' });
+    box.innerHTML = renderCreditNoteHtml(c, inv) + histHtml(cev); box.hidden = false; $('cnListDet').open = true;
   }
   $('cnBody').addEventListener('click', function (e) {
     var rb = e.target.closest('[data-cnresub]');
-    if (rb) { var cc = S.payments.filter(function (p) { return p.id === rb.getAttribute('data-cnresub'); })[0]; if (!cc) return; S.cnResub = cc.id; S.cn = { invoice: cc.invoice, amount: (cc.amountPence / 100).toFixed(2), reason: cc.reason || '' }; renderCreditNote(); $('cnDet').open = true; $('cnBtn').textContent = 'Resubmit credit note'; $('cnStatus').innerHTML = 'Editing ' + esc(cc.id) + '. Sent back: ' + esc(cc.approval.reason); $('cnWhy').focus(); return; }
+    if (rb) { var cc = S.payments.filter(function (p) { return p.id === rb.getAttribute('data-cnresub'); })[0]; if (!cc) return; S.cnResub = cc.id; S.cn = { invoice: cc.invoice, amount: (cc.amountPence / 100).toFixed(2), reason: cc.reason || '' }; S.rowPanel = { kind: 'cn', inv: cc.invoice }; S.edit = ''; renderLog(); $('logBody').querySelector('.lrow[open]').scrollIntoView({ block: 'nearest' }); $('cnWhy').focus(); return; }
     var wb = e.target.closest('[data-sb]'); if (wb) { openSendBack(wb.getAttribute('data-sb')); return; }
     var b = e.target.closest('[data-cn]'); if (b) { showCreditPreview(b.getAttribute('data-cn')); $('cnPreview').scrollIntoView({ block: 'nearest' }); } });
   function renderCreditList() {
@@ -1456,26 +1646,9 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('apprNone').hidden = !!rows.length; $('apprNone').textContent = 'Nothing is waiting for approval.';
     labelCells($('apprSec'));
   }
-  function renderVoid() {
-    $('voidDet').hidden = !can('voidInvoice');
-    var list = S.invoices.filter(function (i) { return !i.void && paidPence(i.number, S.payments) === 0; });
-    $('vInv').innerHTML = '<option value="">Choose an invoice</option>' + list.map(function (i) { return '<option value="' + esc(i.number) + '"' + (S.voidSel === i.number ? ' selected' : '') + '>' + esc(i.number) + ' ' + esc(i.client.name) + ', ' + money(i.totals.gross) + '</option>'; }).join('');
-  }
-  $('vInv').addEventListener('change', function () { S.voidSel = this.value; });
-  $('vBtn').addEventListener('click', function () {
-    if (!can('voidInvoice')) { showDenied('log'); return; }
-    var inv = S.invoices.filter(function (i) { return i.number === $('vInv').value; })[0], box = $('vChecks'), res;
-    $('vStatus').textContent = '';
-    if (!inv) res = { ok: false, problems: ['No invoice is chosen. Fix: pick the invoice to void.'] };
-    else res = voidInvoice(inv, S.payments, $('vWhy').value, S.user.name, S.today);
-    if (!res.ok) { showErrs('vChecks', 'void', 'before voiding', res.problems.map(function (t) { return { text: t, field: /reason/i.test(t) ? 'vWhy' : 'vInv' }; }), true); $('vStatus').innerHTML = '<span class="err">&#9888; Not voided.</span>'; return; }
-    showErrs('vChecks', 'void', '', []); inv.void = res.void; S.voidSel = ''; $('vWhy').value = '';
-    renderLog(); $('voidDet').open = true;
-    $('vStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(inv.number) + ' is void. Reason kept: ' + esc(res.void.reason) + '. It is left out of the reports.</span>';
-  });
   $('logBody').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-sent],[data-appr],[data-sb],[data-resub],[data-voidgo],[data-withdraw],[data-copy]'); if (!b) return;
-    if (b.hasAttribute('data-voidgo')) { S.voidSel = b.getAttribute('data-voidgo'); renderVoid(); $('voidDet').open = true; $('vWhy').focus(); $('voidDet').scrollIntoView({ block: 'nearest' }); $('vStatus').innerHTML = 'Voiding ' + esc(S.voidSel) + '. Give the reason, then press Void invoice.'; return; }
+    var b = e.target.closest('[data-sent],[data-appr],[data-sb],[data-resub],[data-voidopen],[data-withdraw],[data-copy]'); if (!b) return;
+    if (b.hasAttribute('data-voidopen')) return;
     if (b.hasAttribute('data-withdraw')) { openSendBack('wd|' + b.getAttribute('data-withdraw')); return; }
     if (b.hasAttribute('data-copy')) { copyInvoice(b.getAttribute('data-copy')); return; }
     if (b.hasAttribute('data-sb')) { openSendBack(b.getAttribute('data-sb')); return; }
@@ -1488,6 +1661,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var inv = S.invoices.filter(function (i) { return i.number === n; })[0]; if (!inv || !isWaiting(inv)) return;
     var lk = lockProblem(S.reviews, inv.issueDate); if (lk) { $('apprStatus').innerHTML = '<span class="err">&#9888; Not approved. ' + esc(n) + ' is dated in a locked month. Fix: send it back so the clerk can date it in an open month, or void it.</span>'; return; }
     inv.approval = { status: 'Approved', by: S.user.name, date: S.today, reasons: inv.approval.reasons, requestedBy: inv.approval.requestedBy, requestedOn: inv.approval.requestedOn };
+    histEv(inv, 'Approved by ' + S.user.name + '.');
     renderLog(); $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(n) + ' approved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. It is now in the reports and can be sent.</span>';
   }
   var SB_MODES = {
@@ -1521,7 +1695,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (!why) { showErrs('sbChecks', 'sb', 'before ' + (mode === 'inv' || mode === 'cn' ? 'sending it back' : mode === 'decn' ? 'declining it' : 'withdrawing it'), [{ text: (mode === 'inv' || mode === 'cn' ? 'Sending back' : mode === 'decn' ? 'Declining' : 'Withdrawing') + ' needs a reason. Fix: say ' + (mode === 'inv' || mode === 'cn' ? 'what the clerk should change' : 'why it is not needed') + '.', field: 'sbWhy' }], true); return; }
     showErrs('sbChecks', 'sb', '', []); S.sb = ''; $('sbForm').hidden = true; clearSaid();
     if (mode === 'inv' || mode === 'cn') {
-      var r = sendBack(item.approval || { status: 'Waiting' }, why, S.user.name, S.today); item.approval = r.approval; renderLog();
+      var r = sendBack(item.approval || { status: 'Waiting' }, why, S.user.name, S.today); item.approval = r.approval; histEv(item, 'Sent back by ' + S.user.name + '. Reason: ' + why); renderLog();
       $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(id) + ' sent back to the clerk. Sent back: ' + esc(why) + '</span>'; return;
     }
     if (mode === 'wd') {
@@ -1556,12 +1730,12 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (b.hasAttribute('data-appr')) { approveInvoice(b.getAttribute('data-appr')); return; }
     if (!can('approve')) { showDenied('log'); return; }
     var id = b.getAttribute('data-apprcn'), c = S.payments.filter(function (p) { return p.id === id; })[0]; if (!c) return;
-    c.pending = false; c.approval = { status: 'Approved', by: S.user.name, date: S.today };
+    c.pending = false; c.approval = { status: 'Approved', by: S.user.name, date: S.today }; histEv(c, 'Approved by ' + S.user.name + '.');
     renderLog(); $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; Credit note ' + esc(id) + ' approved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. It now reduces what is owed on ' + esc(c.invoice) + '.</span>';
   });
   function renderLog() {
-    renderStatuses(); renderCreditNote(); renderCreditList();
-    var open = [], done = [], net = 0;
+    renderStatuses(); renderCreditList();
+    var open = [], done = [], net = 0, nOpen = 0, nOver = 0, nPaid = 0;
     S.invoices.slice().sort(function (x, y) { return x.issueDate === y.issueDate ? (x.number < y.number ? 1 : -1) : (x.issueDate < y.issueDate ? 1 : -1); }).forEach(function (inv) {
       if (!inv.void && !isHeld(inv)) net += inv.totals.net;
       var lines = inv.lines.map(function (l) { return '<li>' + esc(l.sku) + ', ' + l.qty + ' at ' + money(l.unitPence) + ' = ' + money(l.listNet !== undefined ? l.listNet : l.net) + '</li>' + (l.discountPence !== undefined ? '<li>' + (l.discountPence >= 0 ? 'Discount ' : 'Price increase ') + Math.abs(l.discountPct) + '%: ' + esc(l.discountReason) + ', ' + (l.discountPence >= 0 ? '-' : '') + money(Math.abs(l.discountPence)) + '</li>' : ''); }).join('');
@@ -1572,27 +1746,34 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       if (inv.approval && inv.approval.status === 'Approved' && inv.approval.reasons && inv.approval.reasons.length) note.push('Approved by ' + esc(inv.approval.by) + ', ' + formatUK(inv.approval.date));
       if (inv.sentAt) note.push('Sent ' + formatUK(inv.sentAt) + ' by ' + esc(inv.sentBy));
       if (st === 'Issued' && can('markSent')) btn = '<button type="button" class="small" data-sent="' + esc(inv.number) + '">Mark as sent</button>';
-      if (isWaiting(inv) && can('approve')) btn = '<button type="button" class="small" data-appr="' + esc(inv.number) + '">Approve</button><button type="button" class="small" data-sb="inv|' + esc(inv.number) + '">Send back</button><button type="button" class="small" data-voidgo="' + esc(inv.number) + '">Void</button>';
+      if (isWaiting(inv) && can('approve')) btn = '<button type="button" class="small" data-appr="' + esc(inv.number) + '">Approve</button><button type="button" class="small" data-sb="inv|' + esc(inv.number) + '">Send back</button><button type="button" class="small" data-voidopen="' + esc(inv.number) + '">Void</button>';
       if (isSentBack(inv) && can('issueInvoice')) btn = '<button type="button" class="small" data-resub="' + esc(inv.number) + '">Edit and resubmit</button>';
-      if (isSentBack(inv) && can('approve')) btn += '<button type="button" class="small" data-voidgo="' + esc(inv.number) + '">Void</button>';
+      if (isSentBack(inv) && can('approve')) btn += '<button type="button" class="small" data-voidopen="' + esc(inv.number) + '">Void</button>';
       if (isHeld(inv) && can('issueInvoice') && !can('approve')) btn += '<button type="button" class="small" data-withdraw="' + esc(inv.number) + '">Withdraw</button>';
       if (inv.void && can('issueInvoice')) btn = '<button type="button" class="small" data-copy="' + esc(inv.number) + '">Copy to a new invoice</button>';
+      if (!inv.void && !isHeld(inv) && outstandingPence(inv, S.payments) > 0 && can('creditNote')) btn += '<button type="button" class="small" data-cnopen="' + esc(inv.number) + '">Make a credit note</button>';
+      if (!inv.void && !isHeld(inv) && paidPence(inv.number, S.payments) === 0 && can('voidInvoice')) btn += '<button type="button" class="small" data-voidopen="' + esc(inv.number) + '">Void invoice</button>';
       var closed = st === 'Paid' || st === 'Credited' || st === 'Void' || st === 'Withdrawn';
-      var row = '<details class="lrow" data-inv="' + esc(inv.number) + '"><summary><span class="lno">' + esc(inv.number) + '</span><span class="ldate">' + formatUK(inv.issueDate) + '</span><span class="lcl">' + esc(inv.client.name) + '</span><span class="ltot">' + money(inv.totals.gross) + '</span><span class="lst">' + statusPill(st) + '</span></summary>' +
+      var row = '<details class="lrow" data-inv="' + esc(inv.number) + '"' + (S.rowPanel && S.rowPanel.inv === inv.number ? ' open' : '') + '><summary><span class="lno">' + esc(inv.number) + '</span><span class="ldate">' + formatUK(inv.issueDate) + '</span><span class="lcl">' + esc(inv.client.name) + '</span><span class="ltot">' + money(inv.totals.gross) + '</span><span class="lst">' + statusPill(st) + '</span></summary>' +
         '<dl class="lfacts"><div><dt>Document</dt><dd>' + esc(inv.docType) + '</dd></div><div><dt>Amount excl. VAT</dt><dd>' + money(inv.totals.net) + '</dd></div><div><dt>VAT</dt><dd>' + money(inv.totals.vat) + '</dd></div><div><dt>Total incl. VAT</dt><dd>' + money(inv.totals.gross) + '</dd></div></dl>' +
-        note.map(function (x) { return '<p class="small stnote">' + x + '</p>'; }).join('') + '<ul class="llines">' + lines + '</ul>' + (btn ? '<div class="btnrow-inline">' + btn + '</div>' : '') + '</details>';
-      (closed ? done : open).push(row);
+        note.map(function (x) { return '<p class="small stnote">' + x + '</p>'; }).join('') + '<ul class="llines">' + lines + '</ul>' + invHistory(inv) + (btn ? '<div class="btnrow-inline">' + btn + '</div>' : '') + rowPanelHtml(inv) + '</details>';
+      var kfl = kfOf('log'), okf = !kfl || (kfl === 'open' && !closed) || (kfl === 'overdue' && st === 'Overdue') || (kfl === 'paid' && st === 'Paid');
+      if (okf) (closed ? done : open).push(row);
+      if (!closed) nOpen++; if (st === 'Overdue') nOver++; if (st === 'Paid') nPaid++;
     });
-    $('logBody').innerHTML = '<h3 class="lh">Open (' + open.length + ')</h3>' + (open.join('') || '<p class="hint">No open invoices.</p>') + '<h3 class="lh">Paid and closed (' + done.length + ')</h3>' + (done.join('') || '<p class="hint">Nothing paid or closed yet.</p>');
+    $('logBody').innerHTML = (open.length || !kfOf('log') || kfOf('log') === 'open' || kfOf('log') === 'overdue' ? '<h3 class="lh">Open (' + open.length + ')</h3>' + (open.join('') || '<p class="hint">No open invoices.</p>') : '') + (kfOf('log') === 'open' || kfOf('log') === 'overdue' ? '' : '<h3 class="lh">Paid and closed (' + done.length + ')</h3>' + (done.join('') || '<p class="hint">Nothing paid or closed yet.</p>'));
+    kfRow('kfs-log', 'log', { open: 'Open invoices', overdue: 'Overdue invoices', paid: 'Paid invoices' }[kfOf('log')], open.length + done.length);
     $('logSum').textContent = 'Invoices (' + S.invoices.length + ')';
-    renderApprovals(); renderVoid();
+    renderApprovals();
     var nums = S.invoices.map(function (i) { return i.number; }), probs = findNumberProblems(nums);
     var nWait = S.invoices.filter(isWaiting).length + S.payments.filter(function (p) { return p.pending; }).length;
-    $('lNeeds').innerHTML = '<h2>' + S.invoices.length + ' invoices, ' + money(net) + ' excl. VAT</h2>' + (nWait ? '<p class="warnline">&#9888; ' + nWait + (nWait === 1 ? ' item is' : ' items are') + ' waiting for the owner to approve. They are not in the reports yet.</p>' : '') + '<p' + (probs.length ? ' class="warnline">&#9888; Look at the invoice numbers: ' + esc(probs[0].type + ' ' + probs[0].number) + '. Fix: a gap may be a deleted line. Put it back.' : '>Numbers run from ' + esc(nums[0]) + ' to ' + esc(nums[nums.length - 1]) + ' with no gaps or repeats.') + '</p>';
+    var nApr = S.invoices.filter(isWaiting).length + S.payments.filter(function (p) { return p.pending && !isSentBack(p); }).length;
+    kpiRow('lNeeds', 'Sales log summary', [{ tab: 'log', filter: 'open', n: nOpen, label: 'Open' }, { tab: 'log', filter: 'overdue', n: nOver, label: 'Overdue', attn: true }, { tab: 'log', sec: 'apprSec', n: nApr, label: 'Needs approval', attn: true }, { tab: 'log', filter: 'paid', n: nPaid, label: 'Paid' }], (probs.length ? '&#9888; Look at the invoice numbers: ' + esc(probs[0].type + ' ' + probs[0].number) + '. Fix: a gap may be a deleted line. Put it back.' : 'Numbers run from ' + esc(nums[0]) + ' to ' + esc(nums[nums.length - 1]) + ' with no gaps or repeats. ' + money(net) + ' excl. VAT in the reports.'));
   }
   function renderIssueNeeds() {
     var last = S.invoices[S.invoices.length - 1];
-    $('iNeeds').innerHTML = '<h2>Ready for the next invoice</h2><p>Last invoice: ' + esc(last.number) + ' for ' + esc(last.client.name) + ', ' + money(last.totals.gross) + '.</p>';
+    var acc = S.quotes.filter(function (q) { return quoteStatus(q, S.today) === 'Accepted' && !q.invoice; }).length, apr = S.invoices.filter(isWaiting).length + S.payments.filter(function (p) { return p.pending && !isSentBack(p); }).length;
+    kpiRow('iNeeds', 'Issue summary', [{ tab: 'quotes', filter: 'accepted', n: acc, label: 'Accepted quotes', attn: true }, { tab: 'quotes', sec: 'dDet', n: S.drafts.length, label: 'Saved drafts' }, { tab: 'log', sec: 'apprSec', n: apr, label: 'Needs approval', attn: true }], 'Last invoice: ' + esc(last.number) + ' for ' + esc(last.client.name) + ', ' + money(last.totals.gross) + '.');
   }
   function renderIssue() { renderClientSelect(); renderLines(); refreshIssue(); renderIssueNeeds(); labelCells($('p-issue')); }
 
@@ -1626,8 +1807,8 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       inv = buildInvoice(input, c, next.number);
       why = approvalReasons(inv, S.settings);
       if (why.length && can('approve')) inv.approval = { status: 'Approved', by: S.user.name, date: S.today, reasons: why, requestedBy: S.user.name };
-      else if (why.length) inv.approval = { status: 'Waiting', by: '', date: '', reasons: why, requestedBy: S.user.name, requestedOn: S.today };
-      if (old) { S.invoices[S.invoices.indexOf(old)] = inv; resubmitted = true; S.resub = ''; } else { S.invoices.push(inv); S.counters[year] = next.seq; }
+      else if (why.length) { inv.approval = { status: 'Waiting', by: '', date: '', reasons: why, requestedBy: S.user.name, requestedOn: S.today }; histEv(inv, 'Asked the owner to approve it (' + S.user.name + '): ' + why.join('; ')); }
+      if (old) { inv.hist = (old.hist || []).slice(); S.invoices[S.invoices.indexOf(old)] = inv; histEv(inv, 'Corrected and resubmitted by ' + S.user.name + '.'); resubmitted = true; S.resub = ''; } else { S.invoices.push(inv); S.counters[year] = next.seq; }
     } finally { S.locked = false; }
     if (S.fromQuote) { var qq = S.quotes.filter(function (q) { return q.id === S.fromQuote; })[0]; if (qq) qq.invoice = inv.number; }
     if (S.fromDraft) S.drafts = S.drafts.filter(function (d) { return d.id !== S.fromDraft; });
@@ -1918,7 +2099,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       rd.onerror = function () { if (--left === 0) renderImport(); }; rd.readAsDataURL(f);
     });
   });
-  function loadSample(text) { $('impText').value = text; $('impStatus').textContent = ''; showTab('product'); }
+  function loadSample(text) { $('impPanel').hidden = false; $('impOpen').setAttribute('aria-expanded', 'true'); $('impOpen').textContent = 'Close the import'; $('impText').value = text; $('impStatus').textContent = ''; showTab('product'); renderImport(); }
   $('sampleErr').addEventListener('click', function () { loadSample(S.samples.errors); });
   $('sampleOk').addEventListener('click', function () { loadSample(S.samples.clean); });
 
@@ -1928,7 +2109,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function sumOwed(list) { var t = 0; list.forEach(function (i) { t += outstandingPence(i, S.payments); }); return t; }
   function renderPay() {
     var open = openInvoices(), d = S.payDraft;
-    $('rNeeds').innerHTML = '<h2>' + open.length + (open.length === 1 ? ' invoice' : ' invoices') + ' still owed, ' + money(sumOwed(open)) + '</h2><p>Record each payment as it arrives. A part payment is fine: type what arrived.</p>';
+    kpiRow('rNeeds', 'Payments summary', [{ tab: 'record', sec: 'pInv', n: open.length, label: 'Still owed' }, { tab: 'overdue', clear: true, n: lateRows().length, label: 'Overdue', attn: true }, { tab: 'record', sec: 'payDet', n: S.payments.filter(function (p) { return !isCreditNote(p); }).length, label: 'Payments' }], money(sumOwed(open)) + ' is still owed. A part payment is fine: type what arrived.');
     $('pInv').innerHTML = '<option value="">Choose an invoice</option>' + open.map(function (i) {
       return '<option value="' + esc(i.number) + '"' + (d.invoice === i.number ? ' selected' : '') + '>' + esc(i.number) + ' ' + esc(i.client.name) + ', ' + money(outstandingPence(i, S.payments)) + ' owed</option>';
     }).join('');
@@ -1983,9 +2164,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   }
   function renderOverdue() {
     var late = lateRows(), total = 0; late.forEach(function (r) { total += r.owedPence; });
-    $('oNeeds').innerHTML = late.length ?
-      '<h2>' + late.length + (late.length === 1 ? ' invoice is' : ' invoices are') + ' overdue, ' + money(total) + '</h2><p>The oldest is at the top. A reminder is a draft: nothing is sent until you press Send in Gmail.</p>' :
-      '<h2>Nothing is overdue</h2><p>Every open invoice is still inside its payment terms.</p>';
+    var nNC = late.filter(function (r) { return !chasedThisWeek(r.number); }).length, of = kfOf('overdue'), all = late;
+    kpiRow('oNeeds', 'Overdue summary', [{ tab: 'overdue', clear: true, n: all.length, label: 'Overdue' }, { tab: 'overdue', filter: 'notchased', n: nNC, label: 'Not chased', attn: true }, { tab: 'overdue', filter: 'chased', n: all.length - nNC, label: 'Chased' }], all.length ? money(total) + ' is overdue. The oldest is at the top. A reminder is a draft: nothing is sent until you press Send in Gmail.' : 'Every open invoice is still inside its payment terms.');
+    late = late.filter(function (r) { return !of || (of === 'notchased' ? !chasedThisWeek(r.number) : chasedThisWeek(r.number)); });
+    kfRow('kfs-overdue', 'overdue', of === 'notchased' ? 'Not chased this week' : 'Chased this week', late.length);
     $('odBody').innerHTML = late.length ? late.map(function (r) {
       return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + (chasedThisWeek(r.number) ? ' <span class="pill home sent">&#10003; ' + chasedText(r.number) + '</span>' : '') + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
         '<td><button type="button" class="small" data-rem="' + esc(r.number) + '"' + (S.reminder === r.number ? ' aria-pressed="true"' : '') + '>Reminder draft</button></td></tr>';
@@ -2043,9 +2225,11 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function clientName(id) { var c = ctx().clients.filter(function (x) { return x.id === id; })[0]; return c ? c.name : ''; }
   function quoteTotal(q) { try { return buildInvoice({ clientId: q.clientId, issueDate: q.date, priceReason: q.priceReason, lines: q.lines }, ctx(), q.id).totals.gross; } catch (x) { return 0; } }
   function renderQuotes() {
-    var qs = S.quotes.slice().reverse(), open = 0, openP = 0, acc = 0;
-    S.quotes.forEach(function (q) { var st = quoteStatus(q, S.today); if (st === 'Sent') { open++; openP += quoteTotal(q); } if (st === 'Accepted' && !q.invoice) acc++; });
-    $('qNeeds').innerHTML = '<h2>' + open + (open === 1 ? ' quote is' : ' quotes are') + ' waiting for an answer, ' + money(openP) + '</h2><p>' + (acc ? acc + (acc === 1 ? ' accepted quote is' : ' accepted quotes are') + ' ready to turn into an invoice. ' : 'No accepted quote is waiting. ') + S.drafts.length + (S.drafts.length === 1 ? ' invoice draft is' : ' invoice drafts are') + ' saved.</p>';
+    var qs = S.quotes.slice().reverse(), open = 0, openP = 0, acc = 0, nExp = 0;
+    S.quotes.forEach(function (q) { var st = quoteStatus(q, S.today); if (st === 'Sent') { open++; openP += quoteTotal(q); } if (st === 'Accepted' && !q.invoice) acc++; if (st === 'Expired') nExp++; });
+    kpiRow('qNeeds', 'Quotes summary', [{ tab: 'quotes', filter: 'sent', n: open, label: 'Sent' }, { tab: 'quotes', filter: 'accepted', n: acc, label: 'Accepted', attn: true }, { tab: 'quotes', filter: 'expired', n: nExp, label: 'Expired', attn: true }, { tab: 'quotes', sec: 'dDet', n: S.drafts.length, label: 'Saved drafts' }], open ? money(openP) + ' is waiting for an answer.' : '');
+    var qf = kfOf('quotes'); qs = qs.filter(function (q) { var st = quoteStatus(q, S.today); return !qf || (qf === 'sent' && st === 'Sent') || (qf === 'accepted' && st === 'Accepted' && !q.invoice) || (qf === 'expired' && st === 'Expired'); });
+    kfRow('kfs-quotes', 'quotes', { sent: 'Sent quotes', accepted: 'Accepted quotes', expired: 'Expired quotes' }[qf], qs.length);
     $('qBody').innerHTML = qs.map(function (q) {
       var st = quoteStatus(q, S.today), act = '', ok = can('quotes');
       if (ok && st === 'Draft') act = '<button type="button" class="small" data-q="' + q.id + '" data-qa="send">Mark as sent</button>';
@@ -2054,8 +2238,13 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       if (ok && (st === 'Declined' || st === 'Expired') && !q.invoice) act = '<button type="button" class="small" data-q="' + q.id + '" data-qa="reopen">Reopen as draft</button>';
       if (q.invoice) act = '<span class="small">Invoice ' + esc(q.invoice) + '</span>';
       var note = q.sentAt ? '<span class="small stnote">Sent ' + formatUK(q.sentAt) + ' by ' + esc(q.sentBy) + '</span>' : '';
+      var qev = [{ date: q.date, text: 'Quote created for ' + clientName(q.clientId) + ', valid until ' + formatUK(q.validUntil) + '.' }].concat((q.hist || []).map(function (e) { return { date: e.date, text: e.text }; }));
+      if (q.sentAt) qev.push({ date: q.sentAt, text: 'Marked as sent by ' + q.sentBy + '.' });
+      if (q.decidedAt) qev.push({ date: q.decidedAt, text: 'Marked as ' + (q.status === 'Accepted' || q.invoice ? 'accepted' : 'declined') + '.' });
+      if (q.invoice) qev.push({ date: q.decidedAt || q.date, text: 'Turned into invoice ' + q.invoice + '.' });
+
       var cls = { Draft: 'low', Sent: 'low', Accepted: 'home', Declined: 'low', Expired: 'check' }[st];
-      return '<tr><td>' + esc(q.id) + '</td><td>' + esc(clientName(q.clientId)) + '</td><td>' + formatUK(q.date) + '</td><td>' + formatUK(q.validUntil) + '</td><td class="n">' + money(quoteTotal(q)) + '</td><td><span class="pill ' + cls + '">' + (st === 'Expired' ? '&#9888; ' : '') + st + '</span>' + note + '</td><td><div class="imgbtns">' + act + '</div></td></tr>';
+      return '<tr><td>' + esc(q.id) + '</td><td>' + esc(clientName(q.clientId)) + '</td><td>' + formatUK(q.date) + '</td><td>' + formatUK(q.validUntil) + '</td><td class="n">' + money(quoteTotal(q)) + '</td><td><span class="pill ' + cls + '">' + (st === 'Expired' ? '&#9888; ' : '') + st + '</span>' + note + '</td><td><div class="imgbtns">' + act + '</div></td></tr><tr class="hrow"><td colspan="7">' + histHtml(qev) + '</td></tr>';
     }).join('') || '<tr><td colspan="7">No quotes yet.</td></tr>';
     $('qSum').textContent = 'Quotes (' + S.quotes.length + ')';
     $('dBody').innerHTML = S.drafts.map(function (d) {
@@ -2081,7 +2270,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       if (a === 'send') { q.status = 'Sent'; q.sentAt = S.today; q.sentBy = S.user.name; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' marked as sent on ' + formatUK(S.today) + ' by ' + esc(S.user.name) + '. It is valid until ' + formatUK(q.validUntil) + '.</span>'; }
       if (a === 'accept') { q.status = 'Accepted'; q.decidedAt = S.today; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' accepted. You can now turn it into an invoice.</span>'; }
       if (a === 'decline') { q.status = 'Declined'; q.decidedAt = S.today; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' marked as declined.</span>'; }
-      if (a === 'reopen') { q.status = 'Draft'; q.validUntil = addDays(S.today, 30); delete q.sentAt; delete q.sentBy; delete q.decidedAt; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' reopened as a draft by ' + esc(S.user.name) + ', valid until ' + formatUK(q.validUntil) + '. Mark it as sent when it goes out again.</span>'; }
+      if (a === 'reopen') { histEv(q, 'Reopened as a draft by ' + S.user.name + ' (was ' + q.status.toLowerCase() + ').'); q.status = 'Draft'; q.validUntil = addDays(S.today, 30); delete q.sentAt; delete q.sentBy; delete q.decidedAt; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' reopened as a draft by ' + esc(S.user.name) + ', valid until ' + formatUK(q.validUntil) + '. Mark it as sent when it goes out again.</span>'; }
       renderQuotes(); return;
     }
     if (b.hasAttribute('data-dopen')) { var d = S.drafts.filter(function (x) { return x.id === did; })[0]; if (d) loadForm(d.input, '', d.id); return; }
@@ -2089,70 +2278,105 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   });
 
   /* ---------- settings (owner) ---------- */
+  function ruleWho(r) { return r.kind === 'trade' ? r.clientIds.map(clientName).join(', ') : 'Any client, from quantity ' + r.minQty; }
+  function ruleFields(r, add) {
+    var clients = S.parties.filter(function (p) { return p.type === 'Client'; });
+    return fld('ef-label', 'Rule name', r.label) +
+      (add ? sel('ef-kind', 'Type', [['trade', 'Trade customer'], ['volume', 'Volume break']], r.kind) : '') +
+      fld('ef-pct', 'Percent off', r.pct, { mode: 'decimal' }) + fld('ef-reason', 'Reason on the invoice', r.reason) +
+      '<div class="field" id="ef-minQtyF"' + (r.kind === 'trade' ? ' hidden' : '') + '>' + fld('ef-minQty', 'From quantity', r.minQty, { mode: 'numeric' }).replace('<div class="field">', '<div>') + '</div>' +
+      '<div class="field" id="ef-clientsF"' + (r.kind === 'trade' ? '' : ' hidden') + '><label id="ef-clientsL">Applies to</label><fieldset class="rolebox" aria-labelledby="ef-clientsL">' + clients.map(function (c) { return '<label class="chk"><input type="checkbox" data-eclient value="' + c.id + '"' + ((r.clientIds || []).indexOf(c.id) >= 0 ? ' checked' : '') + '> ' + esc(c.name) + '</label>'; }).join('') + '</fieldset></div>';
+  }
+  function costFields(a) {
+    return fld('ef-label', 'Line name', a.label) + fld('ef-source', 'Source', a.source) +
+      sel('ef-kind', 'Type', [['in', 'Receipt'], ['out', 'Payment']], a.kind) + fld('ef-amount', 'Amount (£)', a.amountPence ? (a.amountPence / 100).toFixed(2) : '', { mode: 'decimal' }) +
+      sel('ef-freq', 'How often', ASSUMPTION_FREQS.map(function (f) { return [f, f]; }), a.freq) + fld('ef-start', 'First date', a.start, { type: 'date' });
+  }
   function renderSettings() {
-    var st = S.settings, nR = st.discountRules.length, nA = st.assumptions.length;
-    $('sNeeds').innerHTML = '<h2>' + nR + ' discount rules, ' + nA + ' forecast lines</h2><p>Only the owner can change these. The approval limit is ' + money(st.approvalThresholdPence) + '. ' + (st.cashDiscount ? 'Cash discount: ' + st.cashDiscount.pct + '% if paid within ' + st.cashDiscount.days + ' days.' : 'No cash discount is offered.') + '</p>';
-    $('stLimit').value = (st.approvalThresholdPence / 100).toFixed(2);
-    $('stCdPct').value = st.cashDiscount ? st.cashDiscount.pct : ''; $('stCdDays').value = st.cashDiscount ? st.cashDiscount.days : '';
-    $('stRules').innerHTML = st.discountRules.map(function (r, i) {
-      var who = r.kind === 'trade' ? r.clientIds.map(clientName).join(', ') : 'Any client', qty = r.kind === 'trade' ? '&ndash;' : '<input type="text" id="stR' + i + 'minQty" data-rf="minQty" data-ri="' + i + '" value="' + esc(r.minQty) + '" inputmode="numeric" aria-label="Quantity where the volume break starts">';
-      return '<tr><td>' + esc(r.label) + '</td><td>' + who + '</td><td class="n">' + qty + '</td><td class="n"><input type="text" id="stR' + i + 'pct" data-rf="pct" data-ri="' + i + '" value="' + esc(r.pct) + '" inputmode="decimal" aria-label="Percent off, ' + esc(r.label) + '"></td><td><input type="text" id="stR' + i + 'reason" data-rf="reason" data-ri="' + i + '" value="' + esc(r.reason) + '" aria-label="Reason on the invoice, ' + esc(r.label) + '"></td></tr>';
-    }).join('');
-    $('stAssume').innerHTML = st.assumptions.map(function (a, i) {
-      return '<tr><td><input type="text" id="stA' + i + 'label" data-af="label" data-ai="' + i + '" value="' + esc(a.label) + '" aria-label="Line name"></td><td><input type="text" id="stA' + i + 'source" data-af="source" data-ai="' + i + '" value="' + esc(a.source) + '" aria-label="Source"></td>' +
-        '<td><select data-af="kind" data-ai="' + i + '" aria-label="Type"><option value="in"' + (a.kind === 'in' ? ' selected' : '') + '>Receipt</option><option value="out"' + (a.kind === 'out' ? ' selected' : '') + '>Payment</option></select></td>' +
-        '<td class="n"><input type="text" id="stA' + i + 'amount" data-af="amount" data-ai="' + i + '" value="' + (a.amountPence / 100).toFixed(2) + '" inputmode="decimal" aria-label="Amount in pounds"></td>' +
-        '<td><select id="stA' + i + 'freq" data-af="freq" data-ai="' + i + '" aria-label="How often">' + ASSUMPTION_FREQS.map(function (f) { return '<option' + (a.freq === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></td>' +
-        '<td><input type="date" lang="en-GB" id="stA' + i + 'start" data-af="start" data-ai="' + i + '" value="' + esc(a.start) + '" aria-label="First date"></td><td><button type="button" class="small" data-arm="' + i + '" aria-label="Remove ' + esc(a.label) + '">Remove</button></td></tr>';
-    }).join('');
+    var st = S.settings, nR = st.discountRules.length, nA = st.assumptions.length, own = can('settings');
+    kpiRow('stNeeds', 'Settings summary', [{ tab: 'settings', sec: 'limSec', n: 1, text: money(st.approvalThresholdPence).replace('.00', ''), label: 'Approval limit' }, { tab: 'settings', sec: 'ruleSec', n: nR, label: 'Discount rules' }, { tab: 'settings', sec: 'costSec', n: nA, label: 'Forecast lines' }, { tab: 'settings', sec: 'limSec', n: 1, text: st.cashDiscount ? st.cashDiscount.pct + '%' : 'None', label: 'Cash discount' }], 'Only the owner can change these.');
+    if (!(document.activeElement && (document.activeElement.id === 'stLimit' || document.activeElement.id === 'stCdPct' || document.activeElement.id === 'stCdDays'))) {
+      $('stLimit').value = (st.approvalThresholdPence / 100).toFixed(2);
+      $('stCdPct').value = st.cashDiscount ? st.cashDiscount.pct : ''; $('stCdDays').value = st.cashDiscount ? st.cashDiscount.days : '';
+    }
+    $('ruleH').textContent = 'Discount rules (' + nR + ')'; $('costH').textContent = 'Expected sales and regular costs (' + nA + ')';
+    $('ruleAddWrap').innerHTML = own ? addBtn('addrule', 'Add rule') : '';
+    $('costAddWrap').innerHTML = own ? addBtn('addcost', 'Add line') : '';
+    var blankRule = { id: '', kind: 'trade', label: '', pct: '', reason: '', minQty: '', clientIds: [] }, blankCost = { id: '', kind: 'out', label: '', source: 'Owner estimate', amountPence: 0, freq: 'monthly', start: S.today };
+    $('ruleList').innerHTML = (S.edit === 'addrule' ? '<div class="arow open addrow">' + epanel(ruleFields(blankRule, true), { label: 'Add a discount rule', save: 'Add rule' }) + '</div>' : '') +
+      st.discountRules.map(function (r) {
+        var key = 'rule|' + r.id;
+        return arow(key, esc(r.label), esc(ruleWho(r)) + '. ' + r.pct + '% off. Reason on the invoice: ' + esc(r.reason), editBtn(key, r.label), epanel(ruleFields(r, false), { label: 'Edit ' + r.label, extra: '<button type="button" data-eremove>Remove rule</button>' }));
+      }).join('') || '<p class="hint">No discount rules. Add one if you give a trade or volume discount.</p>';
+    $('costList').innerHTML = (S.edit === 'addcost' ? '<div class="arow open addrow">' + epanel(costFields(blankCost), { label: 'Add a forecast line', save: 'Add line' }) + '</div>' : '') +
+      st.assumptions.map(function (a) {
+        var key = 'cost|' + a.id;
+        return arow(key, esc(a.label || 'Unnamed line'), (a.kind === 'in' ? 'Receipt' : 'Payment') + ' of ' + money(a.amountPence) + ', ' + esc(a.freq) + ', from ' + formatUK(a.start) + '. Source: ' + esc(a.source), editBtn(key, a.label || 'line'), epanel(costFields(a), { label: 'Edit ' + a.label, extra: '<button type="button" data-eremove>Remove line</button>' }));
+      }).join('') || '<p class="hint">No lines yet. Add rent, wages or expected sales.</p>';
     labelCells($('p-settings'));
   }
-  function settingsField(st, t) {
-    if (/approval limit/i.test(t)) return 'stLimit';
-    if (/cash discount/i.test(t)) return 'stCdPct';
-    var i, r, a;
-    for (i = 0; i < st.discountRules.length; i++) { r = st.discountRules[i]; if (t.indexOf(r.label + ':') === 0) return 'stR' + i + (/quantity/i.test(t) ? 'minQty' : /reason/i.test(t) ? 'reason' : 'pct'); }
-    for (i = 0; i < st.assumptions.length; i++) { a = st.assumptions[i]; if ((a.label && t.indexOf(a.label + ':') === 0) || (!a.label && /no name/i.test(t))) return 'stA' + i + (/amount/i.test(t) ? 'amount' : /date/i.test(t) ? 'start' : /how often/i.test(t) ? 'freq' : 'label'); }
-    return '';
+  var SET_FIELDS = [[/approval limit/i, 'stLimit'], [/cash discount/i, 'stCdPct'], [/quantity/i, 'ef-minQty'], [/reason/i, 'ef-reason'], [/percentage/i, 'ef-pct'], [/no name|name it/i, 'ef-label'], [/amount/i, 'ef-amount'], [/date/i, 'ef-start'], [/how often/i, 'ef-freq']];
+  function settingsSaved(msg, statusId) { renderAll(); $(statusId).innerHTML = '<span style="color:var(--good)">&#10003; ' + msg + ' New invoices and the Cash flow forecast use these settings now.</span>'; }
+  function saveSettingsPart(cand, boxId, key, verb) {
+    var errs = newErrs(cand, S.settings, checkSettings);
+    if (errs.length) { showErrs(boxId, key, verb, errs.map(function (t) { return { text: t, field: mapField(SET_FIELDS, t, '') }; }), true); return false; }
+    showErrs(boxId, key, '', []); return true;
   }
-  function readSettings() {
-    var st = cloneSettings(S.settings), lim = toPence($('stLimit').value);
+  $('stSaveLimit').addEventListener('click', function () {
+    if (!can('settings')) { showDenied('settings'); return; }
+    var st = cloneSettings(S.settings), lim = toPence($('stLimit').value), was = S.settings.approvalThresholdPence;
     st.approvalThresholdPence = lim === null ? 0 : lim;
-    var cp = parseFloat($('stCdPct').value), cd = parseInt($('stCdDays').value, 10);
+    if (!saveSettingsPart(st, 'limChecks', 'lim', 'before saving')) return;
+    S.settings = st; settingsSaved('Approval limit saved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + ': ' + (was === lim ? money(lim) + ', unchanged.' : money(was) + ' changed to ' + money(lim) + '.'), 'limStatus');
+  });
+  $('stSaveCd').addEventListener('click', function () {
+    if (!can('settings')) { showDenied('settings'); return; }
+    var st = cloneSettings(S.settings), cp = parseFloat($('stCdPct').value), cd = parseInt($('stCdDays').value, 10), was = S.settings.cashDiscount;
     st.cashDiscount = String($('stCdPct').value).trim() === '' && String($('stCdDays').value).trim() === '' ? null : { pct: isNaN(cp) ? 0 : cp, days: isNaN(cd) ? 0 : cd };
-    Array.prototype.forEach.call($('stRules').querySelectorAll('[data-rf]'), function (el) {
-      var r = st.discountRules[+el.getAttribute('data-ri')], f = el.getAttribute('data-rf');
-      if (f === 'reason') r.reason = el.value; else r[f] = parseFloat(el.value) || 0;
-    });
-    Array.prototype.forEach.call($('stAssume').querySelectorAll('[data-af]'), function (el) {
-      var a = st.assumptions[+el.getAttribute('data-ai')], f = el.getAttribute('data-af');
-      if (f === 'amount') a.amountPence = toPence(el.value) || 0; else a[f] = el.value;
-    });
-    return st;
+    if (!saveSettingsPart(st, 'cdChecks', 'cd', 'before saving')) return;
+    S.settings = st; settingsSaved('Cash discount saved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + ': ' + (st.cashDiscount ? st.cashDiscount.pct + '% if paid within ' + st.cashDiscount.days + ' days' : 'none offered') + (JSON.stringify(was) === JSON.stringify(st.cashDiscount) ? ', unchanged.' : '.'), 'cdStatus');
+  });
+  function readRule(key, add) {
+    var st = cloneSettings(S.settings), r;
+    if (add) { r = { id: 'R' + (Date.now() % 100000), kind: val('ef-kind') || 'trade', label: '', pct: 0, reason: '', minQty: 0, clientIds: [] }; st.discountRules.push(r); }
+    else r = st.discountRules.filter(function (x) { return x.id === key.split('|')[1]; })[0];
+    r.label = val('ef-label').trim(); r.pct = parseFloat(val('ef-pct')) || 0; r.reason = val('ef-reason');
+    if (r.kind === 'volume') r.minQty = parseFloat(val('ef-minQty')) || 0; else r.clientIds = [].slice.call(document.querySelectorAll('.epanel [data-eclient]:checked')).map(function (c) { return c.value; });
+    return { st: st, r: r };
   }
-  $('stAdd').addEventListener('click', function () {
+  function ruleErrors(x) { var e = []; if (!x.r.label) e.push('The rule has no name. Fix: name it, for example Trade customer.'); if (x.r.kind === 'trade' && !x.r.clientIds.length) e.push('Pick at least one client for this trade rule.'); return e; }
+  EDIT_SAVE.rule = EDIT_SAVE.addrule = function (key) {
     if (!can('settings')) { showDenied('settings'); return; }
-    S.settings = readSettings(); S.settings.assumptions.push({ id: 'A' + (Date.now() % 100000), kind: 'out', label: '', source: 'Owner estimate', amountPence: 0, freq: 'monthly', start: S.today });
-    renderSettings(); $('stStatus').textContent = '';
-  });
-  $('stAssume').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-arm]'); if (!b || !can('settings')) return;
-    S.settings = readSettings(); S.settings.assumptions.splice(+b.getAttribute('data-arm'), 1); renderSettings(); $('stStatus').textContent = '';
-  });
-  $('stSave').addEventListener('click', function () {
+    var add = key === 'addrule', x = readRule(key, add), pre = ruleErrors(x);
+    var errs = pre.concat(newErrs(x.st, S.settings, checkSettings)).map(function (t) { return { text: t, field: /no name/.test(t) ? 'ef-label' : /client/.test(t) ? '' : mapField(SET_FIELDS, t, '') }; });
+    if (errs.length) { showErrs('eChecks', 'e', 'before saving', errs, true); return; }
+    var was = add ? null : S.settings.discountRules.filter(function (q) { return q.id === x.r.id; })[0];
+    S.settings = x.st; S.edit = ''; settingsSaved(esc(x.r.label) + (add ? ' added' : ' saved') + ' by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + ': ' + x.r.pct + '% off' + (was && was.pct !== x.r.pct ? ' (was ' + was.pct + '%)' : '') + ', reason "' + esc(x.r.reason) + '".', 'ruleStatus');
+  };
+  function readCost(key, add) {
+    var st = cloneSettings(S.settings), a;
+    if (add) { a = { id: 'A' + (Date.now() % 100000) }; st.assumptions.push(a); } else a = st.assumptions.filter(function (x) { return x.id === key.split('|')[1]; })[0];
+    a.label = val('ef-label').trim(); a.source = val('ef-source'); a.kind = val('ef-kind'); a.amountPence = toPence(val('ef-amount')) || 0; a.freq = val('ef-freq'); a.start = val('ef-start');
+    return { st: st, a: a };
+  }
+  EDIT_SAVE.cost = EDIT_SAVE.addcost = function (key) {
     if (!can('settings')) { showDenied('settings'); return; }
-    var st = readSettings(), errs = checkSettings(st), box = $('stChecks');
-    if (errs.length) {
-      showErrs('stChecks', 'set', 'before saving', errs.map(function (t) { return { text: t, field: settingsField(st, t) }; }), true);
-      $('stStatus').innerHTML = '<span class="err">&#9888; Not saved.</span>'; return;
-    }
-    showErrs('stChecks', 'set', '', []);
-    var was = S.settings, ch = [];
-    if (was.approvalThresholdPence !== st.approvalThresholdPence) ch.push('approval limit ' + money(was.approvalThresholdPence) + ' to ' + money(st.approvalThresholdPence));
-    if (JSON.stringify(was.discountRules) !== JSON.stringify(st.discountRules)) ch.push('discount rules');
-    if (JSON.stringify(was.cashDiscount) !== JSON.stringify(st.cashDiscount)) ch.push('cash discount');
-    if (JSON.stringify(was.assumptions) !== JSON.stringify(st.assumptions)) ch.push('expected sales and regular costs');
-    S.settings = st; renderSettings(); $('stStatus').innerHTML = '<span style="color:var(--good)">&#10003; Saved on ' + formatUK(S.today) + ' by ' + esc(S.user.name) + ': ' + (ch.length ? 'changed ' + ch.join(', ') : 'no changes') + '. New invoices and the Cash flow forecast use these settings now.</span>';
+    var add = key === 'addcost', x = readCost(key, add);
+    var errs = newErrs(x.st, S.settings, checkSettings).map(function (t) { return { text: t, field: mapField(SET_FIELDS, t, '') }; });
+    if (errs.length) { showErrs('eChecks', 'e', 'before saving', errs, true); return; }
+    var was = add ? null : S.settings.assumptions.filter(function (q) { return q.id === x.a.id; })[0];
+    S.settings = x.st; S.edit = ''; settingsSaved(esc(x.a.label) + (add ? ' added' : ' saved') + ' by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + ': ' + (x.a.kind === 'in' ? 'receipt' : 'payment') + ' of ' + money(x.a.amountPence) + (was && was.amountPence !== x.a.amountPence ? ' (was ' + money(was.amountPence) + ')' : '') + ', ' + esc(x.a.freq) + ', from ' + formatUK(x.a.start) + '.', 'costStatus');
+  };
+  document.getElementById('main').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-eremove]') || !/^(rule|cost)\|/.test(S.edit)) return;
+    if (!can('settings')) { showDenied('settings'); return; }
+    var parts = S.edit.split('|'), st = cloneSettings(S.settings), list = parts[0] === 'rule' ? st.discountRules : st.assumptions, i = list.map(function (x) { return x.id; }).indexOf(parts[1]), gone = list[i];
+    list.splice(i, 1); S.settings = st; S.edit = '';
+    settingsSaved(esc(gone.label) + ' removed by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '.', parts[0] === 'rule' ? 'ruleStatus' : 'costStatus');
+  });
+  document.getElementById('main').addEventListener('change', function (e) {
+    if (e.target.id !== 'ef-kind' || !$('ef-minQtyF')) return;
+    var trade = e.target.value === 'trade'; $('ef-minQtyF').hidden = trade; $('ef-clientsF').hidden = !trade;
   });
 
   /* ---------- users and access ---------- */
@@ -2163,45 +2387,56 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     }).join('') + '</fieldset>';
   }
   function roleOptions(sel) { return roleIds().map(function (id) { return '<option value="' + id + '"' + (id === sel ? ' selected' : '') + '>' + esc(roleLabel(id)) + '</option>'; }).join(''); }
+  function userRolesPanel(u, add) {
+    var f = add ? fld('invName', 'Name', '') + fld('invEmail', 'Google account email', '', { mode: 'email' }) : '';
+    return f + '<div class="field"><label id="' + (add ? 'invRoleLbl' : 'urLbl') + '">Roles (tick one or more)</label><div id="' + (add ? 'invRole' : 'urRole') + '" tabindex="-1" role="group" aria-labelledby="' + (add ? 'invRoleLbl' : 'urLbl') + '">' + roleBoxes(add ? 'ir' : 'ur', u ? u.role : '', '', u ? u.name : '') + '</div></div>';
+  }
   function renderUsers() {
     var act = S.users.filter(function (u) { return u.status === 'Active'; }).length, inv = S.users.filter(function (u) { return u.status === 'Invited'; }).length, rem = S.users.filter(function (u) { return u.status === 'Removed'; }).length;
-    $('uNeeds').innerHTML = '<h2>' + act + ' people can sign in</h2><p>' + (inv ? inv + (inv === 1 ? ' invite is' : ' invites are') + ' waiting. ' : '') + (rem ? rem + (rem === 1 ? ' person has been removed and is blocked. ' : ' people have been removed and are blocked. ') : '') + 'Change a role or remove someone below. It takes effect on their next click.</p>';
-    if (!$('invRole').firstChild) $('invRole').innerHTML = roleBoxes('ir', '', '', '');
-    $('uBody').innerHTML = S.users.map(function (u, i) {
-      var removed = u.status === 'Removed', pill = '<span class="pill ' + (u.status === 'Active' ? 'home' : u.status === 'Invited' ? 'check' : 'none') + '">' + u.status + '</span>';
-      return '<tr><td>' + esc(u.name) + '</td><td>' + esc(u.email) + '</td><td>' + (removed ? esc(rolesLabel(u)) + ' (blocked)' : roleBoxes('ur' + i, u.role, ' data-role-for="' + i + '"', u.name)) + '</td><td>' + pill + '</td><td>' + (u.lastActive ? formatUK(u.lastActive) : '&ndash;') + '</td><td>' + (removed ? '&ndash;' : '<button type="button" class="small" data-remove-user="' + i + '" aria-label="Remove ' + esc(u.name) + '">Remove</button>') + '</td></tr>';
-    }).join('');
-    var c = S.confirm && findUser(S.users, S.confirm);
-    $('uConfirm').innerHTML = c ? '<div class="confirmbar"><span>Remove ' + esc(c.name) + '? They are blocked straight away.</span><button type="button" class="primary" id="uYes">Remove</button><button type="button" id="uNo">Keep</button></div>' : '';
+    kpiRow('uNeeds', 'Users summary', [{ tab: 'users', filter: 'Active', n: act, label: 'Active' }, { tab: 'users', filter: 'Invited', n: inv, label: 'Invited' }, { tab: 'users', filter: 'Removed', n: rem, label: 'Removed' }], 'A change to a role or an access removal takes effect on their next click.');
+    $('uH').textContent = 'Who has access (' + S.users.length + ')';
+    $('uAddWrap').innerHTML = addBtn('adduser', 'Invite someone');
+    $('uList').innerHTML = (S.edit === 'adduser' ? '<div class="arow open addrow">' + epanel(userRolesPanel(null, true), { label: 'Invite someone', save: 'Send invite' }).replace('data-esave', 'id="invBtn" data-esave') + '</div>' : '') +
+      S.users.filter(function (u) { return !kfOf('users') || u.status === kfOf('users'); }).map(function (u) {
+        var removed = u.status === 'Removed', key = 'user|' + u.email, pill = '<span class="pill ' + (u.status === 'Active' ? 'home' : u.status === 'Invited' ? 'check' : 'none') + '">' + u.status + '</span>';
+        var facts = esc(u.email) + '. ' + esc(rolesLabel(u)) + '. Last active ' + (u.lastActive ? formatUK(u.lastActive) : 'never') + '.';
+        var lastOwner = hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(S.users, u.email) === 0;
+        var panel;
+        if (S.confirm === u.email) panel = '<div class="epanel"><div class="confirmbar"><span>Remove ' + esc(u.name) + '? They are blocked straight away.</span><button type="button" class="primary" id="uYes">Remove</button><button type="button" id="uNo">Keep</button></div></div>';
+        else panel = epanel(userRolesPanel(u, false), { label: 'Edit ' + u.name, extra: lastOwner ? '<span class="lockwhy">The only Owner cannot be removed.</span>' : '<button type="button" data-remove-user="' + esc(u.email) + '" aria-label="Remove access for ' + esc(u.name) + '">Remove access</button>' });
+        return arow(key, esc(u.name), facts, removed ? '<span class="lockwhy">Removed. Blocked from signing in.</span>' : editBtn(key, u.name), panel, pill);
+      }).join('');
+    kfRow('kfs-users', 'users', kfOf('users') + ' people', S.users.filter(function (u) { return u.status === kfOf('users'); }).length);
     $('rolesBody').innerHTML = roleIds().map(function (id) { return '<tr><td>' + esc(roleLabel(id)) + '</td><td>' + esc(ROLE_DEFS[id].sees) + '</td><td>' + esc(ROLE_DEFS[id].does) + '</td></tr>'; }).join('');
     labelCells($('p-users'));
   }
   function usersDone(r, okText) {
     if (!r.ok) { $('uStatus').innerHTML = '<span class="err">&#9888; ' + esc(r.problems[0]) + '</span>'; return false; }
-    S.users = r.users; if (S.user) { S.user = findUser(S.users, S.user.email); if (S.user.status === 'Removed') { showSignin(); return true; } if (!allowed(S.tab)) { showDenied(S.tab); return true; } chrome(); } $('uStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(okText) + '</span>'; return true;
+    S.users = r.users; S.edit = ''; S.confirm = '';
+    if (S.user) { S.user = findUser(S.users, S.user.email); if (S.user.status === 'Removed') { showSignin(); return true; } if (!allowed(S.tab)) { showDenied(S.tab); return true; } chrome(); }
+    renderAll(); $('uStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(okText) + '</span>'; return true;
   }
-  $('invBtn').addEventListener('click', function () {
+  EDIT_SAVE.adduser = function () {
     if (!can('manageUsers')) { showDenied('users'); return; }
     var inv = { name: $('invName').value, email: $('invEmail').value, role: [].slice.call($('invRole').querySelectorAll('input:checked')).map(function (c) { return c.value; }) }, r = inviteUser(S.users, inv, S.today);
-    if (!r.ok) { $('invStatus').textContent = ''; showErrs('invChecks', 'inv', 'before sending the invite', r.problems.map(function (m) { return { text: m, field: /^Name/.test(m) ? 'invName' : /role/i.test(m) && !/Email|email/.test(m.slice(0, 6)) ? 'invRole' : 'invEmail' }; }), true); return; }
-    showErrs('invChecks', 'inv', '', []);
-    S.users = r.users; $('invStatus').innerHTML = '<span style="color:var(--good)">&#10003; Invite created for ' + esc(inv.name.trim()) + ' (' + esc(inv.email.trim()) + ') as ' + esc(rolesLabel(inv.role)) + '. They show as Invited until they sign in with their Google account. Nothing has been sent.</span>';
-    $('invName').value = ''; $('invEmail').value = ''; $('invRole').innerHTML = ''; renderUsers();
-  });
-  $('p-users').addEventListener('change', function (e) {
-    var sel = e.target.closest('[data-role-for]'); if (!sel) return;
+    if (!r.ok) { showErrs('eChecks', 'e', 'before sending the invite', r.problems.map(function (m) { return { text: m, field: /^Name/.test(m) ? 'invName' : /role/i.test(m) && !/Email|email/.test(m.slice(0, 6)) ? 'invRole' : 'invEmail' }; }), true); return; }
+    S.users = r.users; S.edit = ''; renderAll();
+    $('uStatus').innerHTML = '<span style="color:var(--good)">&#10003; Invite created for ' + esc(inv.name.trim()) + ' (' + esc(inv.email.trim()) + ') as ' + esc(rolesLabel(inv.role)) + '. They show as Invited until they sign in with their Google account. Nothing has been sent.</span>';
+  };
+  EDIT_SAVE.user = function (key) {
     if (!can('manageUsers')) { showDenied('users'); return; }
-    var u = S.users[+sel.getAttribute('data-role-for')], now = [].slice.call($('uBody').querySelectorAll('[data-role-for="' + sel.getAttribute('data-role-for') + '"]:checked')).map(function (c) { return c.value; }), r = changeRole(S.users, u.email, now);
-    usersDone(r, u.name + ' now has: ' + rolesLabel(now) + '.'); renderUsers();
-  });
+    var email = key.slice(5), u = findUser(S.users, email), now = [].slice.call($('urRole').querySelectorAll('input:checked')).map(function (c) { return c.value; }), r = changeRole(S.users, email, now), was = rolesLabel(u);
+    if (!r.ok) { showErrs('eChecks', 'e', 'before saving', r.problems.map(function (m) { return { text: m, field: 'urRole' }; }), true); return; }
+    usersDone(r, u.name + ' now has: ' + rolesLabel(now) + (was === rolesLabel(now) ? ' (no change).' : ' (was ' + was + ').'));
+  };
   $('p-users').addEventListener('click', function (e) {
     var rm = e.target.closest('[data-remove-user]');
-    if (rm) { S.confirm = S.users[+rm.getAttribute('data-remove-user')].email; $('uStatus').textContent = ''; renderUsers(); var y = $('uYes'); if (y) y.focus(); return; }
+    if (rm) { S.confirm = rm.getAttribute('data-remove-user'); $('uStatus').textContent = ''; renderUsers(); var y = $('uYes'); if (y) y.focus(); return; }
     if (e.target.id === 'uNo') { S.confirm = ''; renderUsers(); return; }
     if (e.target.id === 'uYes') {
       if (!can('manageUsers')) { showDenied('users'); return; }
       var u = findUser(S.users, S.confirm); S.confirm = '';
-      var r = removeUser(S.users, u.email); usersDone(r, u.name + ' has been removed. They are blocked now.'); renderUsers();
+      var r = removeUser(S.users, u.email); usersDone(r, u.name + ' has been removed. They are blocked now.');
     }
   });
 
@@ -2357,12 +2592,15 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function renderPack() {
     var rv = S.reviews[S.month], me = packNow(), acct = isAcct(), from = reviewFrom(S.month), early = S.today < from;
     var checks = me.rows.filter(function (r) { return r.status !== 'Ready'; }), first = checks[0];
+    var pev = (S.packLog[S.month] || []).slice(); if (rv) pev.push({ date: rv.date, text: 'Reviewed and locked by ' + rv.by + (rv.note ? '. Note: ' + rv.note : '.') });
+    $('packHist').innerHTML = histHtml(pev, 'packHistLog');
     $('packTitle').textContent = rv ? 'Locked pack, reviewed ' + formatUK(rv.date) + ' by ' + rv.by : 'Month-end pack';
-    $('kNeeds').innerHTML = '<h2>' + me.ready + ' of ' + me.total + ' items ' + (rv ? 'were' : 'are') + ' ready</h2>' + (rv ?
-      '<p>These figures were frozen when ' + esc(rv.by) + ' reviewed the pack on ' + formatUK(rv.date) + (rv.early ? ' (closed early: ' + esc(rv.note) + ')' : '') + '. Changes since then are listed under Changes after review.</p>' :
-      '<p>' + (acct ? 'Read the items below before you sign this pack off.' : first ? 'Fix the items marked Needs a fix before the pack goes to your accountant.' : 'Everything is ready to go to your accountant.') + ' ' + (early ? 'The month ends on ' + formatUK(from) + '.' : 'Mark it as reviewed below when you are happy.') + (first ? '</p><p class="warnline">&#9888; ' + esc(first.item) + ': ' + esc(first.note) : '') + '</p>');
+    var kpf = kfOf('pack'), nFix = me.total - me.ready;
+    kpiRow('kNeeds', 'Month-end pack summary', [{ tab: 'pack', filter: 'ready', n: me.ready, label: 'Ready' }, { tab: 'pack', filter: 'fix', n: nFix, label: 'Needs a fix', attn: true }], rv ? 'These figures were frozen when ' + esc(rv.by) + ' reviewed the pack on ' + formatUK(rv.date) + (rv.early ? ' (closed early: ' + esc(rv.note) + ')' : '') + '. Changes since then are listed under Changes after review.' :
+      (acct ? 'Read the items below before you sign this pack off.' : first ? 'Fix the items marked Needs a fix before the pack goes to your accountant.' : 'Everything is ready to go to your accountant.') + ' ' + (early ? 'The month ends on ' + formatUK(from) + '.' : 'Mark it as reviewed below when you are happy.') + (first ? ' &#9888; ' + esc(first.item) + ': ' + esc(first.note) : ''));
+    kfRow('kfs-pack', 'pack', kpf === 'ready' ? 'Ready items' : 'Items that need a fix', kpf === 'ready' ? me.ready : nFix);
     $('packHead').textContent = rv ? 'Pack as reviewed' : (acct ? 'Month-end pack for review' : 'Preview: what goes to your accountant');
-    $('packBody').innerHTML = me.rows.map(function (r) {
+    $('packBody').innerHTML = me.rows.filter(function (r) { return !kpf || (kpf === 'ready' ? r.status === 'Ready' : r.status !== 'Ready'); }).map(function (r) {
       return '<tr><td><button type="button" class="rowtoggle" aria-expanded="false">' + esc(r.item) + '</button></td><td>' + esc(r.source) + '</td><td>' + esc(r.detail) + '</td><td><span class="pill ' + (r.status === 'Ready' ? 'home' : 'check') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : '&#9888; Needs a fix') + '</span></td><td>' + esc(r.note) + '</td></tr>';
     }).join('');
     var lb = $('packLock'); lb.hidden = false; lb.className = 'lockbar' + (rv ? '' : ' open');
@@ -2417,8 +2655,8 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (pb ? !isOwner : isOwner) return;
     if (!why) { showErrs('backChecks', 'back', pb ? 'before resubmitting' : 'before sending it back', [{ text: (pb ? 'Resubmitting needs a note. Fix: say what you changed.' : 'Sending back needs a reason. Fix: say what the owner should change.'), field: 'backWhy' }], true); return; }
     showErrs('backChecks', 'back', '', []); $('backWhy').value = '';
-    if (pb) { delete S.packBack[S.month]; renderPack(); $('revStatus').innerHTML = '<span style="color:var(--good)">&#10003; Resubmitted for review by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. Fixed: ' + esc(why) + '</span>'; return; }
-    S.packBack[S.month] = { by: S.user.name, date: S.today, reason: why }; renderPack();
+    if (pb) { (S.packLog[S.month] = S.packLog[S.month] || []).push({ date: S.today, text: 'Resubmitted for review by ' + S.user.name + '. Fixed: ' + why }); delete S.packBack[S.month]; renderPack(); $('revStatus').innerHTML = '<span style="color:var(--good)">&#10003; Resubmitted for review by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. Fixed: ' + esc(why) + '</span>'; return; }
+    S.packBack[S.month] = { by: S.user.name, date: S.today, reason: why }; (S.packLog[S.month] = S.packLog[S.month] || []).push({ date: S.today, text: 'Sent back to the owner by ' + S.user.name + '. Reason: ' + why }); renderPack();
     $('backStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + monthLabel(S.month) + ' pack sent back to the owner on ' + formatUK(S.today) + ': ' + esc(why) + '</span>';
   });
   $('adjBtn').addEventListener('click', function () {
