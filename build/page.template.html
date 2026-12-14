@@ -1654,7 +1654,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (checks.length > 3) att.push(li('chk', '<span class="pill check sent">&#9888; Check: ' + (checks.length - 2) + ' more supplier invoices</span>', 'Open "Supplier invoices" below.'));
     if (r.problems.length) att.push(li('bad', '<span class="pill err sent">&#9888; Fix the figures first</span>', esc(r.problems[0]) + (r.problems.length > 1 ? ' (and ' + (r.problems.length - 1) + ' more)' : '')));
     $('cNeeds').className = 'card needs attn';
-    $('cNeeds').innerHTML = '<h2>What needs your attention</h2><ul>' + att.slice(0, 5).join('') + '</ul><p><strong>Decision:</strong> whether to chase customers sooner, delay a payment, or arrange a short-term facility.</p>';
+    $('cNeeds').innerHTML = '<h2>What needs your attention</h2><ul>' + att.slice(0, 5).join('') + '</ul>';
     out.push(odLine);
     // weekly table: weeks are columns
     var W = r.weeks, row = function (label, fn, cls, key) { return '<tr class="' + (cls || '') + '"><th scope="row">' + label + '</th>' + W.map(function (w) { return '<td class="n' + (key && w[key] < 0 ? ' neg' : '') + (below && below.index === w.index && cls === 'close' ? ' lowwk' : '') + '">' + fn(w) + '</td>'; }).join('') + '</tr>'; };
@@ -1908,7 +1908,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function renderOverdue() {
     var late = lateRows(), total = 0; late.forEach(function (r) { total += r.owedPence; });
     $('oNeeds').innerHTML = late.length ?
-      '<h2>' + late.length + (late.length === 1 ? ' invoice is' : ' invoices are') + ' overdue, ' + money(total) + '</h2><p><strong>Decision:</strong> who to remind first. The oldest is at the top. A reminder is a draft: nothing is sent until you press Send in Gmail.</p>' :
+      '<h2>' + late.length + (late.length === 1 ? ' invoice is' : ' invoices are') + ' overdue, ' + money(total) + '</h2><p>The oldest is at the top. A reminder is a draft: nothing is sent until you press Send in Gmail.</p>' :
       '<h2>Nothing is overdue</h2><p>Every open invoice is still inside its payment terms.</p>';
     $('odBody').innerHTML = late.length ? late.map(function (r) {
       return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.client) + (chasedThisWeek(r.number) ? ' <span class="pill home sent">&#10003; ' + chasedText(r.number) + '</span>' : '') + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
@@ -2141,7 +2141,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var late = ag.rows.filter(function (r) { return r.daysLate >= 1; }), chased = late.filter(function (r) { return chasedThisWeek(r.number); }).length;
     $('ageAt').value = at;
     $('aNeeds').innerHTML = od > 0 ?
-      '<h2>' + money(od) + ' is overdue' + (live ? '' : ' as at ' + formatUK(at)) + '</h2><p>' + (live ? chased + ' of ' + late.length + ' overdue ' + (late.length === 1 ? 'invoice' : 'invoices') + ' chased in the last 7 days. ' : '') + money(old.pence) + ' of it is more than 60 days overdue. <strong>Decision:</strong> who to chase first, and who needs a phone call.</p>' :
+      '<h2>' + money(od) + ' is overdue' + (live ? '' : ' as at ' + formatUK(at)) + '</h2><p>' + (live ? chased + ' of ' + late.length + ' overdue ' + (late.length === 1 ? 'invoice' : 'invoices') + ' chased in the last 7 days. ' : '') + money(old.pence) + ' of it is more than 60 days overdue. Start with the oldest.</p>' :
       '<h2>Nothing is overdue' + (live ? '' : ' as at ' + formatUK(at)) + '</h2><p>' + money(ag.totalPence) + ' is still inside its payment terms.</p>';
     $('ageStats').innerHTML = AGEING_BANDS.map(function (b) {
       var x = ag.bands[b.key];
@@ -2241,14 +2241,14 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     else rows += '<tr class="total"><td>All rates</td><td class="n">' + money(v.totalNetPence) + '</td><td class="n">' + money(v.totalVatPence) + '</td></tr>';
     $('vatBody').innerHTML = rows;
     $('vatNetBody').innerHTML = '<tr><td>Output VAT (charged on sales)</td><td class="n">' + money(v.outputVatPence) + '</td></tr><tr><td>Input VAT (on supplier bills)</td><td class="n">' + money(v.inputVatPence) + '</td></tr><tr class="total"><td>Net VAT due</td><td class="n">' + money(v.netVatDuePence) + '</td></tr>';
-    $('vNeeds').innerHTML = '<h2>Net VAT due, ' + pl + ': ' + money(v.netVatDuePence) + '</h2><p>Output VAT ' + money(v.outputVatPence) + ' less Input VAT ' + money(v.inputVatPence) + '. Output VAT is on ' + money(v.totalNetPence) + ' of sales (excl. VAT) across ' + v.invoiceCount + (v.invoiceCount === 1 ? ' invoice' : ' invoices') + '. <strong>Decision:</strong> ' + (isAcct() ? 'do these totals look right for the return?' : 'do these totals look right before they go to your accountant?') + '</p>';
+    $('vNeeds').innerHTML = '<h2>Net VAT due, ' + pl + ': ' + money(v.netVatDuePence) + '</h2><p>Output VAT ' + money(v.outputVatPence) + ' less Input VAT ' + money(v.inputVatPence) + '. Output VAT is on ' + money(v.totalNetPence) + ' of sales (excl. VAT) across ' + v.invoiceCount + (v.invoiceCount === 1 ? ' invoice' : ' invoices') + '. ' + (isAcct() ? 'Check these totals against the return.' : 'Check these totals before they go to your accountant.') + '</p>';
     $('vatNote').textContent = 'Output VAT is from invoices issued in the period, at the rates in the Product list, less approved credit notes dated in the period. Input VAT is from supplier bills dated in the period. The cash flow forecast pays Net VAT due.';
     labelCells($('p-vat'));
   }
   function renderSalesBy() {
     var per = salesPeriod(), pl = per.ok ? per.label : monthLabel(S.month), sb = buildSalesBy(repInv(), per.ok ? per : S.month, S.payments), top = sb.byClient[0];
     renderPeriodPickers();
-    $('sNeeds').innerHTML = top ? '<h2>' + esc(top.name) + ' bought the most in ' + esc(pl) + '</h2><p>' + money(top.netPence) + ' of ' + money(sb.totalNetPence) + ' sales (excl. VAT). <strong>Decision:</strong> where to spend your time next.</p>' :
+    $('sNeeds').innerHTML = top ? '<h2>' + esc(top.name) + ' bought the most in ' + esc(pl) + '</h2><p>' + money(top.netPence) + ' of ' + money(sb.totalNetPence) + ' sales (excl. VAT).</p>' :
       '<h2>No sales in ' + esc(pl) + '</h2><p>Pick another period above.</p>';
     $('scBody').innerHTML = sb.byClient.map(function (c) { return '<tr><td>' + esc(c.name) + '</td><td class="n">' + c.invoices + '</td><td class="n">' + money(c.netPence) + '</td></tr>'; }).join('') || '<tr><td colspan="3">No sales in this period.</td></tr>';
     $('spBody').innerHTML = sb.byProduct.map(function (p) { return '<tr><td>' + esc(p.sku) + '</td><td>' + esc(p.description) + '</td><td class="n">' + p.qty + '</td><td class="n">' + money(p.netPence) + '</td></tr>'; }).join('') || '<tr><td colspan="4">No sales in this period.</td></tr>';
@@ -2276,7 +2276,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('packTitle').textContent = rv ? 'Locked pack, reviewed ' + formatUK(rv.date) + ' by ' + rv.by : 'Month-end pack';
     $('kNeeds').innerHTML = '<h2>' + me.ready + ' of ' + me.total + ' items ' + (rv ? 'were' : 'are') + ' ready</h2>' + (rv ?
       '<p>These figures were frozen when ' + esc(rv.by) + ' reviewed the pack on ' + formatUK(rv.date) + (rv.early ? ' (closed early: ' + esc(rv.note) + ')' : '') + '. Changes since then are listed under Changes after review.</p>' :
-      '<p><strong>Decision:</strong> ' + (acct ? 'can you sign this pack off, or must something be fixed first?' : 'can the pack go to your accountant' + (first ? ', or must something be fixed first?' : '? Everything is ready.')) + ' ' + (early ? 'The month ends on ' + formatUK(from) + '.' : 'Mark it as reviewed below when you are happy.') + (first ? '</p><p class="warnline">&#9888; ' + esc(first.item) + ': ' + esc(first.note) : '') + '</p>');
+      '<p>' + (acct ? 'Check the items below before you sign this pack off.' : first ? 'Fix the items marked Check before the pack goes to your accountant.' : 'Everything is ready to go to your accountant.') + ' ' + (early ? 'The month ends on ' + formatUK(from) + '.' : 'Mark it as reviewed below when you are happy.') + (first ? '</p><p class="warnline">&#9888; ' + esc(first.item) + ': ' + esc(first.note) : '') + '</p>');
     $('packHead').textContent = rv ? 'Pack as reviewed' : (acct ? 'Month-end pack for review' : 'Preview: what goes to your accountant');
     $('packBody').innerHTML = me.rows.map(function (r) {
       return '<tr><td><button type="button" class="rowtoggle" aria-expanded="false">' + esc(r.item) + '</button></td><td>' + esc(r.source) + '</td><td>' + esc(r.detail) + '</td><td><span class="pill ' + (r.status === 'Ready' ? 'home' : 'check') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : '&#9888; Check') + '</span></td><td>' + esc(r.note) + '</td></tr>';

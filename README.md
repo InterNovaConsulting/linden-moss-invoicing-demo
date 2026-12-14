@@ -75,7 +75,7 @@ An issued invoice is never edited. To change one, make a credit note. It needs a
 - **Aged receivables:** an "As at" date. Only invoices issued by then and payments received by then count. Reminder buttons show for today only. Buckets are Current (not yet due), 1-30, 31-60, 61-90 and 90+ days overdue.
 - **Cash flow forecast:** starts from today and runs 13 weeks. Money due on a weekend or a UK bank holiday (25 Dec, 26 Dec, 1 Jan and the substitute days) settles on the next working day, in or out, because banks are closed. Overdue supplier bills are their own line, "Overdue supplier bills", in the first period of both Cash flow and Day by day, and both views use the same figures. VAT paid out is Net VAT due.
 
-Each report page opens with a plain-words box and the one decision it supports. Each decision has a button or control on the same page:
+Each report page opens with a plain-words summary box. The box has no "Decision:" or "Use this to" line. A short instruction appears only where the page would be unclear without it (for example "Check these totals before they go to your accountant."). Each page has its controls on the same page:
 - Cash flow: whether to chase customers sooner, delay a payment, or arrange a short-term facility. The page links to Aged receivables and has a "Pay a week later" button on each supplier bill.
 - Aged receivables: who do I chase first? Each overdue row has Send reminder (opens the draft in place), Log call (a date and a note), a Last chased date and a Chased pill. The summary reads, for example, "3 of 5 overdue invoices chased this week".
 - VAT summary: do these totals look right before they go to the accountant? "Check it in the month-end pack" goes on to the pack.
