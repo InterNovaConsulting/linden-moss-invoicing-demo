@@ -528,7 +528,7 @@ function menuMarkReviewed() {
     if (e.getSelectedButton() !== ui.Button.OK) return null;
     note = e.getResponseText();
   } else if (r.pack.ready < r.pack.total) {
-    var a = ui.prompt('Mark as reviewed', r.pack.total - r.pack.ready + ' item(s) still say Check. Write why it is fine to go ahead.', ui.ButtonSet.OK_CANCEL);
+    var a = ui.prompt('Mark as reviewed', r.pack.total - r.pack.ready + ' item(s) still need a fix. Write why it is fine to go ahead.', ui.ButtonSet.OK_CANCEL);
     if (a.getSelectedButton() !== ui.Button.OK) return null;
     note = a.getResponseText();
   }
@@ -702,7 +702,7 @@ function menuDraftPackEmail() {
   var ui = SpreadsheetApp.getUi();
   var r = buildReports_();
   if (r.pack.ready < r.pack.total) {
-    ui.alert('Not ready yet', r.pack.ready + ' of ' + r.pack.total + ' items are ready. Fix: open the "Month-end pack" sheet and clear every item marked Check.', ui.ButtonSet.OK);
+    ui.alert('Not ready yet', r.pack.ready + ' of ' + r.pack.total + ' items are ready. Fix: open the "Month-end pack" sheet and clear every item marked Needs a fix.', ui.ButtonSet.OK);
     return null;
   }
   var to = PropertiesService.getScriptProperties().getProperty('ACCOUNTANT_EMAIL');

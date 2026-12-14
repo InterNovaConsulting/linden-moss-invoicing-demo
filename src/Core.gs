@@ -593,9 +593,9 @@ function paidPence(number, payments) {
 /** What is still owed on an invoice (total incl. VAT less payments). */
 function outstandingPence(inv, payments) { return inv.totals.gross - paidPence(inv.number, payments); }
 function isCreditNote(p) { return p.method === CREDIT_METHOD; }
-function isWaiting(x) { return !!(x && x.approval && x.approval.status === 'Waiting'); }
+function isWaiting(x) { return !!(x && !x.void && x.approval && x.approval.status === 'Waiting'); }
 /** The owner can send an item back to the clerk with a reason. It stays out of the reports until it is approved. */
-function isSentBack(x) { return !!(x && x.approval && x.approval.status === 'Sent back'); }
+function isSentBack(x) { return !!(x && !x.void && x.approval && x.approval.status === 'Sent back'); }
 function isHeld(x) { return isWaiting(x) || isSentBack(x); }
 /** Returns a copy of the approval, marked Sent back. A reason is required. */
 function sendBack(approval, reason, by, date) {
@@ -609,7 +609,7 @@ function sendBack(approval, reason, by, date) {
 function reportInvoices(invoices) { return (invoices || []).filter(function (i) { return !i.void && !isHeld(i); }); }
 /** Where an invoice is in its life. Void and Waiting for approval come first, then the money, then whether it was sent. */
 function invoiceStatus(inv, payments, today) {
-  if (inv.void) return 'Void';
+  if (inv.void) return inv.void.withdrawn ? 'Withdrawn' : 'Void';
   if (isWaiting(inv)) return 'Waiting for approval';
   if (isSentBack(inv)) return 'Sent back';
   var paid = 0, credit = 0;
@@ -623,22 +623,23 @@ var CREDIT_METHOD = 'Credit note';
 /** The life of an invoice, in order. Used by the screens and the README. */
 var INVOICE_STATUSES = [
   { name: 'Draft', means: 'Saved but not issued yet. No invoice number.', next: 'Sales (clerk or owner)', buttons: 'Issue invoice, Delete draft', goes: 'Becomes Issued, or Waiting for approval, and gets the next number.' },
-  { name: 'Waiting for approval', means: 'Issued by the clerk, and over the approval limit or with a changed price. Not counted in reports yet.', next: 'Owner', buttons: 'Approve, Void', goes: 'Becomes Issued once the owner approves it. The owner and the date are kept.' },
-  { name: 'Sent back', means: 'The owner sent it back to the clerk with a reason. It keeps its number and stays out of the reports.', next: 'Sales (clerk)', buttons: 'Edit and resubmit', goes: 'Becomes Waiting for approval again when the clerk resubmits it.' },
+  { name: 'Waiting for approval', means: 'Issued by the clerk, and over the approval limit or with a changed price. Not counted in reports yet.', next: 'Owner', buttons: 'Approve, Send back, Void (owner); Withdraw (clerk)', goes: 'Becomes Issued once the owner approves it, Sent back, Void or Withdrawn. The owner and the date are kept.' },
+  { name: 'Sent back', means: 'The owner sent it back to the clerk with a reason. It keeps its number and stays out of the reports.', next: 'Sales (clerk)', buttons: 'Edit and resubmit, Withdraw (clerk); Void (owner)', goes: 'Becomes Waiting for approval again when the clerk resubmits it, or Void (owner) or Withdrawn (clerk) if it is not needed.' },
   { name: 'Issued', means: 'Numbered and ready to send. Not sent yet.', next: 'Sales (clerk or owner)', buttons: 'Print or save as PDF, Make Gmail draft, Mark as sent, Void', goes: 'Sent, once someone chooses Mark as sent. A Gmail draft does not count as sent.' },
   { name: 'Sent', means: 'Marked as sent, with the date and who sent it, and inside its payment terms.', next: 'The client pays', buttons: 'Print or save as PDF, Record a payment, Credit note, Void', goes: 'Part paid, Paid, Overdue, Credited or Void.' },
   { name: 'Part paid', means: 'Some money has arrived. Some is still owed.', next: 'Payments (clerk or owner)', buttons: 'Record a payment, Credit note', goes: 'Paid, Overdue or Credited.' },
   { name: 'Overdue', means: 'Past its due date and still owed.', next: 'Payments (clerk or owner)', buttons: 'Send reminder, Log call, Record a payment', goes: 'Paid or Credited. Shown in Aged receivables.' },
   { name: 'Paid', means: 'Everything owed has been received.', next: 'Nobody', buttons: 'None', goes: 'Counted in Payments received in the month-end pack.' },
   { name: 'Credited', means: 'Cancelled in full or part by a credit note. A reason is always kept. Credit notes need the owner to approve them.', next: 'Owner approves', buttons: 'Approve credit note', goes: 'Counted in Credit notes and adjustments in the month-end pack.' },
-  { name: 'Void', means: 'Cancelled by the owner with a reason, before any payment. The number stays on the Sales log.', next: 'Nobody', buttons: 'None', goes: 'Left out of every report.' }
+  { name: 'Withdrawn', means: 'The clerk took back an invoice that had a number but was never approved (waiting or sent back), with a reason. The record and its number are kept, never deleted, so every number is accounted for.', next: 'Sales (clerk or owner), if the work is still needed', buttons: 'Copy to a new invoice', goes: 'Left out of every report. A copy gets the next number.' },
+  { name: 'Void', means: 'Cancelled by the owner with a reason, before any payment. The number stays on the Sales log.', next: 'Sales (clerk or owner), if the work is still needed', buttons: 'Copy to a new invoice', goes: 'Left out of every report. A copy is a new draft form that gets the next number.' }
 ];
 var QUOTE_STATUSES = [
   { name: 'Draft', means: 'Being written. The client has not seen it.', buttons: 'Mark as sent, Delete' },
-  { name: 'Sent', means: 'Marked as sent, with the date and who sent it. Open until its valid-until date.', buttons: 'Accepted, Declined' },
+  { name: 'Sent', means: 'Marked as sent, with the date and who sent it. Open until its valid-until date.', buttons: 'Mark accepted, Mark declined' },
   { name: 'Accepted', means: 'The client said yes.', buttons: 'Turn into invoice' },
-  { name: 'Declined', means: 'The client said no.', buttons: 'None' },
-  { name: 'Expired', means: 'Sent, but past its valid-until date with no answer.', buttons: 'None' }
+  { name: 'Declined', means: 'The client said no.', buttons: 'Reopen as draft' },
+  { name: 'Expired', means: 'Sent, but past its valid-until date with no answer.', buttons: 'Reopen as draft' }
 ];
 /** Quote status for the screen: a Sent quote past its valid-until date is Expired. */
 function quoteStatus(q, today) { return q.status === 'Sent' && today && q.validUntil < today ? 'Expired' : q.status; }
@@ -731,11 +732,12 @@ function voidInvoice(inv, payments, reason, by, date) {
 /** A credit note is the only way to reduce an invoice after it was issued. It needs a reason. */
 function makeCreditNote(opts) {
   var inv = findByKey(opts.invoices, 'number', opts.invoice), problems = [], reason = String(opts.reason || '').trim();
-  if (!inv) return { ok: false, problems: ['That invoice is not on the Sales log. Fix: pick an invoice from the list.'] };
-  var owed = outstandingPence(inv, opts.payments), amt = toPence(opts.amount);
-  if (inv.void) return { ok: false, problems: [inv.number + ' is void. Fix: pick another invoice.'] };
+  var amt = toPence(opts.amount);
+  if (!inv) problems.push('That invoice is not on the Sales log. Fix: pick an invoice from the list.');
+  else if (inv.void) return { ok: false, problems: [inv.number + ' is void. Fix: pick another invoice.'] };
+  var owed = inv ? outstandingPence(inv, opts.payments) : 0;
   if (amt === null || amt <= 0) problems.push('The credit amount is not an amount above zero. Fix: type like 12.50.');
-  else if (amt > owed) problems.push('The credit is more than the ' + formatMoney(owed) + ' still owed. Fix: type ' + formatMoney(owed) + ' or less.');
+  else if (inv && amt > owed) problems.push('The credit is more than the ' + formatMoney(owed) + ' still owed. Fix: type ' + formatMoney(owed) + ' or less.');
   if (!reason) problems.push('The reason is empty. Fix: say why the invoice is being credited.');
   if (problems.length) return { ok: false, problems: problems };
   var n = 1; (opts.payments || []).forEach(function (p) { if (isCreditNote(p)) n++; });
@@ -758,7 +760,7 @@ function reviewPack(opts) {
   if (early && !opts.early) return { ok: false, problems: ['You can review this pack from ' + formatUK(reviewFrom(m)) + '. Fix: wait until then, or close the month early with a reason.'], reviews: reviews };
   if (early && !String(opts.note || '').trim()) return { ok: false, problems: ['Closing the month early needs a reason. Fix: say why the month is closing before ' + formatUK(reviewFrom(m)) + '.'], reviews: reviews };
   var todo = opts.me.total - opts.me.ready, note = String(opts.note || '').trim();
-  if (todo > 0 && !note) return { ok: false, problems: [todo + (todo === 1 ? ' item still says' : ' items still say') + ' Check. Fix: write why it is fine to go ahead.'], reviews: reviews };
+  if (todo > 0 && !note) return { ok: false, problems: [todo + (todo === 1 ? ' item still needs' : ' items still need') + ' a fix. Fix: write why it is fine to go ahead.'], reviews: reviews };
   var out = {}; Object.keys(reviews).forEach(function (k) { out[k] = reviews[k]; });
   out[m] = { by: opts.by, date: opts.today, note: note, open: todo, early: early, snapshot: opts.me };
   return { ok: true, problems: [], reviews: out };
@@ -956,7 +958,7 @@ function buildSalesBy(invoices, month, credits) {
 /**
  * The month-end pack: what goes to the accountant, and whether each part is ready.
  * opts: { month, today, invoices, payments, bills, clients }
- * Returns { rows: [{ item, source, detail, status, note }], ready, total }. status is 'Ready' or 'Check'.
+ * Returns { rows: [{ item, source, detail, status, note }], ready, total }. status is 'Ready' or 'Needs a fix'.
  */
 function monthWord_(m) { return MONTH_NAMES[+m.slice(5, 7) - 1]; }
 function buildMonthEnd(opts) {
@@ -965,31 +967,36 @@ function buildMonthEnd(opts) {
   var nums = inv.map(function (i) { return i.number; });
   var np = findNumberProblems((opts.numbered || opts.invoices).map(function (i) { return i.number; }));
   rows.push({ item: 'Sales invoices issued', source: 'Sales log', detail: inv.length + (inv.length === 1 ? ' invoice' : ' invoices'),
-    status: np.length ? 'Check' : 'Ready', note: np.length ? 'Fix: look at the invoice numbers: ' + np[0] : 'Numbers run without gaps or repeats.' });
+    status: np.length ? 'Needs a fix' : 'Ready', note: np.length ? 'Fix: look at the invoice numbers: ' + np[0] : 'Numbers run without gaps or repeats.' });
   var pay = (opts.payments || []).filter(function (p) { return monthOf(p.date) === m && !isCreditNote(p) && !p.pending; });
   var payTotal = 0; pay.forEach(function (p) { payTotal += p.amountPence; });
   var orphan = pay.filter(function (p) { return !findByKey(opts.invoices, 'number', p.invoice); });
   rows.push({ item: 'Payments received', source: 'Payments', detail: pay.length + (pay.length === 1 ? ' payment, ' : ' payments, ') + formatMoney(payTotal),
-    status: orphan.length ? 'Check' : 'Ready', note: orphan.length ? 'Fix: ' + orphan.length + ' payment(s) have no matching invoice.' : 'Every payment is matched to an invoice.' });
+    status: orphan.length ? 'Needs a fix' : 'Ready', note: orphan.length ? 'Fix: ' + orphan.length + ' payment(s) have no matching invoice.' : 'Every payment is matched to an invoice.' });
   var vs = buildVatSummary(opts.invoices, m, opts.bills, opts.payments);
   rows.push({ item: 'VAT summary', source: 'Reports', detail: monthWord_(m) + ' only: Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: 'These are the figures for ' + monthWord_(m) + ' alone. The VAT return covers the whole quarter, see the VAT summary tab. Rates are those in the Product list.' });
   var ag = buildAgeing(opts.invoices, opts.payments, opts.today);
   var old = { count: ag.bands['61-90'].count + ag.bands['90+'].count, pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
   rows.push({ item: 'Aged receivables', source: 'Reports', detail: ag.rows.length + ' open, ' + formatMoney(ag.totalPence),
-    status: old.count ? 'Check' : 'Ready', note: old.count ? 'Fix: decide what to do about ' + old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue (' + formatMoney(old.pence) + ').' : 'Nothing is over 60 days overdue.' });
+    status: old.count ? 'Needs a fix' : 'Ready', note: old.count ? 'Fix: decide what to do about ' + old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue (' + formatMoney(old.pence) + ').' : 'Nothing is over 60 days overdue.' });
   var bills = (opts.bills || []).filter(function (b) { return monthOf(b.due) === m; });
   var unsure = bills.filter(function (b) { return b.check; });
   rows.push({ item: 'Supplier invoices', source: 'Cash flow', detail: bills.length + (bills.length === 1 ? ' invoice' : ' invoices') + ' due this month',
-    status: unsure.length ? 'Check' : 'Ready', note: unsure.length ? 'Fix: confirm ' + unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' marked Check.' : 'No amounts marked Check.' });
+    status: unsure.length ? 'Needs a fix' : 'Ready', note: unsure.length ? 'Fix: confirm ' + unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' marked Check.' : 'No amounts marked Check.' });
   var noCountry = (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
   rows.push({ item: 'Client details', source: 'Clients and suppliers', detail: (opts.clients || []).length + ' clients',
-    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'Fix: set a country for ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : 'Every client has a country.' });
+    status: noCountry.length ? 'Needs a fix' : 'Ready', note: noCountry.length ? 'Fix: set a country for ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : 'Every client has a country.' });
   var cns = (opts.payments || []).filter(function (p) { return monthOf(p.date) === m && isCreditNote(p) && !p.pending; }), adj = (opts.adjustments || []).filter(function (a) { return a.month === m; });
   var cnTotal = 0; cns.forEach(function (p) { cnTotal += p.amountPence; });
   var adjTotal = 0; adj.forEach(function (a) { adjTotal += a.amountPence; });
   var noReason = cns.concat(adj).filter(function (x) { return !String(x.reason || '').trim(); });
   rows.push({ item: 'Credit notes and adjustments', source: 'Sales log, Month-end pack', detail: cns.length + (cns.length === 1 ? ' credit note, ' : ' credit notes, ') + formatMoney(cnTotal) + '; ' + adj.length + (adj.length === 1 ? ' adjustment, ' : ' adjustments, ') + formatMoney(adjTotal),
-    status: noReason.length ? 'Check' : 'Ready', note: noReason.length ? 'Fix: add a reason to ' + noReason.length + ' item(s).' : (cns.length + adj.length ? 'Each one has a reason.' : 'None this month.') });
+    status: noReason.length ? 'Needs a fix' : 'Ready', note: noReason.length ? 'Fix: add a reason to ' + noReason.length + ' item(s).' : (cns.length + adj.length ? 'Each one has a reason.' : 'None this month.') });
+  var heldInv = (opts.numbered || opts.invoices).filter(function (i) { return isHeld(i) && !i.void && monthOf(i.issueDate) === m; });
+  var heldCn = (opts.payments || []).filter(function (p) { return isCreditNote(p) && p.pending && monthOf(p.date) === m; });
+  var nHeld = heldInv.length + heldCn.length;
+  rows.push({ item: 'Waiting for approval', source: 'Sales log', detail: nHeld + (nHeld === 1 ? ' item' : ' items'),
+    status: nHeld ? 'Needs a fix' : 'Ready', note: nHeld ? 'Fix: the owner approves, sends back or voids ' + (nHeld === 1 ? 'it' : 'them') + ', or the clerk withdraws ' + (nHeld === 1 ? 'it' : 'them') + '. Until then ' + (nHeld === 1 ? 'it is' : 'they are') + ' left out of this pack.' : 'Nothing is waiting.' });
   var ready = rows.filter(function (r) { return r.status === 'Ready'; }).length;
   return { month: m, rows: rows, ready: ready, total: rows.length };
 }

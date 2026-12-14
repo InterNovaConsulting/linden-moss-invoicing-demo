@@ -571,6 +571,23 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 .sbform{border:1px solid var(--line,#DBDDE1);border-radius:8px;padding:16px;margin:16px 0;background:#fff}
 .reqline{font-size:var(--fs-hint);margin:0 0 12px}
 .t-appr td .small{margin-right:8px}.t-appr .btnrow-inline{display:flex;gap:8px;flex-wrap:wrap}
+
+/* item names: Open Sans 700 everywhere */
+.nm{font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-weight:700;font-style:normal}
+/* sales log: sections and collapsed rows */
+.lh{font-size:var(--fs-h3,19px);margin:24px 0 8px}
+.lrow{margin:8px 0;padding:0 16px}
+.lrow>summary{display:grid;grid-template-columns:150px 130px minmax(0,1fr) 120px 210px;gap:12px;align-items:center;min-height:56px;padding:8px 0 8px 2rem;font-weight:400}
+.lrow .lno{white-space:nowrap;font-weight:600}.lrow .lcl{font-weight:700}.lrow .ltot{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lrow .pill{min-width:0;max-width:100%;white-space:normal;height:auto;min-height:28px;line-height:1.3;padding:2px 10px}
+.lfacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:8px 0 12px}.lfacts dt{font-size:var(--fs-small);color:#262626}.lfacts dd{margin:0;font-weight:600}
+.llines{margin:8px 0 12px;padding:0;list-style:none;font-size:var(--fs-small);line-height:1.6}
+.lrow .btnrow-inline{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+@media(max-width:720px){
+  .lrow>summary{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no st" "cl tot" "dt dt";gap:4px 12px}
+  .lrow .lno{grid-area:no}.lrow .lst{grid-area:st}.lrow .lcl{grid-area:cl}.lrow .ltot{grid-area:tot}.lrow .ldate{grid-area:dt;font-size:var(--fs-small)}
+  .lfacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -788,9 +805,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     <div class="card needs" id="lNeeds" role="status"></div>
     <div class="sec">
       <h2>All invoices</h2>
-      <details id="logDet"><summary id="logSum">Invoices</summary>
-        <div class="tablewrap"><table class="t-log"><thead><tr><th>Invoice no</th><th>Invoice date</th><th>Client</th><th class="n">Amount excl. VAT</th><th class="n">VAT</th><th class="n">Total incl. VAT</th><th>Status</th><th>Lines</th></tr></thead><tbody id="logBody"></tbody></table></div>
-      </details>
+      <div id="logDet"><div id="logBody"></div><p class="hint" id="logHint">Tap an invoice to see its lines and actions. Newest first.</p><span id="logSum" hidden></span></div>
       <p id="logStatus" class="status" role="status"></p>
     </div>
     <div class="sec" id="apprSec">
@@ -800,7 +815,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       <div id="sbForm" class="sbform" hidden>
         <h3 id="sbTitle">Send back</h3>
         <p class="reqline">The reason is required. The clerk sees it.</p>
-        <div class="field"><label for="sbWhy">Reason for sending it back</label><input type="text" id="sbWhy" autocomplete="off"></div>
+        <div class="field"><label for="sbWhy" id="sbWhyL">Reason for sending it back</label><input type="text" id="sbWhy" autocomplete="off"></div>
         <div class="btnrow two"><button type="button" class="primary" id="sbGo">Send back</button><button type="button" id="sbNo">Cancel</button></div>
       </div>
       <div id="apprStatus" class="status" role="status"></div>
@@ -837,7 +852,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     </div>
     <div class="sec">
       <h2>Invoice statuses</h2>
-      <details id="stDet"><summary>What each status means (10)</summary>
+      <details id="stDet"><summary>What each status means (11)</summary>
         <div class="tablewrap"><table class="t-stat"><thead><tr><th>Status</th><th>What it means</th><th>Who acts next</th><th>Buttons</th><th>Where it goes</th></tr></thead><tbody id="stBody"></tbody></table></div>
       </details>
     </div>
@@ -995,6 +1010,14 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       <div class="field" id="revNoteF"><label for="revNote" id="revNoteL">Why it is fine to go ahead</label><input type="text" id="revNote" autocomplete="off"></div>
       <div class="btnrow two"><button type="button" id="markReviewed" class="primary">Mark as reviewed</button></div>
       <div id="revStatus" class="status" role="status"></div>
+      <div id="backSec" hidden>
+        <h3>Send it back</h3>
+        <p class="hint" id="backText"></p>
+        <div class="box errbox" id="backChecks" aria-live="polite" hidden></div>
+        <div class="field"><label for="backWhy" id="backWhyL">Reason for sending it back to the owner</label><input type="text" id="backWhy" autocomplete="off"></div>
+        <div class="btnrow two"><button type="button" id="sendBackPack">Send back to the owner</button></div>
+        <div id="backStatus" class="status" role="status"></div>
+      </div>
     </div>
     <div class="sec" id="adjSec" hidden>
       <h2>Changes after review</h2>
@@ -1072,7 +1095,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     return {
       today: seed.demoToday, opening: (seed.opening / 100).toFixed(2), minimum: '500.00', products: seed.products, parties: seed.parties,
       invoices: seed.invoices, payments: seed.payments, bills: seed.bills, samples: seed.samples, counters: counters, lastIssued: null,
-      month: seed.demoToday.slice(0, 7), reviews: { '2026-10': { by: 'R. Patel', date: '2026-11-05', note: '' } }, adjustments: [{ month: '2026-10', amountPence: -1250, reason: 'Bank charge found after review', by: 'Hannah Linden', date: '2026-11-12' }], cn: { invoice: '', amount: '', reason: '' }, sPer: { kind: 'thisMonth', from: '', to: '' }, vPer: { id: 'q', from: '', to: '' }, ageAt: '', reminder: null, chases: [{ invoice: 'INV-2026-0036', date: '2026-12-09', kind: 'Reminder', note: 'Reminder draft made', by: 'Sam Moss' }, { invoice: 'INV-2026-0039', date: '2026-12-11', kind: 'Call', note: 'Spoke to Mina Harlow. Payment promised by Friday.', by: 'Sam Moss' }], chase: null, vatPaid: false, users: seed.users, user: null, pending: null, confirm: '', payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'issue', lastTab: {},
+      month: seed.demoToday.slice(0, 7), reviews: { '2026-10': { by: 'R. Patel', date: '2026-11-05', note: '' } }, adjustments: [{ month: '2026-10', amountPence: -1250, reason: 'Bank charge found after review', by: 'Hannah Linden', date: '2026-11-12' }], cn: { invoice: '', amount: '', reason: '' }, cnClosed: [], packBack: {}, sPer: { kind: 'thisMonth', from: '', to: '' }, vPer: { id: 'q', from: '', to: '' }, ageAt: '', reminder: null, chases: [{ invoice: 'INV-2026-0036', date: '2026-12-09', kind: 'Reminder', note: 'Reminder draft made', by: 'Sam Moss' }, { invoice: 'INV-2026-0039', date: '2026-12-11', kind: 'Call', note: 'Spoke to Mina Harlow. Payment promised by Friday.', by: 'Sam Moss' }], chase: null, vatPaid: false, users: seed.users, user: null, pending: null, confirm: '', payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'issue', lastTab: {},
       form: { clientId: '', date: seed.demoToday, taxPoint: '', priceReason: '', lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] },
       settings: cloneSettings(DEFAULT_SETTINGS), fromQuote: '', fromDraft: '',
       quotes: [
@@ -1154,6 +1177,15 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var vr = ROLES.filter(function (r) { return !$('r-' + r.id).hidden; });
     ROLES.forEach(function (r) { $('r-' + r.id).classList.toggle('odd', vr.length % 2 === 1 && r === vr[vr.length - 1]); });
   }
+  function clearForms() {
+    S.form = { clientId: '', date: S.today, taxPoint: '', priceReason: '', lines: [{ sku: '', qty: '', price: '' }, { sku: '', qty: '', price: '' }] };
+    S.cn = { invoice: '', amount: '', reason: '' }; S.cnResub = ''; S.resub = ''; S.fromQuote = ''; S.fromDraft = ''; S.lastIssued = null; S.touched = false; S.showErrs = false; S.sb = ''; S.voidSel = '';
+    S.payDraft = { invoice: '', date: S.today, amount: '', method: 'Bank transfer' }; S.payErr = [];
+    ['cnWhy', 'cnAmt', 'vWhy', 'sbWhy', 'pAmt', 'revNote', 'adjAmt', 'adjWhy', 'iWhy', 'impText', 'invName', 'invEmail'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+    document.querySelectorAll('#main .status,#main .box[aria-live]').forEach(function (x) { if (x.classList.contains('status')) x.textContent = ''; else x.hidden = true; });
+    ['sbForm'].forEach(function (id) { if ($(id)) $(id).hidden = true; });
+    S.reminder = null; S.chase = null;
+  }
   function showSignin() {
     S.user = null; chrome(); showOnly('p-signin'); S.tab = ''; clearSaid();
     var picks = [['owner', 'Owner'], ['clerk', 'Clerk'], ['accountant', 'Accountant'], ['clerk, accountant', 'Clerk and Accountant (both roles)']].map(function (r) { return [S.users.findIndex(function (u) { return rolesText(u) === r[0] && u.status === 'Active'; }), r[1]]; });
@@ -1191,7 +1223,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     S.user = u; u.lastActive = S.today;
     var want = S.pending; S.pending = null; showTab(want && tabs.indexOf(want) >= 0 ? want : firstTab());
   });
-  $('switchRole').addEventListener('click', function () { S.pending = null; showSignin(); try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} $('signList').querySelector('button').focus(); });
+  $('switchRole').addEventListener('click', function () { clearForms(); S.pending = null; showSignin(); try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} $('signList').querySelector('button').focus(); });
   $('deniedBack').addEventListener('click', function () { var t = this.getAttribute('data-back'); if (t) showTab(t); else { showSignin(); } });
   window.addEventListener('hashchange', function () {
     var m = /^#\/([a-z]+)$/.exec(location.hash); if (!m || tabs.indexOf(m[1]) < 0) return;
@@ -1355,7 +1387,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (rs) $('resubBox').innerHTML = '<h2>Editing ' + esc(rs.number) + '</h2><p>Sent back: ' + esc(rs.approval.reason) + ' (' + esc(rs.approval.by) + ', ' + formatUK(rs.approval.date) + '). Change it below. It keeps its number. <button type="button" class="linkbtn" id="resubCancel">Stop editing</button></p>';
   }
   function statusPill(st) {
-    var cls = { 'Issued': 'low', 'Sent': 'low', 'Part paid': 'low', 'Overdue': 'check', 'Paid': 'home', 'Credited': 'export', 'Draft': 'low', 'Waiting for approval': 'check', 'Sent back': 'check', 'Void': 'low' }[st] || 'low', icon = { 'Overdue': '&#9888; ', 'Paid': '&#10003; ', 'Waiting for approval': '&#9888; ', 'Sent back': '&#9888; ' }[st] || '';
+    var cls = { 'Issued': 'low', 'Sent': 'low', 'Part paid': 'low', 'Overdue': 'check', 'Paid': 'home', 'Credited': 'export', 'Draft': 'low', 'Waiting for approval': 'check', 'Sent back': 'check', 'Void': 'low', 'Withdrawn': 'low' }[st] || 'low', icon = { 'Overdue': '&#9888; ', 'Paid': '&#10003; ', 'Waiting for approval': '&#9888; ', 'Sent back': '&#9888; ' }[st] || '';
     return '<span class="pill ' + cls + '">' + icon + st + '</span>';
   }
   function renderStatuses() {
@@ -1379,7 +1411,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       $('cnStatus').innerHTML = '<span class="err">&#9888; Not made.</span>'; return;
     }
     showErrs('cnChecks', 'cn', '', []);
-    var c = res.credit; c.id = c.id.replace(/\d{4}$/, ('000' + (S.payments.filter(isCreditNote).length + 1)).slice(-4));
+    var c = res.credit; c.id = c.id.replace(/\d{4}$/, ('000' + (S.payments.filter(isCreditNote).length + S.cnClosed.length + 1)).slice(-4));
     if (S.cnResub) { var oldC = S.payments.filter(function (p) { return p.id === S.cnResub; })[0]; if (oldC) { c.id = oldC.id; S.payments[S.payments.indexOf(oldC)] = c; } else S.payments.push(c); S.cnResub = ''; $('cnBtn').textContent = 'Make credit note'; }
     else S.payments.push(c); S.cn = { invoice: '', amount: '', reason: '' };
     var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
@@ -1396,11 +1428,12 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   $('cnBody').addEventListener('click', function (e) {
     var rb = e.target.closest('[data-cnresub]');
     if (rb) { var cc = S.payments.filter(function (p) { return p.id === rb.getAttribute('data-cnresub'); })[0]; if (!cc) return; S.cnResub = cc.id; S.cn = { invoice: cc.invoice, amount: (cc.amountPence / 100).toFixed(2), reason: cc.reason || '' }; renderCreditNote(); $('cnDet').open = true; $('cnBtn').textContent = 'Resubmit credit note'; $('cnStatus').innerHTML = 'Editing ' + esc(cc.id) + '. Sent back: ' + esc(cc.approval.reason); $('cnWhy').focus(); return; }
+    var wb = e.target.closest('[data-sb]'); if (wb) { openSendBack(wb.getAttribute('data-sb')); return; }
     var b = e.target.closest('[data-cn]'); if (b) { showCreditPreview(b.getAttribute('data-cn')); $('cnPreview').scrollIntoView({ block: 'nearest' }); } });
   function renderCreditList() {
     var list = S.payments.filter(isCreditNote);
-    $('cnListSum').textContent = 'Credit notes (' + list.length + ')';
-    $('cnBody').innerHTML = list.map(function (c) { return '<tr><td><button type="button" class="linkbtn" data-cn="' + esc(c.id) + '">' + esc(c.id) + '</button></td><td>' + formatUK(c.date) + '</td><td>' + esc(c.invoice) + '</td><td class="n">' + money(c.netPence || 0) + '</td><td class="n">' + money(c.vatPence || 0) + '</td><td class="n">' + money(c.amountPence) + '</td><td>' + esc(c.reason || '') + '</td><td>' + (isSentBack(c) ? '<span class="pill check">&#9888; Sent back</span><span class="small stnote">Sent back: ' + esc(c.approval.reason) + '</span>' + (can('creditNote') ? '<button type="button" class="small" data-cnresub="' + esc(c.id) + '">Edit and resubmit</button>' : '') : c.pending ? '<span class="pill check">&#9888; Waiting for approval</span>' : c.approval && c.approval.by ? 'Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) : 'Approved') + '</td></tr>'; }).join('') || '<tr><td colspan="8">No credit notes yet.</td></tr>';
+    $('cnListSum').textContent = 'Credit notes (' + (list.length + S.cnClosed.length) + ')';
+    $('cnBody').innerHTML = list.map(function (c) { return '<tr><td><button type="button" class="linkbtn" data-cn="' + esc(c.id) + '">' + esc(c.id) + '</button></td><td>' + formatUK(c.date) + '</td><td>' + esc(c.invoice) + '</td><td class="n">' + money(c.netPence || 0) + '</td><td class="n">' + money(c.vatPence || 0) + '</td><td class="n">' + money(c.amountPence) + '</td><td>' + esc(c.reason || '') + '</td><td>' + (isSentBack(c) ? '<span class="pill check">&#9888; Sent back</span><span class="small stnote">Sent back: ' + esc(c.approval.reason) + '</span>' + (can('creditNote') ? '<button type="button" class="small" data-cnresub="' + esc(c.id) + '">Edit and resubmit</button><button type="button" class="small" data-sb="wdcn|' + esc(c.id) + '">Withdraw</button>' : '') : c.pending ? '<span class="pill check">&#9888; Waiting for approval</span>' : c.approval && c.approval.by ? 'Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) : 'Approved') + '</td></tr>'; }).join('') + S.cnClosed.map(function (c) { return '<tr><td>' + esc(c.id) + '</td><td>' + formatUK(c.date) + '</td><td>' + esc(c.invoice) + '</td><td class="n">' + money(c.netPence || 0) + '</td><td class="n">' + money(c.vatPence || 0) + '</td><td class="n">' + money(c.amountPence) + '</td><td>' + esc(c.reason || '') + '</td><td><span class="pill low">' + c.status + '</span><span class="small stnote">' + c.status + ' by ' + esc(c.by) + ', ' + formatUK(c.date) + ': ' + esc(c.why) + '</span></td></tr>'; }).join('') || '<tr><td colspan="8">No credit notes yet.</td></tr>';
     labelCells($('cnListDet'));
   }
 
@@ -1409,15 +1442,18 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     var ab = function (kind, id) { return '<div class="btnrow-inline"><button type="button" class="small" data-' + (kind === 'inv' ? 'appr' : 'apprcn') + '="' + esc(id) + '">Approve</button><button type="button" class="small" data-sb="' + kind + '|' + esc(id) + '">Send back</button></div>'; };
     S.invoices.filter(isWaiting).forEach(function (i) {
       rows.push('<tr><td>' + esc(i.number) + '</td><td>' + esc(i.client.name) + '</td><td class="n">' + money(i.totals.gross) + '</td><td>' + esc(i.approval.requestedBy) + ', ' + formatUK(i.approval.requestedOn) + '</td><td>' + esc(i.approval.reasons.join('; ')) + '</td><td>' +
-        (can('approve') ? ab('inv', i.number) : '<span class="small">Waiting for the owner</span>') + '</td></tr>');
+        (can('approve') ? ab('inv', i.number) : '<span class="small">Waiting for the owner</span>' + (can('issueInvoice') ? '<button type="button" class="small" data-sb="wd|' + esc(i.number) + '">Withdraw</button>' : '')) + '</td></tr>');
     });
     S.payments.filter(function (p) { return p.pending && !isSentBack(p); }).forEach(function (c) {
       var inv = S.invoices.filter(function (i) { return i.number === c.invoice; })[0];
       rows.push('<tr><td>' + esc(c.id) + ' (credit note)</td><td>' + esc(inv ? inv.client.name : '') + '</td><td class="n">' + money(c.amountPence) + '</td><td>' + esc(c.by) + ', ' + formatUK(c.date) + '</td><td>Credit notes always need the owner. ' + esc(c.reason) + '</td><td>' +
-        (can('approve') ? ab('cn', c.id) : '<span class="small">Waiting for the owner</span>') + '</td></tr>');
+        (can('approve') ? ab('cn', c.id) + '<button type="button" class="small" data-sb="decn|' + esc(c.id) + '">Decline</button>' : '<span class="small">Waiting for the owner</span>' + (can('creditNote') ? '<button type="button" class="small" data-sb="wdcn|' + esc(c.id) + '">Withdraw</button>' : '')) + '</td></tr>');
     });
     $('apprH').textContent = 'Waiting for approval (' + rows.length + ')';
-    $('apprBody').innerHTML = rows.join('') || '<tr><td colspan="6">Nothing is waiting for approval.</td></tr>';
+    $('apprBody').innerHTML = rows.join('');
+    var tw = $('apprBody').closest('.tablewrap'); tw.hidden = !rows.length;
+    if (!$('apprNone')) { var pn = document.createElement('p'); pn.id = 'apprNone'; tw.parentNode.insertBefore(pn, tw); }
+    $('apprNone').hidden = !!rows.length; $('apprNone').textContent = 'Nothing is waiting for approval.';
     labelCells($('apprSec'));
   }
   function renderVoid() {
@@ -1438,7 +1474,10 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     $('vStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(inv.number) + ' is void. Reason kept: ' + esc(res.void.reason) + '. It is left out of the reports.</span>';
   });
   $('logBody').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-sent],[data-appr],[data-sb],[data-resub]'); if (!b) return;
+    var b = e.target.closest('[data-sent],[data-appr],[data-sb],[data-resub],[data-voidgo],[data-withdraw],[data-copy]'); if (!b) return;
+    if (b.hasAttribute('data-voidgo')) { S.voidSel = b.getAttribute('data-voidgo'); renderVoid(); $('voidDet').open = true; $('vWhy').focus(); $('voidDet').scrollIntoView({ block: 'nearest' }); $('vStatus').innerHTML = 'Voiding ' + esc(S.voidSel) + '. Give the reason, then press Void invoice.'; return; }
+    if (b.hasAttribute('data-withdraw')) { openSendBack('wd|' + b.getAttribute('data-withdraw')); return; }
+    if (b.hasAttribute('data-copy')) { copyInvoice(b.getAttribute('data-copy')); return; }
     if (b.hasAttribute('data-sb')) { openSendBack(b.getAttribute('data-sb')); return; }
     if (b.hasAttribute('data-resub')) { startResub(b.getAttribute('data-resub')); return; }
     if (b.hasAttribute('data-sent')) { if (markSent(b.getAttribute('data-sent'))) { clearSaid(); renderLog(); $('logStatus').innerHTML = sentMsg(); } return; }
@@ -1447,27 +1486,51 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function approveInvoice(n) {
     if (!can('approve')) { showDenied('log'); return; }
     var inv = S.invoices.filter(function (i) { return i.number === n; })[0]; if (!inv || !isWaiting(inv)) return;
+    var lk = lockProblem(S.reviews, inv.issueDate); if (lk) { $('apprStatus').innerHTML = '<span class="err">&#9888; Not approved. ' + esc(n) + ' is dated in a locked month. Fix: send it back so the clerk can date it in an open month, or void it.</span>'; return; }
     inv.approval = { status: 'Approved', by: S.user.name, date: S.today, reasons: inv.approval.reasons, requestedBy: inv.approval.requestedBy, requestedOn: inv.approval.requestedOn };
     renderLog(); $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(n) + ' approved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. It is now in the reports and can be sent.</span>';
   }
+  var SB_MODES = {
+    inv: { t: 'Send back INV to the clerk', l: 'Reason for sending it back', b: 'Send back', own: 'approve' },
+    cn: { t: 'Send back credit note ID to the clerk', l: 'Reason for sending it back', b: 'Send back', own: 'approve' },
+    decn: { t: 'Decline credit note ID', l: 'Reason for declining it', b: 'Decline credit note', own: 'approve' },
+    wd: { t: 'Withdraw INV', l: 'Reason for withdrawing it', b: 'Withdraw invoice', own: 'issueInvoice' },
+    wdcn: { t: 'Withdraw credit note ID', l: 'Reason for withdrawing it', b: 'Withdraw credit note', own: 'creditNote' }
+  };
   function openSendBack(spec) {
-    if (!can('approve')) { showDenied('log'); return; }
-    S.sb = spec; var parts = spec.split('|');
-    $('sbTitle').textContent = 'Send back ' + (parts[0] === 'cn' ? 'credit note ' : '') + parts[1] + ' to the clerk';
+    var parts = spec.split('|'), m = SB_MODES[parts[0]];
+    if (!can(m.own)) { showDenied('log'); return; }
+    S.sb = spec;
+    $('sbTitle').textContent = m.t.replace(/INV|ID/, parts[1]); $('sbWhyL').textContent = m.l; $('sbGo').textContent = m.b;
+    $('sbForm').querySelector('.reqline').textContent = parts[0] === 'inv' || parts[0] === 'cn' ? 'The reason is required. The clerk sees it.' : 'The reason is required. It is kept with the item.';
     $('sbWhy').value = ''; showErrs('sbChecks', 'sb', '', []); $('sbForm').hidden = false; $('apprSec').scrollIntoView({ block: 'nearest' }); $('sbWhy').focus();
   }
   $('sbNo').addEventListener('click', function () { S.sb = ''; $('sbForm').hidden = true; showErrs('sbChecks', 'sb', '', []); });
+  function closeCredit(c, status, why) {
+    S.payments = S.payments.filter(function (p) { return p !== c; });
+    S.cnClosed.push({ id: c.id, invoice: c.invoice, amountPence: c.amountPence, netPence: c.netPence, vatPence: c.vatPence, reason: c.reason, status: status, why: why, by: S.user.name, date: S.today });
+  }
   $('sbGo').addEventListener('click', function () {
-    if (!can('approve')) { showDenied('log'); return; }
     if (!S.sb) return;
-    var parts = S.sb.split('|'), isCn = parts[0] === 'cn', id = parts[1];
+    var parts = S.sb.split('|'), mode = parts[0], id = parts[1], m = SB_MODES[mode];
+    if (!can(m.own)) { showDenied('log'); return; }
+    var isCn = mode === 'cn' || mode === 'decn' || mode === 'wdcn';
     var item = isCn ? S.payments.filter(function (p) { return p.id === id; })[0] : S.invoices.filter(function (i) { return i.number === id; })[0];
     if (!item) return;
-    var r = sendBack(item.approval || { status: 'Waiting' }, $('sbWhy').value, S.user.name, S.today);
-    if (!r.ok) { showErrs('sbChecks', 'sb', 'before sending it back', r.problems.map(function (t) { return { text: t, field: 'sbWhy' }; }), true); return; }
-    showErrs('sbChecks', 'sb', '', []); item.approval = r.approval; S.sb = ''; $('sbForm').hidden = true;
-    clearSaid(); renderLog();
-    $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(id) + ' sent back to the clerk. Sent back: ' + esc(r.approval.reason) + '</span>';
+    var why = $('sbWhy').value.trim();
+    if (!why) { showErrs('sbChecks', 'sb', 'before ' + (mode === 'inv' || mode === 'cn' ? 'sending it back' : mode === 'decn' ? 'declining it' : 'withdrawing it'), [{ text: (mode === 'inv' || mode === 'cn' ? 'Sending back' : mode === 'decn' ? 'Declining' : 'Withdrawing') + ' needs a reason. Fix: say ' + (mode === 'inv' || mode === 'cn' ? 'what the clerk should change' : 'why it is not needed') + '.', field: 'sbWhy' }], true); return; }
+    showErrs('sbChecks', 'sb', '', []); S.sb = ''; $('sbForm').hidden = true; clearSaid();
+    if (mode === 'inv' || mode === 'cn') {
+      var r = sendBack(item.approval || { status: 'Waiting' }, why, S.user.name, S.today); item.approval = r.approval; renderLog();
+      $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(id) + ' sent back to the clerk. Sent back: ' + esc(why) + '</span>'; return;
+    }
+    if (mode === 'wd') {
+      var res = voidInvoice(item, S.payments, why, S.user.name, S.today); if (!res.ok) { $('apprStatus').innerHTML = '<span class="err">&#9888; ' + esc(res.problems[0]) + '</span>'; return; }
+      res.void.withdrawn = true; item.void = res.void; renderLog();
+      $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(id) + ' withdrawn by ' + esc(S.user.name) + '. Its number stays on the Sales log as Withdrawn, so every number is accounted for. Reason kept: ' + esc(why) + '. It is left out of the reports.</span>'; return;
+    }
+    closeCredit(item, mode === 'decn' ? 'Declined' : 'Withdrawn', why); renderLog();
+    $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; Credit note ' + esc(id) + ' ' + (mode === 'decn' ? 'declined by ' : 'withdrawn by ') + esc(S.user.name) + '. It never reduced what is owed on ' + esc(item.invoice) + '. Reason kept: ' + esc(why) + '</span>';
   });
   function startResub(n) {
     if (!can('issueInvoice')) { showDenied('log'); return; }
@@ -1475,6 +1538,13 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     S.form = { clientId: inv.client.id || inv.clientId || '', date: inv.issueDate, taxPoint: inv.taxPoint && inv.taxPoint !== inv.issueDate ? inv.taxPoint : '', priceReason: inv.priceReason || '', lines: inv.lines.map(function (l) { var pr = productFor(l.sku); return { sku: l.sku, qty: String(l.qty), price: pr && pr.pricePence === l.unitPence ? '' : (l.unitPence / 100).toFixed(2) }; }) };
     while (S.form.lines.length < 2) S.form.lines.push({ sku: '', qty: '', price: '' });
     S.resub = n; S.fromQuote = ''; S.fromDraft = ''; S.lastIssued = null; S.touched = false; showTab('issue');
+  }
+  function copyInvoice(n) {
+    if (!can('issueInvoice')) { showDenied('log'); return; }
+    var inv = S.invoices.filter(function (i) { return i.number === n; })[0]; if (!inv) return;
+    var lines = inv.lines.map(function (l) { var pr = productFor(l.sku); return { sku: l.sku, qty: String(l.qty), price: pr && pr.pricePence === l.unitPence ? '' : (l.unitPence / 100).toFixed(2) }; });
+    loadForm({ clientId: inv.client.id || inv.clientId || '', lines: lines, priceReason: inv.priceReason || '' }, '', '');
+    $('issueStatus').innerHTML = 'Copied from ' + esc(n) + '. Check it, then press Issue invoice. It gets the next number.';
   }
   $('resubBox').addEventListener('click', function (e) {
     if (e.target.id !== 'resubCancel') return;
@@ -1491,23 +1561,29 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   });
   function renderLog() {
     renderStatuses(); renderCreditNote(); renderCreditList();
-    var rows = [], net = 0;
-    S.invoices.slice().reverse().forEach(function (inv) {
+    var open = [], done = [], net = 0;
+    S.invoices.slice().sort(function (x, y) { return x.issueDate === y.issueDate ? (x.number < y.number ? 1 : -1) : (x.issueDate < y.issueDate ? 1 : -1); }).forEach(function (inv) {
       if (!inv.void && !isHeld(inv)) net += inv.totals.net;
       var lines = inv.lines.map(function (l) { return '<li>' + esc(l.sku) + ', ' + l.qty + ' at ' + money(l.unitPence) + ' = ' + money(l.listNet !== undefined ? l.listNet : l.net) + '</li>' + (l.discountPence !== undefined ? '<li>' + (l.discountPence >= 0 ? 'Discount ' : 'Price increase ') + Math.abs(l.discountPct) + '%: ' + esc(l.discountReason) + ', ' + (l.discountPence >= 0 ? '-' : '') + money(Math.abs(l.discountPence)) + '</li>' : ''); }).join('');
       var st = invoiceStatus(inv, S.payments, S.today), note = [], btn = '';
-      if (inv.void) note.push('Void: ' + esc(inv.void.reason) + '. ' + esc(inv.void.by) + ', ' + formatUK(inv.void.date));
+      if (inv.void) note.push((inv.void.withdrawn ? 'Withdrawn by ' + esc(inv.void.by) + ', ' + formatUK(inv.void.date) + '. Reason: ' : 'Void: ') + esc(inv.void.reason) + (inv.void.withdrawn ? '. The number stays on the log, so every number is accounted for.' : '. ' + esc(inv.void.by) + ', ' + formatUK(inv.void.date)));
       if (isWaiting(inv)) note.push('Asked by ' + esc(inv.approval.requestedBy) + ', ' + formatUK(inv.approval.requestedOn) + '. ' + esc(inv.approval.reasons.join('; ')));
       if (isSentBack(inv)) note.push('Sent back: ' + esc(inv.approval.reason) + ' (' + esc(inv.approval.by) + ', ' + formatUK(inv.approval.date) + ')');
       if (inv.approval && inv.approval.status === 'Approved' && inv.approval.reasons && inv.approval.reasons.length) note.push('Approved by ' + esc(inv.approval.by) + ', ' + formatUK(inv.approval.date));
       if (inv.sentAt) note.push('Sent ' + formatUK(inv.sentAt) + ' by ' + esc(inv.sentBy));
       if (st === 'Issued' && can('markSent')) btn = '<button type="button" class="small" data-sent="' + esc(inv.number) + '">Mark as sent</button>';
-      if (isWaiting(inv) && can('approve')) btn = '<button type="button" class="small" data-appr="' + esc(inv.number) + '">Approve</button><button type="button" class="small" data-sb="inv|' + esc(inv.number) + '">Send back</button>';
+      if (isWaiting(inv) && can('approve')) btn = '<button type="button" class="small" data-appr="' + esc(inv.number) + '">Approve</button><button type="button" class="small" data-sb="inv|' + esc(inv.number) + '">Send back</button><button type="button" class="small" data-voidgo="' + esc(inv.number) + '">Void</button>';
       if (isSentBack(inv) && can('issueInvoice')) btn = '<button type="button" class="small" data-resub="' + esc(inv.number) + '">Edit and resubmit</button>';
-      rows.push('<tr><td>' + esc(inv.number) + '</td><td>' + formatUK(inv.issueDate) + '</td><td>' + esc(inv.client.name) + '<span class="small stnote">' + esc(inv.docType) + '</span></td><td class="n">' + money(inv.totals.net) + '</td><td class="n">' + money(inv.totals.vat) + '</td><td class="n">' + money(inv.totals.gross) +
-        '</td><td>' + statusPill(st) + note.map(function (x) { return '<span class="small stnote">' + x + '</span>'; }).join('') + btn + '</td><td><details><summary>Lines (' + inv.lines.length + ')</summary><ul>' + lines + '</ul></details></td></tr>');
+      if (isSentBack(inv) && can('approve')) btn += '<button type="button" class="small" data-voidgo="' + esc(inv.number) + '">Void</button>';
+      if (isHeld(inv) && can('issueInvoice') && !can('approve')) btn += '<button type="button" class="small" data-withdraw="' + esc(inv.number) + '">Withdraw</button>';
+      if (inv.void && can('issueInvoice')) btn = '<button type="button" class="small" data-copy="' + esc(inv.number) + '">Copy to a new invoice</button>';
+      var closed = st === 'Paid' || st === 'Credited' || st === 'Void' || st === 'Withdrawn';
+      var row = '<details class="lrow" data-inv="' + esc(inv.number) + '"><summary><span class="lno">' + esc(inv.number) + '</span><span class="ldate">' + formatUK(inv.issueDate) + '</span><span class="lcl">' + esc(inv.client.name) + '</span><span class="ltot">' + money(inv.totals.gross) + '</span><span class="lst">' + statusPill(st) + '</span></summary>' +
+        '<dl class="lfacts"><div><dt>Document</dt><dd>' + esc(inv.docType) + '</dd></div><div><dt>Amount excl. VAT</dt><dd>' + money(inv.totals.net) + '</dd></div><div><dt>VAT</dt><dd>' + money(inv.totals.vat) + '</dd></div><div><dt>Total incl. VAT</dt><dd>' + money(inv.totals.gross) + '</dd></div></dl>' +
+        note.map(function (x) { return '<p class="small stnote">' + x + '</p>'; }).join('') + '<ul class="llines">' + lines + '</ul>' + (btn ? '<div class="btnrow-inline">' + btn + '</div>' : '') + '</details>';
+      (closed ? done : open).push(row);
     });
-    $('logBody').innerHTML = rows.join(''); labelCells($('logBody').closest('table').parentNode);
+    $('logBody').innerHTML = '<h3 class="lh">Open (' + open.length + ')</h3>' + (open.join('') || '<p class="hint">No open invoices.</p>') + '<h3 class="lh">Paid and closed (' + done.length + ')</h3>' + (done.join('') || '<p class="hint">Nothing paid or closed yet.</p>');
     $('logSum').textContent = 'Invoices (' + S.invoices.length + ')';
     renderApprovals(); renderVoid();
     var nums = S.invoices.map(function (i) { return i.number; }), probs = findNumberProblems(nums);
@@ -1732,8 +1808,8 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     if (mp === null || mp < 0) errs.push({ text: 'The minimum cash balance is not an amount. Fix: type it like 500.00.', field: 'minimum' });
     if (errs.length) { $('cashMsg').textContent = ''; showErrs('balChecks', 'bal', 'before updating the forecast', errs, true); return; }
     showErrs('balChecks', 'bal', '', []);
-    S.opening = o.trim(); S.minimum = m.trim(); renderCash(); if (!$('p-day').hidden) renderDay();
-    $('cashMsg').innerHTML = '<span style="color:var(--good)">&#10003; Forecast updated</span>';
+    var oldO = S.opening, oldM = S.minimum; S.opening = o.trim(); S.minimum = m.trim(); renderCash(); if (!$('p-day').hidden) renderDay();
+    $('cashMsg').innerHTML = '<span style="color:var(--good)">&#10003; Forecast updated: opening bank balance ' + money(toPence(S.opening)) + (toPence(oldO) !== toPence(S.opening) ? ' (was ' + money(toPence(oldO)) + ')' : ', unchanged') + ', minimum cash balance ' + money(toPence(S.minimum)) + (toPence(oldM) !== toPence(S.minimum) ? ' (was ' + money(toPence(oldM)) + ')' : ', unchanged') + '.</span>';
   });
   $('p-cash').addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.sec; if (k) S.open[k] = e.target.open; }, true);
   $('p-day').addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.sec; if (k) S.open[k] = e.target.open; }, true);
@@ -1975,6 +2051,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       if (ok && st === 'Draft') act = '<button type="button" class="small" data-q="' + q.id + '" data-qa="send">Mark as sent</button>';
       if (ok && st === 'Sent') act = '<button type="button" class="small" data-q="' + q.id + '" data-qa="accept">Mark accepted</button><button type="button" class="small" data-q="' + q.id + '" data-qa="decline">Mark declined</button>';
       if (st === 'Accepted' && !q.invoice && can('issueInvoice')) act = '<button type="button" class="small primary" data-q="' + q.id + '" data-qa="invoice">Turn into invoice</button>';
+      if (ok && (st === 'Declined' || st === 'Expired') && !q.invoice) act = '<button type="button" class="small" data-q="' + q.id + '" data-qa="reopen">Reopen as draft</button>';
       if (q.invoice) act = '<span class="small">Invoice ' + esc(q.invoice) + '</span>';
       var note = q.sentAt ? '<span class="small stnote">Sent ' + formatUK(q.sentAt) + ' by ' + esc(q.sentBy) + '</span>' : '';
       var cls = { Draft: 'low', Sent: 'low', Accepted: 'home', Declined: 'low', Expired: 'check' }[st];
@@ -2004,6 +2081,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       if (a === 'send') { q.status = 'Sent'; q.sentAt = S.today; q.sentBy = S.user.name; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' marked as sent on ' + formatUK(S.today) + ' by ' + esc(S.user.name) + '. It is valid until ' + formatUK(q.validUntil) + '.</span>'; }
       if (a === 'accept') { q.status = 'Accepted'; q.decidedAt = S.today; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' accepted. You can now turn it into an invoice.</span>'; }
       if (a === 'decline') { q.status = 'Declined'; q.decidedAt = S.today; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' marked as declined.</span>'; }
+      if (a === 'reopen') { q.status = 'Draft'; q.validUntil = addDays(S.today, 30); delete q.sentAt; delete q.sentBy; delete q.decidedAt; $('qStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(q.id) + ' reopened as a draft by ' + esc(S.user.name) + ', valid until ' + formatUK(q.validUntil) + '. Mark it as sent when it goes out again.</span>'; }
       renderQuotes(); return;
     }
     if (b.hasAttribute('data-dopen')) { var d = S.drafts.filter(function (x) { return x.id === did; })[0]; if (d) loadForm(d.input, '', d.id); return; }
@@ -2068,7 +2146,13 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       showErrs('stChecks', 'set', 'before saving', errs.map(function (t) { return { text: t, field: settingsField(st, t) }; }), true);
       $('stStatus').innerHTML = '<span class="err">&#9888; Not saved.</span>'; return;
     }
-    showErrs('stChecks', 'set', '', []); S.settings = st; renderSettings(); $('stStatus').innerHTML = '<span style="color:var(--good)">&#10003; Saved on ' + formatUK(S.today) + '. New invoices and the Cash flow forecast use these settings now.</span>';
+    showErrs('stChecks', 'set', '', []);
+    var was = S.settings, ch = [];
+    if (was.approvalThresholdPence !== st.approvalThresholdPence) ch.push('approval limit ' + money(was.approvalThresholdPence) + ' to ' + money(st.approvalThresholdPence));
+    if (JSON.stringify(was.discountRules) !== JSON.stringify(st.discountRules)) ch.push('discount rules');
+    if (JSON.stringify(was.cashDiscount) !== JSON.stringify(st.cashDiscount)) ch.push('cash discount');
+    if (JSON.stringify(was.assumptions) !== JSON.stringify(st.assumptions)) ch.push('expected sales and regular costs');
+    S.settings = st; renderSettings(); $('stStatus').innerHTML = '<span style="color:var(--good)">&#10003; Saved on ' + formatUK(S.today) + ' by ' + esc(S.user.name) + ': ' + (ch.length ? 'changed ' + ch.join(', ') : 'no changes') + '. New invoices and the Cash flow forecast use these settings now.</span>';
   });
 
   /* ---------- users and access ---------- */
@@ -2272,26 +2356,38 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
   function packNow() { var rv = S.reviews[S.month]; if (rv && !rv.snapshot) rv.snapshot = snapshotFor(S.month, rv.date); return rv ? rv.snapshot : packMe(); }
   function renderPack() {
     var rv = S.reviews[S.month], me = packNow(), acct = isAcct(), from = reviewFrom(S.month), early = S.today < from;
-    var checks = me.rows.filter(function (r) { return r.status === 'Check'; }), first = checks[0];
+    var checks = me.rows.filter(function (r) { return r.status !== 'Ready'; }), first = checks[0];
     $('packTitle').textContent = rv ? 'Locked pack, reviewed ' + formatUK(rv.date) + ' by ' + rv.by : 'Month-end pack';
     $('kNeeds').innerHTML = '<h2>' + me.ready + ' of ' + me.total + ' items ' + (rv ? 'were' : 'are') + ' ready</h2>' + (rv ?
       '<p>These figures were frozen when ' + esc(rv.by) + ' reviewed the pack on ' + formatUK(rv.date) + (rv.early ? ' (closed early: ' + esc(rv.note) + ')' : '') + '. Changes since then are listed under Changes after review.</p>' :
-      '<p>' + (acct ? 'Check the items below before you sign this pack off.' : first ? 'Fix the items marked Check before the pack goes to your accountant.' : 'Everything is ready to go to your accountant.') + ' ' + (early ? 'The month ends on ' + formatUK(from) + '.' : 'Mark it as reviewed below when you are happy.') + (first ? '</p><p class="warnline">&#9888; ' + esc(first.item) + ': ' + esc(first.note) : '') + '</p>');
+      '<p>' + (acct ? 'Read the items below before you sign this pack off.' : first ? 'Fix the items marked Needs a fix before the pack goes to your accountant.' : 'Everything is ready to go to your accountant.') + ' ' + (early ? 'The month ends on ' + formatUK(from) + '.' : 'Mark it as reviewed below when you are happy.') + (first ? '</p><p class="warnline">&#9888; ' + esc(first.item) + ': ' + esc(first.note) : '') + '</p>');
     $('packHead').textContent = rv ? 'Pack as reviewed' : (acct ? 'Month-end pack for review' : 'Preview: what goes to your accountant');
     $('packBody').innerHTML = me.rows.map(function (r) {
-      return '<tr><td><button type="button" class="rowtoggle" aria-expanded="false">' + esc(r.item) + '</button></td><td>' + esc(r.source) + '</td><td>' + esc(r.detail) + '</td><td><span class="pill ' + (r.status === 'Ready' ? 'home' : 'check') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : '&#9888; Check') + '</span></td><td>' + esc(r.note) + '</td></tr>';
+      return '<tr><td><button type="button" class="rowtoggle" aria-expanded="false">' + esc(r.item) + '</button></td><td>' + esc(r.source) + '</td><td>' + esc(r.detail) + '</td><td><span class="pill ' + (r.status === 'Ready' ? 'home' : 'check') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : '&#9888; Needs a fix') + '</span></td><td>' + esc(r.note) + '</td></tr>';
     }).join('');
     var lb = $('packLock'); lb.hidden = false; lb.className = 'lockbar' + (rv ? '' : ' open');
     lb.innerHTML = rv ? ICONS.lock + '<span>Reviewed by ' + esc(rv.by) + ' on ' + formatUK(rv.date) + '. Locked.</span>' : '<span>Not reviewed yet. Nothing is locked.</span>';
-    if (!$('packStatus').getAttribute('data-done') || rv) { $('packStatus').removeAttribute('data-done'); $('packStatus').textContent = rv ? '' : (first ? 'Heads up: ' + checks.length + ' items still say Check. The draft will say so. Nothing is sent: you press Send in Gmail.' : 'Every item is ready. Nothing is sent: you press Send in Gmail.'); }
+    if (!$('packStatus').getAttribute('data-done') || rv) { $('packStatus').removeAttribute('data-done'); $('packStatus').textContent = rv ? '' : (first ? 'Heads up: ' + checks.length + (checks.length === 1 ? ' item still needs' : ' items still need') + ' a fix. The draft will say so. Nothing is sent: you press Send in Gmail.' : 'Every item is ready. Nothing is sent: you press Send in Gmail.'); }
     var may = can('reviewPack');
     $('revText').textContent = rv ? 'Reviewed by ' + rv.by + ' on ' + formatUK(rv.date) + (rv.note ? '. Note: ' + rv.note : '') + '. It cannot be reviewed again.' :
       (!may ? 'Only the owner or the accountant can mark the pack as reviewed.' :
         early ? 'You can review this pack from ' + formatUK(from) + '. To close ' + monthLabel(S.month) + ' sooner, say why.' :
-        (first ? checks.length + (checks.length === 1 ? ' item still says' : ' items still say') + ' Check. You can still mark it as reviewed if you say why it is fine.' : 'Everything is ready. Marking it as reviewed locks ' + monthLabel(S.month) + ' and freezes these figures: no invoice or payment can be dated in it after that.'));
+        (first ? checks.length + (checks.length === 1 ? ' item still needs' : ' items still need') + ' a fix. You can still mark it as reviewed if you say why it is fine.' : 'Everything is ready. Marking it as reviewed locks ' + monthLabel(S.month) + ' and freezes these figures: no invoice or payment can be dated in it after that.'));
     $('revNoteL').textContent = early ? 'Why close the month early' : 'Why it is fine to go ahead';
     $('revNoteF').hidden = !!rv || !may || !(early || first); $('markReviewed').hidden = !!rv || !may;
     $('markReviewed').textContent = early ? 'Close the month early' : 'Mark as reviewed';
+    var pb = S.packBack[S.month], isOwner = hasRole(S.user, 'owner');
+    $('markReviewed').hidden = !!rv || !may || !!pb; if (pb) $('revNoteF').hidden = true;
+    $('backSec').hidden = !!rv || !may || (!pb && isOwner);
+    if (!$('backSec').hidden) {
+      $('backWhyL').textContent = pb ? 'What you fixed' : 'Reason for sending it back to the owner';
+      $('sendBackPack').textContent = pb ? 'Resubmit for review' : 'Send back to the owner';
+      $('sendBackPack').className = pb ? 'primary' : '';
+      $('backText').textContent = pb ? 'Sent back by ' + pb.by + ' on ' + formatUK(pb.date) + ': ' + pb.reason.replace(/[.!?]$/, '') + '.' + (isOwner ? ' Fix it, say what you changed, then resubmit.' : ' It is back with the owner. Nothing is locked.') : 'Not happy with something? Send the pack back with a reason. The owner fixes it and sends it again.';
+      $('backWhy').closest('.field').hidden = !!pb && !isOwner; $('sendBackPack').hidden = !!pb && !isOwner;
+    }
+    if (pb && !isOwner && !rv) $('revText').textContent = 'Sent back to the owner on ' + formatUK(pb.date) + '. You can review it again when the owner resubmits.';
+    if (pb && isOwner && !rv) $('revText').textContent = 'Sent back by ' + pb.by + '. Fix it and resubmit below.';
     $('adjSec').hidden = !rv; $('packDraft').hidden = false;
     var rows = [];
     S.payments.filter(function (p) { return isCreditNote(p) && monthOf(p.date) === S.month; }).forEach(function (p) { rows.push([p.date, 'Credit note ' + p.id + ' on ' + p.invoice, -p.amountPence, p.reason || '', p.by || '']); });
@@ -2314,6 +2410,16 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
     showErrs('revChecks', 'rev', '', []);
     S.reviews = res.reviews; $('revNote').value = ''; renderPack();
     $('revStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + (early ? 'Month closed early' : 'Marked as reviewed') + ' by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. ' + monthLabel(S.month) + ' is now locked and its figures are frozen.</span>';
+  });
+  $('sendBackPack').addEventListener('click', function () {
+    if (!can('reviewPack')) { showDenied('pack'); return; }
+    var pb = S.packBack[S.month], why = $('backWhy').value.trim(), isOwner = hasRole(S.user, 'owner');
+    if (pb ? !isOwner : isOwner) return;
+    if (!why) { showErrs('backChecks', 'back', pb ? 'before resubmitting' : 'before sending it back', [{ text: (pb ? 'Resubmitting needs a note. Fix: say what you changed.' : 'Sending back needs a reason. Fix: say what the owner should change.'), field: 'backWhy' }], true); return; }
+    showErrs('backChecks', 'back', '', []); $('backWhy').value = '';
+    if (pb) { delete S.packBack[S.month]; renderPack(); $('revStatus').innerHTML = '<span style="color:var(--good)">&#10003; Resubmitted for review by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. Fixed: ' + esc(why) + '</span>'; return; }
+    S.packBack[S.month] = { by: S.user.name, date: S.today, reason: why }; renderPack();
+    $('backStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + monthLabel(S.month) + ' pack sent back to the owner on ' + formatUK(S.today) + ': ' + esc(why) + '</span>';
   });
   $('adjBtn').addEventListener('click', function () {
     if (!can('adjustPack')) { showDenied('pack'); return; }
@@ -2374,11 +2480,27 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
       t.parentNode.replaceChild(f, t);
     });
   }
+
+  function wrapNames(root) {
+    var names = [];
+    S.parties.forEach(function (x) { if (x.name) names.push(x.name); });
+    S.products.forEach(function (x) { if (x.name) names.push(x.name); });
+    names = names.filter(function (n, i) { return n.length > 3 && names.indexOf(n) === i; }).sort(function (a, b) { return b.length - a.length; });
+    if (!names.length) return;
+    var re = new RegExp('(' + names.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')');
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), hits = [], n;
+    while ((n = w.nextNode())) { var p = n.parentNode; if (p.closest && p.closest('.nm,textarea,script,style,option,select,input,.toolpanel,header,footer,.inv,.preview')) continue; if (re.test(n.nodeValue)) hits.push(n); }
+    hits.forEach(function (t) {
+      var f = document.createDocumentFragment(), parts = t.nodeValue.split(re);
+      parts.forEach(function (x, i) { if (i % 2) { var b = document.createElement('b'); b.className = 'nm'; b.textContent = x; f.appendChild(b); } else if (x) f.appendChild(document.createTextNode(x)); });
+      t.parentNode.replaceChild(f, t);
+    });
+  }
   var MON = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*', NUMRE = new RegExp('(\\d{1,2} ' + MON + ' \\d{4}|[A-Z]{2,4}-\\d{4}(?:-\\d{4})?|[+\\u2212-]?£?\\d[\\d,]*(?:\\.\\d+)?%?)', 'g');
   function numWrap(root) {
     Array.prototype.forEach.call(root.querySelectorAll('h1,h2,h3'), function (h) { h.classList.toggle('hnum', /\d/.test(h.textContent)); });
   }
-  new MutationObserver(function () { wrapRefs(document.getElementById('main')); numWrap(document.getElementById('main')); updateDateWords(); }).observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true });
+  new MutationObserver(function () { wrapRefs(document.getElementById('main')); wrapNames(document.getElementById('main')); numWrap(document.getElementById('main')); updateDateWords(); }).observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true });
   numWrap(document.getElementById('main'));
   S = fresh(); $('today').value = S.today; $('opening').value = S.opening; $('minimum').value = S.minimum;
   (function () { var m = /^#\/([a-z]+)$/.exec(location.hash); S.pending = m && tabs.indexOf(m[1]) >= 0 ? m[1] : null; showSignin(); })();

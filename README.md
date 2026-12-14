@@ -36,22 +36,23 @@ The page is a demo, so its "Sign in as" screen has no password. The role names, 
 
 ### Invoice life cycle
 
-Every invoice is in one of ten states. The Sales log shows the state beside each invoice, with the date and person for Sent, Approved and Void. "What each status means" on the Sales log lists them all.
+Every invoice is in one of eleven states. The Sales log shows the state beside each invoice, with the date and person for Sent, Approved and Void. "What each status means" on the Sales log lists them all.
 
 | Status | What it means | Who acts next | Buttons | Where it goes |
 |---|---|---|---|---|
 | **Draft** | Saved but not issued. No invoice number. Not in any report. | Sales (clerk or owner) | Issue invoice, Delete draft | Issued, or Waiting for approval, with the next number. |
-| **Waiting for approval** | Made by the clerk, and over the owner's limit or with a changed price. Left out of the reports. | Owner | Approve, Send back, Void | Issued, once the owner approves. Who approved and when are kept. |
-| **Sent back** | The owner pressed Send back and gave a reason. It shows "Sent back: [reason]", keeps its number and stays out of the reports. | Sales (clerk) | Edit and resubmit | Waiting for approval again, once the clerk resubmits it. |
+| **Waiting for approval** | Made by the clerk, and over the owner's limit or with a changed price. Left out of the reports. | Owner | Approve, Send back, Void. The clerk can Withdraw it, with a reason. | Issued, once the owner approves. Who approved and when are kept. |
+| **Sent back** | The owner pressed Send back and gave a reason. It shows "Sent back: [reason]", keeps its number and stays out of the reports. | Sales (clerk) | Edit and resubmit, or Withdraw (clerk, with a reason). The owner can also Void it. | Waiting for approval again, once the clerk resubmits it, or Void if it is not needed. |
 | **Issued** | Numbered and ready to send. Not sent yet. | Sales (clerk or owner) | Print or save as PDF, Make Gmail draft, Mark as sent, Void | Sent. A Gmail draft does not count as sent. |
 | **Sent** | Marked as sent, with the date and who sent it. Inside its payment terms. | The client pays | Record a payment, Credit note, Void | Part paid, Paid, Overdue, Credited or Void. |
 | **Part paid** | Some money has arrived. Some is still owed. | Payments (clerk or owner) | Record a payment, Credit note | Paid, Overdue or Credited. |
 | **Overdue** | Past its due date and still owed. | Payments (clerk or owner) | Send reminder, Log call, Record a payment | Paid or Credited. Listed in Aged receivables. |
 | **Paid** | Everything owed has been received. | Nobody | None | Counted in Payments received in the month-end pack. |
 | **Credited** | Cancelled in full or part by a credit note. The reason is always kept. A credit note waits for the owner and only reduces what is owed once approved. | Owner approves | Approve credit note | Counted in Credit notes and adjustments in the month-end pack. |
-| **Void** | Cancelled by the owner with a required reason, before any payment. The number stays on the Sales log. | Nobody | None | Left out of every report. |
+| **Withdrawn** | The clerk took back an invoice that was waiting or sent back and never approved, with a required reason. Shows who and when. The record and its number are kept, never deleted, so numbers stay in sequence and every number is accounted for. | Sales, if the work is still needed | Copy to a new invoice | Left out of every report. |
+| **Void** | Cancelled by the owner with a required reason, before any payment. The number stays on the Sales log. | Sales, if the work is still needed | Copy to a new invoice | Left out of every report. The copy opens in the Issue form and gets the next number, so there is no gap. |
 
-A quote has its own five states: **Draft**, **Sent** (Mark as sent records the date and who sent it), **Accepted** (button: Mark accepted), **Declined** (button: Mark declined) and **Expired** (Sent, but past its valid-until date). "Turn into invoice" only appears on an Accepted quote. It fills the Issue form, and the quote then shows the invoice number.
+A quote has its own five states: **Draft**, **Sent** (Mark as sent records the date and who sent it), **Accepted** (button: Mark accepted), **Declined** (button: Mark declined) and **Expired** (set by itself when a Sent quote passes its valid-until date). A Declined or Expired quote has **Reopen as draft**, which sets a new valid-until date 30 days on. "Turn into invoice" only appears on an Accepted quote. It fills the Issue form, and the quote then shows the invoice number.
 
 **Approval.** The owner sets a limit in Settings (default £5,000 on the total including VAT). An invoice over it, and an invoice with any price that is not the list price, waits for the owner when the clerk issues it. If the owner issues it, the owner is recorded as the approver. Every credit note waits for the owner in the same way. The clerk can see the status and has no Approve button.
 
@@ -63,7 +64,7 @@ An issued invoice is never edited. To change one, make a credit note. It needs a
 
 ### The month-end pack is the end product
 
-1. **Preview.** The pack page shows exactly what the accountant gets: seven items, each Ready or Check, with the fix. On a phone each item is one line. Tap it for the details.
+1. **Preview.** The pack page shows exactly what the accountant gets: eight items, each Ready or Needs a fix, with the fix as a plain sentence beside it. The eighth, Waiting for approval, lists invoices and credit notes the owner has not dealt with yet. It never blocks the pack. On a phone each item is one line. Tap it for the details.
 2. **Mark as reviewed.** The owner or the accountant presses it, but only on or after the last day of the month ("You can review this pack from 31 Dec 2026"). To close sooner, use "Close the month early". It needs a reason. If an item still says Check, they must write why it is fine to go ahead.
 3. **Lock.** After review the pack is a snapshot: every figure is frozen as it was at review. The page title becomes "Locked pack, reviewed 5 Nov 2026 by R. Patel" and Preview and Heads up wording goes. No invoice or payment can be dated in that month. The page says why, with a "Fix:".
 4. **Later changes.** Only a credit note or an adjustment, each with its reason. They are listed under "Changes after review" and counted in the pack. Only the owner adds an adjustment.
@@ -256,3 +257,28 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 8. **If something fails:** read the message. Most say "Fix:". If the lock message appears, wait a minute.
 9. **Limits to know:** one currency (£), up to 15 lines per invoice, invoice date within the last 30 days and not in the future.
 10. **Export invoices** show no VAT here as an example rule. Check the real rules for your own sales with your accountant.
+
+
+## Round 3: the owner's review rules (14 Dec 2026)
+
+Rules applied from `common_brief.txt` lines 46 to 62, and what changed here.
+
+- **Every path has an exit.** Declined and Expired quotes: Reopen as draft. Void invoice: Copy to a new invoice. Sent-back invoice or credit note: Edit and resubmit, or the clerk can Withdraw it (reason required; it becomes Withdrawn, never Void, because only the owner voids), or the owner can Void or Decline it. A credit note nobody wants is Withdrawn (clerk) or Declined (owner), kept in the Credit notes list with who, when and why, and never reduces what is owed. Credit note numbers are not reused. The month-end pack has a Waiting for approval item that asks for a fix but never blocks the review. An invoice still waiting in a month that has been locked cannot be approved there: the owner sends it back so the clerk can date it in an open month, or voids it.
+- **Every approval can be sent back with a required reason.** Already true for invoices and credit notes. Now also the pack: the accountant has Send back to the owner (reason required). The pack shows who sent it back and why, review waits, and the owner fixes it and presses Resubmit for review with a note of what changed.
+- **Every save confirms what changed.** Settings now says what changed ("changed approval limit £5,000.00 to £6,000.00"). Update forecast says the new opening and minimum balances and what they were before.
+- **One plain-words pill per row.** The pack pill says Needs a fix instead of Check, with the fix beside it as a sentence. The Google Sheet pack now uses the same words.
+- **Lists over about 10 rows.** The Sales log is now two plain sections, Open and Paid and closed, with one collapsed row per invoice (number, date, client, total, one pill), newest first. Tap a row for the amounts, lines, notes and buttons. Kept as tables because comparing rows matters: Aged receivables, Products, Quotes, Payments recorded, Credit notes, the cash flow and the pack.
+- **Item names.** Client, supplier and product names are Open Sans 700 everywhere they appear in the page text (not inside the native dropdown lists, which the browser draws).
+- **Forms clear on role switch.** Half-filled forms and old confirmation messages are cleared when someone switches role.
+- **Credit note errors.** An empty credit note form now lists all three problems, not just the first.
+- Checked and already passing, so not changed: no Use this or Decision lines, UK dates and weeks starting on Monday, access by role, no silent disabled buttons (the four invoice buttons that wait for an issued invoice show their reason beside them).
+
+## Tests
+
+- `npm test`: 139 Node tests on the shared logic and the Apps Script code (mocks only).
+- `npm run pagecheck`: `tests/page_check.py` clicks every path, runs the overflow audit at 1280, 1024 and 390, and retakes the screenshots.
+- `npm run walk`: `tests/walk_check.py` walks one month as real users, at 1280 with a mouse and at 390 with touch (tap). Quote, sent, accepted, turn into invoice, owner sends back (empty reason refused), clerk resubmits, approve, mark as sent, part payment, pay in full, chase (reminder draft, marked as sent, call), credit notes (withdraw, decline, approve), void then copy, forecast (Update forecast, Pay a week later, tick as paid), VAT quarter, pack (sent back, resubmitted, closed early, locked month refuses an invoice), access by link, and role switch clearing forms.
+- `npm run rules`: `tests/rules_check.py` checks every tab for every role at both sizes: only that role's tabs, other screens refused by link, names in Open Sans 700, dates in UK form with the right weekday, no Use this or Decision lines, one pill per row and no one-word warning pills, no silent disabled button.
+- `npm run check` runs all four.
+
+New screenshots: `desktop-03k-credit-note-declined`, `desktop-03l-void-with-copy`, `desktop-19d-quote-reopened`, `desktop-14e-pack-sent-back` and phone `11b`, `17b`, `18b`, `20c`. The Sales log shots (`03a`, phone `17`) show the new sections.

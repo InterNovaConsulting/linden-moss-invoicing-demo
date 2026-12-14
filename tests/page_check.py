@@ -187,7 +187,7 @@ with sync_playwright() as p:
     check('Number given when issued' in pg.inner_text('#previewBox'), 'no number before issue')
     pg.click('#issueBtn')
     check('INV-2026-0046' in pg.inner_text('#pvTitle'), 'first new number is INV-2026-0046')
-    go(pg, 'log'); check('INV-2026-0046' in pg.text_content('#logBody') and pg.locator('#logBody tr').count() == 11 and 'Invoices (11)' in pg.inner_text('#logSum') and not pg.evaluate("document.getElementById('logDet').open"), 'sales log: one row per invoice (11), closed section with a count')
+    go(pg, 'log'); check('INV-2026-0046' in pg.text_content('#logBody') and pg.locator('#logBody details.lrow').count() == 11 and pg.locator('#logBody details.lrow[open]').count() == 0 and 'Open (' in pg.inner_text('#logBody') and 'Paid and closed (' in pg.inner_text('#logBody'), 'sales log: Open and Paid and closed sections, one collapsed row per invoice (11)')
     go(pg, 'issue')
     check(pg.locator('#printBtn').is_enabled(), 'print button enabled after issue')
     pg.click('#driveBtn'); check('Saved INV-2026-0046.pdf' in pg.inner_text('#issueStatus'), 'drive step reports the saved file')
@@ -331,7 +331,7 @@ with sync_playwright() as p:
     rows_ = pg.eval_on_selector_all('#dayBody tbody tr', 'trs => trs.map(t => [t.cells[0].textContent.trim().slice(0, 3), t.querySelectorAll(\'.item\').length])')
     check(all(n == 0 for d, n in rows_ if d in ('Sat', 'Sun')), 'no receipt or payment lands on a Saturday or Sunday (banks are closed)')
     go(pg, 'pack')
-    check(pg.locator('#packBody tr').count() == 7 and 'items are ready' in pg.inner_text('#kNeeds') and 'Decision' not in pg.inner_text('#kNeeds'), 'month-end pack lists seven items with a decision')
+    check(pg.locator('#packBody tr').count() == 8 and 'items are ready' in pg.inner_text('#kNeeds') and 'Decision' not in pg.inner_text('#kNeeds'), 'month-end pack lists eight items with a decision')
     # keyboard on tabs
     go(pg, 'ageing'); pg.focus('#t-ageing'); pg.keyboard.press('ArrowLeft'); check(pg.get_attribute('#t-day', 'aria-selected') == 'true', 'arrow keys move between tabs inside a role')
     go(pg, 'cash'); pg.evaluate("document.querySelectorAll('#cashBody details').forEach(d=>d.open=true)")
@@ -407,7 +407,7 @@ with sync_playwright() as p:
         q.close(); return res
     def issue_errors(q): q.select_option('#iClient', label='Birchwell Gifts'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.click('#issueBtn')
     def issued(q): q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-S-NAT'); q.fill('#qty0', '50'); q.click('#issueBtn')
-    def open_log(q): q.evaluate("document.getElementById('logDet').open = true")
+    def open_log(q): q.evaluate("document.querySelector('#logBody .lrow').open = true")
     def imp_err(q): q.evaluate("document.getElementById('sampleErr').click()")
     def open_products(q): q.evaluate("document.getElementById('filtersBox').open = true")
     def img_added(q):
@@ -424,8 +424,8 @@ with sync_playwright() as p:
     def open_age(q): q.evaluate("document.getElementById('ageDet').open = true")
     def open_demo(q): pass
     def sb_error(q): owner_log(q); q.click('#apprBody [data-sb]'); q.click('#sbGo')
-    def sb_done(q): owner_log(q); q.click('#apprBody [data-sb]'); q.fill('#sbWhy', 'Please use the list price'); q.click('#sbGo'); q.evaluate("document.getElementById('logDet').open = true")
-    def sb_clerk(q): sb_done(q); swap(q, CLERK); go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true")
+    def sb_done(q): owner_log(q); q.click('#apprBody [data-sb]'); q.fill('#sbWhy', 'Please use the list price'); q.click('#sbGo'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
+    def sb_clerk(q): sb_done(q); swap(q, CLERK); go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
     def early_err(q): q.select_option('#mPack', '2026-12'); q.click('#markReviewed')
     def pay_errors(q): q.fill('#pAmt', ''); q.click('#payBtn')
     D = [('desktop-01-issue-errors', 'issue', issue_errors), ('desktop-01b-payment-errors', 'record', pay_errors), ('desktop-02-issued', 'issue', issued), ('desktop-03-sales-log', 'log', None), ('desktop-04-products', 'product', None),
@@ -443,6 +443,14 @@ with sync_playwright() as p:
     def reviewed(q): q.select_option('#mPack', '2026-10')
     def review_note(q): q.fill('#revNote', 'Supplier amounts confirmed by phone'); q.click('#markReviewed')
     OWNER = 'hannah.linden@example.com'
+    def cn_declined(q):
+        swap(q, CLERK); go(q, 'log'); cn_done(q); swap(q, OWNER); go(q, 'log'); q.click('#apprBody [data-sb^="decn|"]'); q.fill('#sbWhy', 'Not agreed with the client'); q.click('#sbGo'); q.evaluate("document.getElementById('cnListDet').open = true")
+    def quote_reopen(q): q.locator('[data-qa=reopen]').first.click()
+    def pack_back(q): q.select_option('#mPack', '2026-12'); q.fill('#backWhy', 'Chase the invoice over 60 days first'); q.click('#sendBackPack')
+    def void_copy(q): void_done(q); q.evaluate("document.querySelector('#logBody .lrow .lst .pill.low') && [...document.querySelectorAll('#logBody .lrow')].filter(d => /Void/.test(d.querySelector('.lst').textContent)).forEach(d => d.open = true)")
+    def withdrawn(q):
+        mk_waiting(q); q.click('#apprBody [data-sb^="wd|"]'); q.fill('#sbWhy', 'Client changed the order'); q.click('#sbGo')
+        q.evaluate("[...document.querySelectorAll('#logBody .lrow')].filter(d => /Withdrawn/.test(d.querySelector('.lst').textContent)).forEach(d => d.open = true)")
     def swap(q, who): q.click('#switchRole'); q.click(f'[data-email="{who}"]')
     def disc_inv(q): q.select_option('#iClient', label='Marlow Craft Co'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.fill('#qty0', '600'); q.fill('#sku1', 'LB-ROUND-30-GLD'); q.fill('#qty1', '40'); q.click('#issueBtn')
     def price_waiting(q): q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.fill('#qty0', '50'); q.fill('#pr0', '0.50'); q.click('#issueBtn'); q.fill('#iWhy', 'Damaged stock, agreed with the client'); q.click('#issueBtn')
@@ -451,8 +459,8 @@ with sync_playwright() as p:
     def clerk_log(q): mk_waiting(q)
     def owner_log(q): mk_waiting(q); swap(q, OWNER); go(q, 'log')
     def owner_approved(q): owner_log(q); q.locator('#apprBody [data-appr]').first.click()
-    def void_done(q): q.evaluate("document.getElementById('logDet').open = true; document.getElementById('voidDet').open = true"); q.select_option('#vInv', index=1); q.click('#vBtn'); q.fill('#vWhy', 'Raised for the wrong client'); q.click('#vBtn')
-    def mark_sent(q): q.evaluate("document.getElementById('logDet').open = true"); q.locator('#logBody [data-sent]').first.click()
+    def void_done(q): q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true); document.getElementById('voidDet').open = true"); q.select_option('#vInv', index=1); q.click('#vBtn'); q.fill('#vWhy', 'Raised for the wrong client'); q.click('#vBtn')
+    def mark_sent(q): q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)"); q.locator('#logBody [data-sent]').first.click()
     def quote_inv(q): q.locator('[data-qa=invoice]').first.click()
     def settings_err(q): q.fill('#stLimit', ''); q.click('#stSave')
     def sources_open(q): q.evaluate("document.querySelector('#cashBody details[data-sec=src]').open = true")
@@ -463,7 +471,7 @@ with sync_playwright() as p:
         go(q, 'log'); cn_done(q)
     def big_credit_pay(q): big_credit(q); go(q, 'record')
     def export_issue(q): q.select_option('#iClient', label='Hartley and Finch Papeterie')
-    def big_credit_open(q): q.evaluate("document.getElementById('logDet').open = true"); big_credit(q); q.evaluate("document.getElementById('logDet').open = true; document.getElementById('cnListDet').open = true")
+    def big_credit_open(q): q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)"); big_credit(q); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true); document.getElementById('cnListDet').open = true")
     def big_credit_pay_s(q): q.evaluate("1"); big_credit_pay(q); q.evaluate("document.getElementById('payDet').open = true")
     def cn_vat(q): go(q, 'log'); cn_done(q); go(q, 'vat')
     def cn_clerk(q): swap(q, CLERK); go(q, 'log'); cn_done(q)
@@ -476,7 +484,7 @@ with sync_playwright() as p:
          ('desktop-03g-void-invoice', 'log', void_done, OWNER), ('desktop-03h-mark-as-sent', 'log', mark_sent, OWNER), ('desktop-03i-credit-note-waiting', None, cn_clerk, OWNER),
          ('desktop-03j-large-invoice-and-credit-note', 'log', big_credit_open, OWNER), ('desktop-09d-payments-with-credit-note', 'record', big_credit_pay_s, OWNER), ('desktop-01b-export-client', 'issue', export_issue, OWNER), ('desktop-12b-vat-after-credit-note', 'vat', cn_vat, OWNER),
          ('desktop-07c-cashflow-sources', 'cash', sources_open, OWNER), ('desktop-09c-pay-in-full', 'record', pay_full, OWNER), ('desktop-11d-chase-marked-sent', 'ageing', chase_sent, OWNER),
-         ('desktop-19-quotes', 'quotes', None, OWNER), ('desktop-19b-quote-to-invoice', 'quotes', quote_inv, OWNER), ('desktop-19c-quotes-clerk', 'quotes', None, CLERK),
+         ('desktop-19-quotes', 'quotes', None, OWNER), ('desktop-19b-quote-to-invoice', 'quotes', quote_inv, OWNER), ('desktop-19c-quotes-clerk', 'quotes', None, CLERK), ('desktop-19d-quote-reopened', 'quotes', quote_reopen, CLERK), ('desktop-03k-credit-note-declined', None, cn_declined, CLERK), ('desktop-14e-pack-sent-back', 'pack', pack_back, ACCT), ('desktop-03l-void-with-copy', 'log', void_copy, OWNER), ('desktop-03m-invoice-withdrawn', None, withdrawn, OWNER),
          ('desktop-20-settings', 'settings', None, OWNER), ('desktop-20b-settings-errors', 'settings', settings_err, OWNER),
          ('desktop-14b-pack-reviewed-locked', 'pack', reviewed, 'hannah.linden@example.com'), ('desktop-14c-pack-mark-reviewed', 'pack', review_note, ACCT), ('desktop-14d-close-early-error', 'pack', early_err, 'hannah.linden@example.com')]
     for name, tab, fn in D: snap(name, tab, fn)
@@ -544,9 +552,9 @@ with sync_playwright() as p:
     # life cycle: statuses, credit note, review and lock
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'log')
     q.evaluate("document.querySelectorAll('#p-log details').forEach(d => d.open = true)")
-    sts = set(q.eval_on_selector_all('#logBody td:nth-child(7) .pill', 'e => e.map(x => x.textContent.replace(/[^A-Za-z ]/g, "").trim())'))
+    sts = set(q.eval_on_selector_all('#logBody .lst .pill', 'e => e.map(x => x.textContent.replace(/[^A-Za-z ]/g, "").trim())'))
     check({'Sent', 'Issued', 'Overdue', 'Paid'} <= sts, f'Sales log shows a status on every invoice ({sts})')
-    check(q.locator('#stBody tr').count() == 10, 'the statuses table lists all ten statuses')
+    check(q.locator('#stBody tr').count() == 11, 'the statuses table lists all eleven statuses')
     q.select_option('#cnInv', 'INV-2026-0039'); q.fill('#cnAmt', '1.00'); q.click('#cnBtn'); check('reason is empty. Fix:' in q.inner_text('#cnChecks'), 'credit note without a reason is refused with a Fix message')
     q.fill('#cnAmt', '99999'); q.fill('#cnWhy', 'Damaged'); q.click('#cnBtn'); check('more than the' in q.inner_text('#cnChecks'), 'credit note above what is owed is refused')
     q.fill('#cnAmt', '1.00'); q.click('#cnBtn'); check('Credit note CN-2026-0001 made' in q.inner_text('#cnStatus') and 'Reason kept: Damaged' in q.inner_text('#cnStatus'), 'a credit note is made, with its result and reason')
@@ -701,7 +709,7 @@ with sync_playwright() as p:
     check(not ov, f'no text spills out of its box and nothing sticks out of its card or table at 1280, 1024 and 390 ({len(ov)} found)')
     navs = []; btns = []
     PE = [('phone-00-sign-in', None, None, None), ('phone-13-users-and-access', 'users', None, 'hannah.linden@example.com'), ('phone-14-no-access', None, denied, CLERK), ('phone-15-nav-accountant', 'pack', None, ACCT), ('phone-15b-nav-clerk-and-accountant', 'cash', None, 'priya.nair@example.com'), ('phone-16-credit-note', 'log', cn_done, 'hannah.linden@example.com'), ('phone-17-sales-log-open', 'log', open_log, 'hannah.linden@example.com'),
-          ('phone-18-quotes', 'quotes', None, 'hannah.linden@example.com'), ('phone-19-settings', 'settings', None, 'hannah.linden@example.com'), ('phone-20-waiting-for-approval', None, owner_log, 'hannah.linden@example.com'), ('phone-20b-send-back-error', None, sb_error, 'hannah.linden@example.com'), ('phone-07b-day-by-day', 'day', None, 'hannah.linden@example.com'),
+          ('phone-18-quotes', 'quotes', None, 'hannah.linden@example.com'), ('phone-18b-quote-reopened', 'quotes', quote_reopen, CLERK), ('phone-20c-credit-note-declined', None, cn_declined, CLERK), ('phone-11b-pack-sent-back', 'pack', pack_back, ACCT), ('phone-17b-void-with-copy', 'log', void_copy, OWNER), ('phone-17c-invoice-withdrawn', None, withdrawn, OWNER), ('phone-19-settings', 'settings', None, 'hannah.linden@example.com'), ('phone-20-waiting-for-approval', None, owner_log, 'hannah.linden@example.com'), ('phone-20b-send-back-error', None, sb_error, 'hannah.linden@example.com'), ('phone-07b-day-by-day', 'day', None, 'hannah.linden@example.com'),
           ('phone-21-cashflow-sources', 'cash', sources_open, 'hannah.linden@example.com'), ('phone-22-pay-in-full', 'record', pay_full, 'hannah.linden@example.com'), ('phone-23-discount-invoice', 'issue', disc_inv, 'hannah.linden@example.com'),
           ('phone-24-price-change-reason', 'issue', price_reason_box, CLERK)]
     P = [('phone-01-sales-issue', 'issue', None), ('phone-01b-issue-errors', 'issue', issue_errors), ('phone-01c-payment-errors', 'record', pay_errors), ('phone-02-sales-log', 'log', None), ('phone-03-products', 'product', None), ('phone-03b-import-errors', 'product', imp_err), ('phone-03c-products-list', 'product', open_products), ('phone-04-clients', 'parties', None),
@@ -796,7 +804,7 @@ with sync_playwright() as p:
     ph3.close()
 
     # ---- round 5: life cycle, approvals, discounts, forecast sources, chasing, payments ----
-    def golog(q): go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true")
+    def golog(q): go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
     def fresh_as(who=OWNER, tab=None):
         q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q, who)
         if tab: go(q, tab)
@@ -825,19 +833,19 @@ with sync_playwright() as p:
     check(not st.get('sentAt') and 'not marked as sent' in q.inner_text('#issueStatus'), 'making the Gmail draft does not mark the invoice as sent')
     q.click('#sentBtn'); st = q.evaluate("window.__demo.state().lastIssued")
     check(st.get('sentAt') == '2026-12-14' and st.get('sentBy') == 'Sam Moss', 'Mark as sent records the date and who sent it')
-    golog(q); first = q.inner_text('#logBody tr:first-child td:nth-child(7)')
+    golog(q); first = q.inner_text('#logBody details.lrow:first-of-type')
     check('Sent' in first and 'Sent 14 Dec 2026 by Sam Moss' in first, f'Sales log shows Sent with date and person ({first[:60]!r})')
     check(q.locator('#voidDet').is_hidden() and q.locator('[data-appr]').count() == 0 and q.locator('[data-apprcn]').count() == 0, 'the clerk has no Void and no Approve buttons')
     q.close()
     # approval
-    q = fresh_as(OWNER); mk_waiting(q); q.evaluate("document.getElementById('logDet').open = true")
+    q = fresh_as(OWNER); mk_waiting(q); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
     clerk_view = q.inner_text('#apprSec'); check('Waiting for approval (1)' in clerk_view and 'Waiting for the owner' in clerk_view and q.locator('[data-appr]').count() == 0, 'the clerk sees the invoice waiting and has no approve button')
-    check('Waiting for approval' in q.inner_text('#logBody tr:first-child') and 'Price changed by hand' in q.inner_text('#logBody tr:first-child'), 'the Sales log shows the waiting status and the reason')
+    check('Waiting for approval' in q.inner_text('#logBody details.lrow:first-of-type') and 'Price changed by hand' in q.inner_text('#logBody details.lrow:first-of-type'), 'the Sales log shows the waiting status and the reason')
     check(q.locator('#sentBtn').count() == 1, 'issue panel has Mark as sent')
     go(q, 'issue'); check(q.locator('#sentBtn').is_disabled() and q.locator('#draftBtn').is_disabled(), 'a waiting invoice cannot be sent or drafted')
     q.close()
-    q = fresh_as(OWNER); owner_approved(q); q.evaluate("document.getElementById('logDet').open = true")
-    t = q.inner_text('#logBody tr:first-child'); check('Approved by Hannah Linden, 14 Dec 2026' in t and 'Waiting' not in t.split('\n')[0], f'the owner approves and the Sales log shows who and when ({t[:90]!r})')
+    q = fresh_as(OWNER); owner_approved(q); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
+    t = q.inner_text('#logBody details.lrow:first-of-type'); check('Approved by Hannah Linden, 14 Dec 2026' in t and 'Waiting' not in t.split('\n')[0], f'the owner approves and the Sales log shows who and when ({t[:90]!r})')
     q.close()
     q = fresh_as(OWNER); cn_clerk(q)
     check('waiting for the owner to approve' in q.inner_text('#cnStatus') and q.locator('#cnBody .pill:has-text("Waiting")').count() == 1, 'a clerk credit note waits for approval')
@@ -847,10 +855,10 @@ with sync_playwright() as p:
     check(inv39 - inv39b == 2500 and 'Approved by Hannah Linden' in q.inner_text('#cnBody'), 'the credit note reduces what is owed only after the owner approves it')
     q.close()
     # void
-    q = fresh_as(OWNER, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.getElementById('voidDet').open = true"); q.select_option('#vInv', index=1); q.click('#vBtn')
+    q = fresh_as(OWNER, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true); document.getElementById('voidDet').open = true"); q.select_option('#vInv', index=1); q.click('#vBtn')
     check('reason is empty' in q.inner_text('#vChecks'), 'void needs a reason')
     n_before = q.evaluate("reportInvoices(window.__demo.state().invoices).length"); q.fill('#vWhy', 'Raised for the wrong client'); q.click('#vBtn')
-    check('Void' in q.inner_text('#logBody') and 'Raised for the wrong client' in q.inner_text('#logBody') and q.evaluate("reportInvoices(window.__demo.state().invoices).length") == n_before - 1, 'a void invoice stays on the log with its reason and leaves the reports')
+    check('Void' in q.text_content('#logBody') and 'Raised for the wrong client' in q.text_content('#logBody') and q.evaluate("reportInvoices(window.__demo.state().invoices).length") == n_before - 1, 'a void invoice stays on the log with its reason and leaves the reports')
     q.close()
     # discounts and settings
     q = fresh_as(OWNER, 'issue'); disc_inv(q); pv = q.inner_text('#previewBox')
@@ -984,7 +992,7 @@ with sync_playwright() as p:
     cid = q.evaluate("__demo.state().parties.filter(p => p.type === 'Client' && p.country === 'Germany')[0].id")
     q.select_option(f'#vs-{cid}', 'France'); check(f'Saved: France for {name}' in q.inner_text('#partyStatus'), 'client country: Saved: <country> for <client>')
     q.select_option(f'#vs-{cid}', 'Germany'); check(f'Saved: Germany for {name}' in q.inner_text('#partyStatus') and 'France' not in q.inner_text('#partyStatus'), 'a new country confirmation replaces the old one')
-    go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true")
+    go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
     q.evaluate("document.getElementById('vStatus').textContent = 'OLD MESSAGE'")
     q.locator('#logBody [data-sent]').first.click()
     check('Marked as sent, 14 Dec 2026 by Sam Moss' in q.inner_text('#logStatus') and 'OLD MESSAGE' not in q.inner_text('#p-log'), 'Mark as sent confirms with date and person and clears older messages')
@@ -1013,14 +1021,14 @@ with sync_playwright() as p:
     # owner sends back, clerk edits and resubmits
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q, CLERK); go(q, 'issue'); price_waiting(q); go(q, 'log')
     num = q.evaluate("__demo.state().invoices.filter(i => i.approval && i.approval.status === 'Waiting')[0].number")
-    swap(q, OWNER); go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true")
+    swap(q, OWNER); go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
     check(q.locator(f'#apprBody [data-sb="inv|{num}"]').count() == 1 and q.locator(f'#apprBody [data-appr="{num}"]').count() == 1, 'owner sees Send back next to Approve')
     q.click(f'#apprBody [data-sb="inv|{num}"]'); q.click('#sbGo')
     check(q.locator('#sbChecks a[data-jump="sbWhy"]').count() == 1 and 'needs a reason' in q.inner_text('#sbChecks') and q.evaluate("__demo.state().invoices.filter(i => i.number === '%s')[0].approval.status" % num) == 'Waiting', 'Send back without a reason shows the error summary and changes nothing')
     q.fill('#sbWhy', 'Please use the list price'); q.click('#sbGo')
     check('Sent back: Please use the list price' in q.inner_text('#p-log') and q.locator(f'#apprBody [data-sb="inv|{num}"]').count() == 0, 'the item shows Sent back with the reason and leaves the approval list')
     check(q.evaluate("__demo.state().invoices.filter(i => i.number === '%s')[0].approval.status" % num) == 'Sent back', 'status is Sent back')
-    swap(q, CLERK); go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true")
+    swap(q, CLERK); go(q, 'log'); q.evaluate("document.getElementById('logDet').open = true; document.querySelectorAll('.lrow').forEach(d => d.open = true)")
     check('Sent back: Please use the list price' in q.inner_text('#logBody') and q.locator(f'[data-resub="{num}"]').count() == 1 and q.locator('[data-sent]').count() >= 0, 'the clerk sees Sent back: reason and Edit and resubmit')
     q.click(f'[data-resub="{num}"]')
     check(q.is_visible('#resubBox') and num in q.inner_text('#resubBox') and 'Resubmit for approval' in q.inner_text('#issueBtn'), 'Edit and resubmit opens the invoice in the Issue form with the same number')

@@ -370,14 +370,14 @@ test('month-end pack: ready or check for each item', () => {
   const me = C.buildMonthEnd({ month: '2026-12', today: '2026-12-14', invoices: allInv, payments: [], bills: [{ id: 'B1', due: '2026-12-20', check: true }, { id: 'B2', due: '2026-12-22', check: false }, { id: 'B3', due: '2027-01-02', check: true }], clients });
   const row = n => me.rows.find(r => r.item === n);
   assert.equal(row('Sales invoices issued').status, 'Ready'); assert.match(row('Sales invoices issued').detail, /2 invoices/);
-  assert.equal(row('Supplier invoices').status, 'Check'); assert.match(row('Supplier invoices').detail, /2 invoices due this month/);
+  assert.equal(row('Supplier invoices').status, 'Needs a fix'); assert.match(row('Supplier invoices').detail, /2 invoices due this month/);
   assert.match(row('Supplier invoices').note, /^Fix: confirm 1 amount/);
-  assert.equal(row('Client details').status, 'Check'); assert.match(row('Client details').note, /Blank Co/);
+  assert.equal(row('Client details').status, 'Needs a fix'); assert.match(row('Client details').note, /Blank Co/);
   assert.equal(row('Aged receivables').status, 'Ready');
-  assert.equal(me.total, 7); assert.equal(me.ready, me.rows.filter(r => r.status === 'Ready').length);
+  assert.equal(me.total, 8); assert.equal(me.ready, me.rows.filter(r => r.status === 'Ready').length);
   const old = mk('C1', '2026-08-01', [{ sku: 'AA-1', qty: '10', price: '' }], 'INV-2026-0000');
   const me2 = C.buildMonthEnd({ month: '2026-12', today: '2026-12-14', invoices: allInv.concat([old]), payments: [], bills: [], clients: clients.slice(0, 3) });
-  assert.equal(me2.rows.find(r => r.item === 'Aged receivables').status, 'Check'); assert.match(me2.rows.find(r => r.item === 'Aged receivables').note, /over 60 days overdue/);
+  assert.equal(me2.rows.find(r => r.item === 'Aged receivables').status, 'Needs a fix'); assert.match(me2.rows.find(r => r.item === 'Aged receivables').note, /over 60 days overdue/);
   assert.equal(me2.rows.find(r => r.item === 'Client details').status, 'Ready');
 });
 test('reminder text is a plain draft, firmer after 30 days', () => {
@@ -562,7 +562,7 @@ test('status: Issued, Part paid, Overdue, Paid and Credited', () => {
   assert.equal(C.invoiceStatus(invC, [{ id: 'P3', invoice: invC.number, date: '2026-12-05', amountPence: invC.totals.gross, method: 'Cash' }], today), 'Paid');
   const cn = { id: 'CN-2026-0001', invoice: invC.number, date: '2026-12-06', amountPence: invC.totals.gross, method: 'Credit note', reason: 'Wrong goods' };
   assert.equal(C.invoiceStatus(invC, [cn], today), 'Credited');
-  assert.deepEqual(Array.from(C.INVOICE_STATUSES.map(s => s.name)), ['Draft', 'Waiting for approval', 'Sent back', 'Issued', 'Sent', 'Part paid', 'Overdue', 'Paid', 'Credited', 'Void']);
+  assert.deepEqual(Array.from(C.INVOICE_STATUSES.map(s => s.name)), ['Draft', 'Waiting for approval', 'Sent back', 'Issued', 'Sent', 'Part paid', 'Overdue', 'Paid', 'Credited', 'Withdrawn', 'Void']);
 });
 test('credit note: needs a reason and cannot be more than is owed', () => {
   const base = { invoices: allInv, payments: [], invoice: invC.number, date: '2026-12-14', amount: '1.00', reason: 'Damaged in transit' };

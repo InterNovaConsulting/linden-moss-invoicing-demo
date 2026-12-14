@@ -194,10 +194,10 @@ test('reports: ageing, VAT summary, sales and month-end sheets are built from th
   const h = loadApp(); const r = h.app.buildReports_('2026-12');
   assert.equal(r.ageing.bands['61-90'].count + r.ageing.bands['90+'].count, 1); assert.equal(r.ageing.bands['31-60'].pence, 77080);
   const ag = h.sheets['Aged receivables'].values; assert.equal(ag[0][0], 'Invoice no'); assert.equal(ag[1][0], 'INV-2026-0036'); assert.equal(ag[1][5], '61-90 days overdue');
-  const pack = h.sheets['Month-end pack'].values; assert.equal(pack[0][3], 'Status'); assert.equal(pack.length, 8);
-  assert.equal(pack.find(x => x[0] === 'Aged receivables')[3], 'Check');
+  const pack = h.sheets['Month-end pack'].values; assert.equal(pack[0][3], 'Status'); assert.equal(pack.length, 9);
+  assert.equal(pack.find(x => x[0] === 'Aged receivables')[3], 'Needs a fix');
   assert.equal(h.sheets['VAT summary'].values[0][1], '2026-12'); assert.equal(h.sheets['VAT summary'].values.slice(-1)[0][0], 'Net VAT due'); assert.ok(h.sheets['VAT summary'].values.some(v => v[0] === 'Output VAT') && h.sheets['VAT summary'].values.some(v => v[0] === 'Input VAT'));
-  h.app.menuBuildReports(); assert.match(h.log.alerts.pop(), /Month-end pack: \d of 7 items are ready/);
+  h.app.menuBuildReports(); assert.match(h.log.alerts.pop(), /Month-end pack: \d of 8 items are ready/);
   assert.equal(h.log.sent, 0);
 });
 
