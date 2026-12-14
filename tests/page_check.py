@@ -513,8 +513,14 @@ with sync_playwright() as p:
     q.evaluate("location.hash = '#/users'"); check(q.is_visible('#p-denied'), 'clerk opening Users and access by URL is refused')
     q.click('#deniedBack'); check(q.is_visible('#p-issue'), 'the link back returns to a page the clerk may use')
     q.evaluate("location.hash = '#/log'"); check(q.is_visible('#p-log') and q.is_visible('#cnSec'), 'clerk may open the Sales log and make credit notes')
-    q.click('#switchRole'); q.click('[data-email^="jo.reeve"]'); check('removed' in q.inner_text('#signMsg') and q.is_visible('#p-signin'), 'a removed user is refused at sign-in')
-    q.click('[data-email^="r.patel"]')
+    q.close()
+    q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'users')
+    q.click('[data-remove-user="1"]'); q.click('#uYes')
+    check(q.evaluate("__demo.state().users.filter(u => u.email === 'sam.moss@example.com')[0].status") == 'Removed', 'the owner removes the clerk in Access')
+    q.click('#switchRole')
+    check('Clerk' not in q.eval_on_selector_all('#signList button', 'e => e.map(x => x.innerText.trim())') and q.locator('[data-email^="sam.moss"]').count() == 0, 'a removed person can no longer sign in: no way to pick them')
+    q.close()
+    q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q, 'r.patel@example.com')
     for t in ('issue', 'record', 'users'):
         q.evaluate(f"location.hash = '#/{t}'"); check(q.is_visible('#p-denied'), f'accountant opening {t} by URL is refused')
     q.evaluate("location.hash = '#/pack'"); check(q.is_visible('#p-pack') and q.is_visible('#markReviewed') and q.is_visible('#packDownload') and q.is_visible('#packDraft'), 'accountant can review, download and email the pack')
@@ -899,7 +905,7 @@ with sync_playwright() as p:
     # ---- round 6: sign-in by role, and the error summary pattern ----
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); q.goto(url)
     labels = q.eval_on_selector_all('#signList button', 'e => e.map(x => x.innerText.trim())')
-    check(labels == ['Owner', 'Clerk', 'Accountant', 'Clerk and Accountant (both roles)', 'Removed user (shows blocked access)'], f'sign-in lists roles only ({labels})')
+    check(labels == ['Owner', 'Clerk', 'Accountant', 'Clerk and Accountant (both roles)'], f'sign-in lists roles only ({labels})')
     check('@' not in q.inner_text('#p-signin') and 'Hannah' not in q.inner_text('#p-signin') and 'Demo: pick a role to see what that person can see and do. In the real system everyone signs in with their own account.' in q.inner_text('#p-signin'), 'sign-in shows no names or emails, and has the demo hint')
     q.click('[data-email^="hannah"]'); check('Hannah Linden, Owner' in q.inner_text('#who'), 'the name shows in the header after sign-in')
     def summary(tab, fill, btn, box, expect, label):

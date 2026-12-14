@@ -2388,7 +2388,6 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"products":[{"sku":"BX-KRAF
   function showSignin() {
     S.user = null; chrome(); showOnly('p-signin'); S.tab = ''; clearSaid();
     var picks = [['owner', 'Owner'], ['clerk', 'Clerk'], ['accountant', 'Accountant'], ['clerk, accountant', 'Clerk and Accountant (both roles)']].map(function (r) { return [S.users.findIndex(function (u) { return rolesText(u) === r[0] && u.status === 'Active'; }), r[1]]; });
-    picks.push([S.users.findIndex(function (u) { return u.status === 'Removed'; }), 'Removed user (shows blocked access)']);
     $('signList').innerHTML = picks.filter(function (x) { return x[0] >= 0; }).map(function (x) {
       return '<button type="button" class="person" data-who="' + x[0] + '" data-email="' + esc(S.users[x[0]].email) + '"><span class="rl"><b>' + esc(x[1]) + '</b></span></button>';
     }).join('');
