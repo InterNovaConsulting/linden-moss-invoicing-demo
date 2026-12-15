@@ -56,7 +56,7 @@ There is no "Needs approval" tile because an approval step exists: items waiting
 
 **Credit notes and VAT.** An approved credit note lowers Output VAT and net sales in the VAT summary, the pack's VAT line, Sales analysis and the forecast's VAT payment. Waiting ones count for nothing.
 
-**Tax point.** The tax point field was removed at Ilona's request. The invoice date and the due date remain. A VAT invoice normally needs a time of supply (tax point) when it differs from the invoice date, so this should be put back before real use.
+**Tax point.** The tax point field is left out of this demo to keep it simple. The invoice date and the due date remain. A VAT invoice normally needs a time of supply (tax point) when it differs from the invoice date, so this should be put back before real use.
 
 **Out of scope:** returns, statements, purchase orders and stock are out of scope. The credit note and void features are kept as they are.
 
