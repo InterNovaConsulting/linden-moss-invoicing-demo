@@ -899,7 +899,7 @@ a.kpi .kl{margin-top:0;text-align:center}
 /* table header row: one navy bar, white bold text, square inside the rounded table border */
 .tablewrap thead th,.ltab thead th,.t-week thead th{background:#111D36;color:#fff;font-weight:700;border-bottom:0;border-radius:0}
 .tablewrap thead th a,.tablewrap thead th button{color:#fff}
-.cnt{font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-weight:700}
+.cnt{font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-weight:600;font-size:.85em;margin-left:.4em}
 #ageAtSec{margin-top:8px}@media(max-width:720px){#ageAtSec{margin-top:0}}
 </style>
 </head>
@@ -3222,7 +3222,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     }
     var c = res.credit;
     var wasResub = S.cnResub;
-    if (S.cnResub) { var oldC = S.payments.filter(function (p) { return p.id === S.cnResub; })[0]; if (oldC) { c.id = oldC.id; S.payments[S.payments.indexOf(oldC)] = c; } else S.payments.push(c); }
+    if (S.cnResub) { var oldC = S.payments.filter(function (p) { return p.id === S.cnResub; })[0]; if (oldC) { c.id = oldC.id; c.hist = (oldC.hist || []).slice(); c.by = oldC.by || c.by; S.payments[S.payments.indexOf(oldC)] = c; histEv(c, 'Resubmitted for approval by ' + S.user.name + ', amount ' + money(c.amountPence) + '. Reason: ' + (c.reason || 'none given') + '.'); } else S.payments.push(c); }
     else S.payments.push(c);
     var inv = byNum(S.invoices, 'number', c.invoice); closeRowPanel(); S.secOpen = S.secOpen || {}; S.secOpen[c.pending ? 'cn-waiting' : 'cn-approved'] = true;
     jumpTo('credits', c.id, okMsg('Credit note ' + esc(c.id) + (wasResub ? ' resubmitted' : ' requested') + ': ' + money(c.netPence) + ' excl. VAT, ' + money(c.vatPence) + ' VAT, ' + money(c.amountPence) + ' incl. VAT, against ' + esc(c.invoice) + '. ' + (c.pending ? 'It is waiting for the owner to approve it. It does not reduce the amount owed until then. ' : 'Approved by ' + esc(c.approval.by) + '. ') + 'The invoice is now ' + invoiceStatus(inv, S.payments, S.today) + '. Reason kept: ' + esc(c.reason)));
@@ -4024,9 +4024,10 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       if (st === 'Waiting for approval') act = can('approve') ? '<button type="button" class="small primary" data-ca="approve" data-c="' + esc(c.id) + '">Approve</button><button type="button" class="small" data-ca="sbcn" data-c="' + esc(c.id) + '">Request changes</button><button type="button" class="small" data-ca="decn" data-c="' + esc(c.id) + '">Decline</button>' : (can('creditNote') ? '<button type="button" class="small" data-ca="wdcn" data-c="' + esc(c.id) + '">Withdraw</button>' : '');
       if (st === 'Changes requested' && can('creditNote')) act = '<button type="button" class="small primary" data-ca="resub" data-c="' + esc(c.id) + '">Edit and resubmit</button><button type="button" class="small" data-ca="wdcn" data-c="' + esc(c.id) + '">Withdraw</button>';
       if (st === 'Changes requested') note = '<p class="small stnote">Changes requested: ' + esc(c.approval.reason) + ' (' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + ')</p>';
+      if (st === 'Approved' && c.approval && c.approval.by) note = '<p class="small stnote">Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + '. It reduces what is owed on ' + esc(c.invoice) + '.</p>';
       if (st === 'Waiting for approval') note = '<p class="small stnote">Credit notes always need the owner. Until then it does not reduce what is owed.</p>';
     } else note = '<p class="small stnote">' + esc(c.status) + ' by ' + esc(c.by) + ', ' + formatUK(c.date) + '. Reason: ' + esc(c.why) + '</p>';
-    var body = '<p class="meta lmeta">' + money(c.netPence || 0) + ' excl. VAT &middot; ' + money(c.vatPence || 0) + ' VAT &middot; ' + money(c.amountPence) + ' incl. VAT</p><p class="small">Credits invoice ' + jumpBtn('log', c.invoice) + '. Reason: ' + esc(c.reason || '') + '</p>' + (inv ? chainHtml('credit', c) : '') + note + (inv && !c.closed ? '<div class="preview">' + renderCreditNoteHtml(c, inv) + '</div>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + histHtml(cnEvents(c));
+    var body = '<p class="meta lmeta">' + money(c.netPence || 0) + ' excl. VAT &middot; ' + money(c.vatPence || 0) + ' VAT &middot; ' + money(c.amountPence) + ' incl. VAT</p><p class="small">Credits invoice ' + jumpBtn('log', c.invoice) + '. Reason: ' + esc(c.reason || '') + (c.by ? ' Asked by ' + esc(c.by) + ' on ' + formatUK(c.date) + '.' : '') + '</p>' + (inv ? chainHtml('credit', c) : '') + note + (inv && !c.closed ? '<div class="preview">' + renderCreditNoteHtml(c, inv) + '</div>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + histHtml(cnEvents(c));
     return { st: st, row: wrow(c.id, ' data-cn="' + esc(c.id) + '"', c.id, formatUK(c.date), inv ? inv.client.name : '', money(c.amountPence), '<span class="pill ' + CPILL[st] + '">' + (st === 'Waiting for approval' || st === 'Changes requested' ? '&#9888; ' : '') + st + '</span>', body) };
   }
   function renderCredits() {

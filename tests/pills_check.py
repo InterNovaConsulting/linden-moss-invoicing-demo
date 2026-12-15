@@ -26,6 +26,8 @@ with sync_playwright() as p:
                 pg.evaluate(f"location.hash = '#/{t}'")
                 if pg.is_visible('#p-denied'): continue
                 pg.evaluate("document.querySelectorAll('.panel:not([hidden]) details').forEach(d => d.open = true)")
+                gaps = pg.evaluate("""() => { const out = []; document.querySelectorAll('.panel:not([hidden]) details.statsec > summary').forEach(s => { const c = s.querySelector('.cnt'); if (!c || !s.offsetParent) return; const tn = [...s.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim()); if (!tn) return; const r = document.createRange(); r.selectNodeContents(tn); const a = r.getBoundingClientRect(), b = c.getBoundingClientRect(); out.push(Math.round((b.left - a.right) * 10) / 10); }); return out; }""")
+                if gaps: check(all(g >= 4 for g in gaps), f'{who.split(".")[0]} {w}px {t}: space between a section name and its count is at least 4px ({sorted(set(gaps))})')
                 for k, v in pg.evaluate(JS).items():
                     n += len(v)
                     if k == 'extra':
