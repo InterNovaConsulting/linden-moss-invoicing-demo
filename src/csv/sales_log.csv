@@ -1,23 +1,23 @@
-Invoice no,Document type,Issue date,Due date,Client ID,Client,Product code,Description,Quantity,Unit price,Amount excl. VAT,VAT rate %,VAT,Total incl. VAT,Tax point
-INV-2026-0036,Export invoice,2026-08-19,2026-10-03,C06,Pacific Parcel Studio,RB-SATIN-10-RED,"Satin ribbon, 25 m roll",600,2.85,1710.00,0,0.00,1710.00,2026-08-19
-INV-2026-0036,Export invoice,2026-08-19,2026-10-03,C06,Pacific Parcel Studio,TP-TISSUE-50-WHT,"Tissue paper, 50 sheets",180,3.90,702.00,0,0.00,702.00,2026-08-19
-INV-2026-0037,VAT invoice,2026-10-04,2026-11-03,C04,Tern Hill Stationers,BX-KRAFT-S-NAT,"Postal box, kraft, small",1200,0.62,744.00,20,148.80,892.80,2026-10-04
-INV-2026-0037,VAT invoice,2026-10-04,2026-11-03,C04,Tern Hill Stationers,BG-PAPER-S-NAT,"Paper bag with handles, small",1500,0.21,315.00,20,63.00,378.00,2026-10-04
-INV-2026-0038,Export invoice,2026-11-07,2026-12-22,C06,Pacific Parcel Studio,BG-COTTON-M-NAT,Cotton tote bag,750,2.40,1800.00,0,0.00,1800.00,2026-11-07
-INV-2026-0038,Export invoice,2026-11-07,2026-12-22,C06,Pacific Parcel Studio,TP-TISSUE-50-SAG,"Tissue paper, 50 sheets",240,4.20,1008.00,0,0.00,1008.00,2026-11-07
-INV-2026-0039,VAT invoice,2026-11-08,2026-12-08,C01,Aldwick Gifts,BX-KRAFT-M-NAT,"Postal box, kraft, medium",600,0.94,564.00,20,112.80,676.80,2026-11-08
-INV-2026-0039,VAT invoice,2026-11-08,2026-12-08,C01,Aldwick Gifts,RB-SATIN-10-RED,"Satin ribbon, 25 m roll",120,2.85,342.00,20,68.40,410.40,2026-11-08
-INV-2026-0039,VAT invoice,2026-11-08,2026-12-08,C01,Aldwick Gifts,BG-PAPER-S-NAT,"Paper bag with handles, small",450,0.21,94.50,20,18.90,113.40,2026-11-08
-INV-2026-0040,VAT invoice,2026-11-10,2026-11-24,C02,Marlow Craft Co,BX-KRAFT-M-NAT,"Postal box, kraft, medium",450,0.94,423.00,20,84.60,507.60,2026-11-10
-INV-2026-0040,VAT invoice,2026-11-10,2026-11-24,C02,Marlow Craft Co,TP-TISSUE-50-WHT,"Tissue paper, 50 sheets",60,3.90,234.00,20,46.80,280.80,2026-11-10
-INV-2026-0041,Export invoice,2026-11-19,2026-12-19,C05,Hartley and Finch Papeterie,BX-KRAFT-L-NAT,"Postal box, kraft, large",900,1.38,1242.00,0,0.00,1242.00,2026-11-19
-INV-2026-0041,Export invoice,2026-11-19,2026-12-19,C05,Hartley and Finch Papeterie,RB-JUTE-15-NAT,"Jute ribbon, 20 m roll",180,3.10,558.00,0,0.00,558.00,2026-11-19
-INV-2026-0041,Export invoice,2026-11-19,2026-12-19,C05,Hartley and Finch Papeterie,CR-GUIDE-A5,Gift wrapping guide booklet,150,3.50,525.00,0,0.00,525.00,2026-11-19
-INV-2026-0042,VAT invoice,2026-11-24,2026-12-24,C04,Tern Hill Stationers,BG-PAPER-M-WHT,"Paper bag with handles, medium",1500,0.29,435.00,20,87.00,522.00,2026-11-24
-INV-2026-0042,VAT invoice,2026-11-24,2026-12-24,C04,Tern Hill Stationers,CR-TWINE-100-NAT,"Cotton twine ball, 100 m",240,1.20,288.00,5,14.40,302.40,2026-11-24
-INV-2026-0043,VAT invoice,2026-12-02,2026-12-16,C03,Quayside Studio,BX-GIFT-M-BLK,"Gift box with lid, medium",360,1.55,558.00,20,111.60,669.60,2026-12-02
-INV-2026-0043,VAT invoice,2026-12-02,2026-12-16,C03,Quayside Studio,LB-ROUND-30-GLD,"Round labels, roll of 250",90,4.75,427.50,20,85.50,513.00,2026-12-02
-INV-2026-0044,VAT invoice,2026-12-03,2027-01-02,C01,Aldwick Gifts,BX-KRAFT-S-NAT,"Postal box, kraft, small",900,0.62,558.00,20,111.60,669.60,2026-12-03
-INV-2026-0044,VAT invoice,2026-12-03,2027-01-02,C01,Aldwick Gifts,TP-TISSUE-50-WHT,"Tissue paper, 50 sheets",75,3.90,292.50,20,58.50,351.00,2026-12-03
-INV-2026-0045,VAT invoice,2026-12-12,2026-12-26,C02,Marlow Craft Co,BX-GIFT-S-WHT,"Gift box with lid, small",750,1.10,825.00,20,165.00,990.00,2026-12-12
-INV-2026-0045,VAT invoice,2026-12-12,2026-12-26,C02,Marlow Craft Co,RB-SATIN-10-IVY,"Satin ribbon, 25 m roll",150,2.85,427.50,20,85.50,513.00,2026-12-12
+Invoice no,Document type,Issue date,Due date,Client ID,Client,Product code,Description,Quantity,Unit price,Amount excl. VAT,VAT rate %,VAT,Total incl. VAT
+INV-2026-0001,Export invoice,2026-08-19,2026-10-03,C06,Pacific Parcel Studio,RB-SATIN-10-RED,"Satin ribbon, 25 m roll, Red",600,2.85,1710.00,0,0.00,1710.00
+INV-2026-0001,Export invoice,2026-08-19,2026-10-03,C06,Pacific Parcel Studio,TP-TISSUE-50-WHT,"Tissue paper, 50 sheets, White",180,3.90,702.00,0,0.00,702.00
+INV-2026-0002,VAT invoice,2026-10-04,2026-11-03,C04,Tern Hill Stationers,BX-KRAFT-S-NAT,"Postal box, kraft, small, Natural",1200,0.62,744.00,20,148.80,892.80
+INV-2026-0002,VAT invoice,2026-10-04,2026-11-03,C04,Tern Hill Stationers,BG-PAPER-S-NAT,"Paper bag with handles, small, Natural",1500,0.21,315.00,20,63.00,378.00
+INV-2026-0003,Export invoice,2026-11-07,2026-12-22,C06,Pacific Parcel Studio,BG-COTTON-M-NAT,"Cotton tote bag, Natural",750,2.40,1800.00,0,0.00,1800.00
+INV-2026-0003,Export invoice,2026-11-07,2026-12-22,C06,Pacific Parcel Studio,TP-TISSUE-50-SAG,"Tissue paper, 50 sheets, Sage",240,4.20,1008.00,0,0.00,1008.00
+INV-2026-0004,VAT invoice,2026-11-08,2026-12-08,C01,Aldwick Gifts,BX-KRAFT-M-NAT,"Postal box, kraft, medium, Natural",600,0.94,564.00,20,112.80,676.80
+INV-2026-0004,VAT invoice,2026-11-08,2026-12-08,C01,Aldwick Gifts,RB-SATIN-10-RED,"Satin ribbon, 25 m roll, Red",120,2.85,342.00,20,68.40,410.40
+INV-2026-0004,VAT invoice,2026-11-08,2026-12-08,C01,Aldwick Gifts,BG-PAPER-S-NAT,"Paper bag with handles, small, Natural",450,0.21,94.50,20,18.90,113.40
+INV-2026-0005,VAT invoice,2026-11-10,2026-11-24,C02,Marlow Craft Co,BX-KRAFT-M-NAT,"Postal box, kraft, medium, Natural",450,0.94,423.00,20,84.60,507.60
+INV-2026-0005,VAT invoice,2026-11-10,2026-11-24,C02,Marlow Craft Co,TP-TISSUE-50-WHT,"Tissue paper, 50 sheets, White",60,3.90,234.00,20,46.80,280.80
+INV-2026-0006,Export invoice,2026-11-19,2026-12-19,C05,Hartley and Finch Papeterie,BX-KRAFT-L-NAT,"Postal box, kraft, large, Natural",900,1.38,1242.00,0,0.00,1242.00
+INV-2026-0006,Export invoice,2026-11-19,2026-12-19,C05,Hartley and Finch Papeterie,RB-JUTE-15-NAT,"Jute ribbon, 20 m roll, Natural",180,3.10,558.00,0,0.00,558.00
+INV-2026-0006,Export invoice,2026-11-19,2026-12-19,C05,Hartley and Finch Papeterie,CR-GUIDE-A5,"Gift wrapping guide booklet, Mixed",150,3.50,525.00,0,0.00,525.00
+INV-2026-0007,VAT invoice,2026-11-24,2026-12-24,C04,Tern Hill Stationers,BG-PAPER-M-WHT,"Paper bag with handles, medium, White",1500,0.29,435.00,20,87.00,522.00
+INV-2026-0007,VAT invoice,2026-11-24,2026-12-24,C04,Tern Hill Stationers,CR-TWINE-100-NAT,"Cotton twine ball, 100 m, Natural",240,1.20,288.00,5,14.40,302.40
+INV-2026-0008,VAT invoice,2026-12-02,2026-12-16,C03,Quayside Studio,BX-GIFT-M-BLK,"Gift box with lid, medium, Black",360,1.55,558.00,20,111.60,669.60
+INV-2026-0008,VAT invoice,2026-12-02,2026-12-16,C03,Quayside Studio,LB-ROUND-30-GLD,"Round labels, roll of 250, Gold",90,4.75,427.50,20,85.50,513.00
+INV-2026-0009,VAT invoice,2026-12-03,2027-01-02,C01,Aldwick Gifts,BX-KRAFT-S-NAT,"Postal box, kraft, small, Natural",900,0.62,558.00,20,111.60,669.60
+INV-2026-0009,VAT invoice,2026-12-03,2027-01-02,C01,Aldwick Gifts,TP-TISSUE-50-WHT,"Tissue paper, 50 sheets, White",75,3.90,292.50,20,58.50,351.00
+INV-2026-0010,VAT invoice,2026-12-12,2026-12-26,C02,Marlow Craft Co,BX-GIFT-S-WHT,"Gift box with lid, small, White",750,1.10,825.00,20,165.00,990.00
+INV-2026-0010,VAT invoice,2026-12-12,2026-12-26,C02,Marlow Craft Co,RB-SATIN-10-IVY,"Satin ribbon, 25 m roll, Ivory",150,2.85,427.50,20,85.50,513.00

@@ -31,11 +31,11 @@ var ADJUSTMENTS_HEADER = ['Month', 'Amount', 'Reason', 'By', 'Date'];
 var PAYFORM = { invoiceCell: 'B2', dateCell: 'B3', amountCell: 'B4', methodCell: 'B5' };
 
 var LOG_HEADER = ['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Product code', 'Description',
-  'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT', 'Tax point'];
+  'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT'];
 var REGISTER_HEADER = ['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Total excl. VAT', 'Total VAT', 'Total incl. VAT', 'Paid', 'PDF link'];
 
 // Issue form layout on the "Issue an invoice" sheet
-var FORM = { clientCell: 'B2', dateCell: 'B3', taxPointCell: 'B4', priceReasonCell: 'E2', firstLineRow: 6, lineCount: 15 }; // columns A=Product code, B=Quantity, C=Unit price (blank = list price)
+var FORM = { clientCell: 'B2', dateCell: 'B3', firstLineRow: 6, lineCount: 15 }; // columns A=Product code, B=Quantity (the price comes from the Product list)
 
 /* ---------- Who is allowed ----------
  * Roles live in a protected "Users" tab (Name, Email, Role, Status, Last active). Staff sign in with their
@@ -50,7 +50,7 @@ function currentEmail_() {
 }
 function readUsers_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.users);
-  if (!sh) throw new Error('The Users tab is missing. Fix: make a tab called Users with Name, Email, Role, Status, Last active.');
+  if (!sh) throw new Error('Make a tab called Users with Name, Email, Role, Status, Last active.');
   return readTable_(sh).map(function (r) {
     return { name: String(r['Name']), email: String(r['Email']), role: String(r['Role']), status: String(r['Status']), lastActive: r['Last active'] instanceof Date ? cellDateIso_(r['Last active']) : String(r['Last active'] || '') };
   });
@@ -97,11 +97,11 @@ function menuCheckUsers() {
   var users = readUsers_(), ui = SpreadsheetApp.getUi(), problems = [], seen = {};
   users.forEach(function (u, i) {
     var key = u.email.toLowerCase();
-    if (seen[key]) problems.push('Row ' + (i + 2) + ': ' + u.email + ' appears twice. Fix: keep one row for each person.');
+    if (seen[key]) problems.push('Row ' + (i + 2) + ': ' + 'keep one row for ' + u.email + ', who appears twice.');
     seen[key] = true;
-    if (!rolesOf(u).length || rolesOf(u).length !== String(u.role).split(',').filter(function (x) { return x.trim(); }).length) problems.push('Row ' + (i + 2) + ': the role "' + u.role + '" is not one we use. Fix: use owner, clerk or accountant. For more than one, separate them with a comma.');
+    if (!rolesOf(u).length || rolesOf(u).length !== String(u.role).split(',').filter(function (x) { return x.trim(); }).length) problems.push('Row ' + (i + 2) + ': use owner, clerk or accountant as the role, with a comma between more than one.');
   });
-  if (!ownersLeft(users, '')) problems.push('There is no active Owner. Fix: make one person an Owner.');
+  if (!ownersLeft(users, '')) problems.push('Make one person an Owner.');
   ui.alert(problems.length ? 'Users need attention' : 'Users look right', problems.length ? problems.join('\n') : users.length + ' people. Roles and statuses are valid.', ui.ButtonSet.OK);
   return problems;
 }
@@ -176,13 +176,11 @@ function readIssueForm_(ctx) {
   var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.issue);
   var clientName = String(sh.getRange(FORM.clientCell).getValue()).trim();
   var client = findByKey(ctx.clients, 'name', clientName);
-  var rows = sh.getRange(FORM.firstLineRow, 1, FORM.lineCount, 3).getValues();
+  var rows = sh.getRange(FORM.firstLineRow, 1, FORM.lineCount, 2).getValues();
   return {
     clientId: client ? client.id : (clientName ? clientName : ''),
     issueDate: cellDateIso_(sh.getRange(FORM.dateCell).getValue()) || '',
-    taxPoint: cellDateIso_(sh.getRange(FORM.taxPointCell).getValue()) || '',
-    priceReason: String(sh.getRange(FORM.priceReasonCell).getValue()).trim(),
-    lines: rows.map(function (r) { return { sku: r[0], qty: r[1], price: r[2] }; })
+    lines: rows.map(function (r) { return { sku: r[0], qty: r[1] }; })
   };
 }
 
@@ -211,7 +209,7 @@ function menuIssueInvoice() {
   try {
     inv = issueInvoice_(input, ctx);
   } catch (e) {
-    ui.alert('Not issued', 'Someone else is issuing an invoice, or something went wrong. No number was used. Fix: wait a minute and try again.\n(' + e.message + ')', ui.ButtonSet.OK);
+    ui.alert('Not issued', 'Someone else is issuing an invoice, so wait a minute and try again.\n(' + e.message + ')', ui.ButtonSet.OK);
     return null;
   }
   clearIssueForm_();
@@ -222,7 +220,7 @@ function menuIssueInvoice() {
 
 function clearIssueForm_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(SHEET.issue);
-  sh.getRange(FORM.firstLineRow, 1, FORM.lineCount, 3).clearContent();
+  sh.getRange(FORM.firstLineRow, 1, FORM.lineCount, 2).clearContent();
 }
 
 /* ---------- Numbering with a lock ---------- */
@@ -251,7 +249,7 @@ function issueInvoice_(input, ctx) {
     var logSheet = ss.getSheetByName(SHEET.log);
     var rows = inv.lines.map(function (l) {
       return [inv.number, inv.docType, isoToSheetDate_(inv.issueDate), isoToSheetDate_(inv.dueDate), inv.client.id, inv.client.name,
-        l.sku, l.description, l.qty, penceToNumber(l.unitPence), penceToNumber(l.net), l.ratePct, penceToNumber(l.vat), penceToNumber(l.gross), isoToSheetDate_(inv.taxPoint)];
+        l.sku, l.description, l.qty, penceToNumber(l.unitPence), penceToNumber(l.net), l.ratePct, penceToNumber(l.vat), penceToNumber(l.gross)];
     });
     logSheet.getRange(logSheet.getLastRow() + 1, 1, rows.length, LOG_HEADER.length).setValues(rows);
     regSheet.appendRow([inv.number, inv.docType, isoToSheetDate_(inv.issueDate), isoToSheetDate_(inv.dueDate), inv.client.id, inv.client.name,
@@ -288,7 +286,6 @@ function invoiceFromLog_(number) {
     number: number, docType: first['Document type'], issueDate: issue, dueDate: due,
     terms: client.terms || (daysBetween(issue, due) + ' days'),
     client: { id: client.id, name: client.name, email: client.email, country: client.country, address: client.address || '' },
-    taxPoint: cellDateIso_(first['Tax point']) || issue,
     lines: lines, totals: totals,
     vatSummary: Object.keys(byRate).map(function (k) { return byRate[k]; }).sort(function (a, b) { return b.ratePct - a.ratePct; })
   };
@@ -305,7 +302,7 @@ function saveInvoicePdf_(number) {
   var inv = invoiceFromLog_(number);
   if (!inv) throw new Error('No invoice numbered ' + number + ' in the Sales log.');
   var folderId = PropertiesService.getScriptProperties().getProperty('INVOICE_FOLDER_ID');
-  if (!folderId) throw new Error('INVOICE_FOLDER_ID is not set. Fix: add it under Project settings > Script properties.');
+  if (!folderId) throw new Error('Add INVOICE_FOLDER_ID under Project settings > Script properties.');
   var file = DriveApp.getFolderById(folderId).createFile(makePdfBlob_(inv));
   var reg = SpreadsheetApp.getActive().getSheetByName(SHEET.register);
   var rows = reg.getDataRange().getValues();
@@ -334,7 +331,7 @@ function menuSavePdf() {
 function createInvoiceDraft_(number) {
   var inv = invoiceFromLog_(number);
   if (!inv) throw new Error('No invoice numbered ' + number + ' in the Sales log.');
-  if (!inv.client.email) throw new Error('The client has no email address. Fix: add one on the Clients and suppliers tab.');
+  if (!inv.client.email) throw new Error('Add an email address for ' + inv.client.name + ' in Maintain contacts.');
   var body = 'Hello,\n\nPlease find attached ' + inv.docType.toLowerCase() + ' ' + inv.number + ' for ' + formatMoney(inv.totals.gross) +
     '.\nPayment is due on ' + formatUK(inv.dueDate) + '.\n\nKind regards\n' + COMPANY.name;
   return GmailApp.createDraft(inv.client.email, COMPANY.name + ': ' + inv.docType + ' ' + inv.number, body, { attachments: [makePdfBlob_(inv)] });
@@ -361,7 +358,7 @@ function menuCheckNumbers() {
   var nums = readTable_(SpreadsheetApp.getActive().getSheetByName(SHEET.register)).map(function (r) { return r['Invoice no']; });
   var probs = findNumberProblems(nums);
   ui.alert(probs.length ? 'Please look at these' : 'Numbers look fine',
-    probs.length ? probs.map(function (p) { return p.type + ': ' + p.number; }).join('\n') + '\nFix: a gap may be a deleted row. Put it back, or note why in a comment.' : 'No repeats and no gaps.', ui.ButtonSet.OK);
+    probs.length ? probs.map(function (p) { return p.type + ': ' + p.number; }).join('\n') + '\nA gap may be a deleted row: put it back, or note why in a comment.' : 'No repeats and no gaps.', ui.ButtonSet.OK);
 }
 
 /* ---------- Cash flow sheet (formulas, no script needed after set-up) ---------- */
@@ -589,7 +586,7 @@ function menuReminderDrafts() {
   var r = createReminderDrafts_();
   ui.alert(r.made.length ? 'Reminder drafts made' : 'No reminders needed',
     (r.made.length ? r.made.length + ' draft(s) are in Gmail > Drafts. Read each one and press Send yourself. Nothing has been sent.\n' + r.made.join(', ') : 'Nothing is overdue.') +
-    (r.skipped.length ? '\nNo email address for: ' + r.skipped.join(', ') + '. Fix: add one on the Clients and suppliers tab.' : ''), ui.ButtonSet.OK);
+    (r.skipped.length ? '\nNo email address for: ' + r.skipped.join(', ') + '. Add one on the Maintain contacts tab.' : ''), ui.ButtonSet.OK);
   return r;
 }
 
@@ -702,11 +699,11 @@ function menuDraftPackEmail() {
   var ui = SpreadsheetApp.getUi();
   var r = buildReports_();
   if (r.pack.ready < r.pack.total) {
-    ui.alert('Not ready yet', r.pack.ready + ' of ' + r.pack.total + ' items are ready. Fix: open the "Month-end pack" sheet and clear every item marked Needs a fix.', ui.ButtonSet.OK);
+    ui.alert('Not ready yet', r.pack.ready + ' of ' + r.pack.total + ' items are ready. Open the "Month-end pack" sheet and clear every item marked Needs a fix.', ui.ButtonSet.OK);
     return null;
   }
   var to = PropertiesService.getScriptProperties().getProperty('ACCOUNTANT_EMAIL');
-  if (!to) throw new Error('ACCOUNTANT_EMAIL is not set. Fix: add it under Project settings > Script properties.');
+  if (!to) throw new Error('Add ACCOUNTANT_EMAIL under Project settings > Script properties.');
   GmailApp.createDraft(to, COMPANY.name + ': month-end pack', 'Hello,\n\nThe month-end pack is ready. All ' + r.pack.total + ' items have been checked. The VAT summary, aged receivables and sales reports are in the spreadsheet.\n\nThank you,\n' + COMPANY.name);
   ui.alert('Draft created', 'A draft is in Gmail > Drafts. Read it and press Send yourself. Nothing has been sent.', ui.ButtonSet.OK);
   return to;
@@ -722,7 +719,7 @@ function menuDraftPackEmail() {
  */
 function productImageFolder_() {
   var id = PropertiesService.getScriptProperties().getProperty('PRODUCT_IMAGE_FOLDER_ID');
-  if (!id) throw new Error('PRODUCT_IMAGE_FOLDER_ID is not set. Fix: add it under Project settings > Script properties.');
+  if (!id) throw new Error('Add PRODUCT_IMAGE_FOLDER_ID under Project settings > Script properties.');
   return DriveApp.getFolderById(id);
 }
 
@@ -735,14 +732,14 @@ function checkProductImages_() {
     if (!name) return;
     named[name.toLowerCase()] = true;
     var it = folder.getFilesByName(name);
-    if (!it.hasNext()) { problems.push('Row ' + (i + 2) + ': the image file ' + name + ' is not in the Product images folder. Fix: upload it there, or clear the Image cell.'); return; }
+    if (!it.hasNext()) { problems.push('Row ' + (i + 2) + ': upload the image file ' + name + ' to the Product images folder, or clear the Image cell.'); return; }
     var f = it.next();
     checkImageFile({ name: f.getName(), type: f.getMimeType(), size: f.getSize() }).forEach(function (m) { problems.push('Row ' + (i + 2) + ': ' + m); });
   });
   var all = folder.getFiles();
   while (all.hasNext()) {
     var g = all.next();
-    if (!named[g.getName().toLowerCase()]) problems.push('The image ' + g.getName() + ' matches no row. Fix: put its exact file name in the Image column, or remove it from the folder.');
+    if (!named[g.getName().toLowerCase()]) problems.push('Put the exact file name ' + g.getName() + ' in the Image column, or remove it from the folder.');
   }
   return problems;
 }

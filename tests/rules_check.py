@@ -4,23 +4,25 @@ one plain-words pill per row, no silent disabled buttons, access strictly by rol
 Run: python3 -I tests/rules_check.py"""
 import pathlib, re, sys, datetime
 from playwright.sync_api import sync_playwright
+import os as _os
+exec(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'ss_shim.py')).read())
 root = pathlib.Path(__file__).resolve().parent.parent
 url = (root / 'docs' / 'index.html').as_uri()
 problems = []
 def check(c, m):
     if not c: print('FAIL ' + m); problems.append(m)
     else: print('PASS ' + m)
-ROLE_OF = {'issue': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'day': 'reports', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports', 'users': 'access', 'settings': 'access', 'product': 'office', 'parties': 'office'}
+ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'day': 'reports', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports', 'users': 'office', 'settings': 'office', 'product': 'office', 'parties': 'office'}
 WHO = {'owner': 'hannah.linden@example.com', 'clerk': 'sam.moss@example.com', 'accountant': 'r.patel@example.com', 'both': 'priya.nair@example.com'}
-TABS = {'owner': list(ROLE_OF), 'clerk': ['issue', 'quotes', 'log', 'product', 'parties', 'record', 'overdue'],
-        'accountant': ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack'], 'both': ['issue', 'quotes', 'log', 'product', 'parties', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack']}
+TABS = {'owner': list(ROLE_OF), 'clerk': ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue'],
+        'accountant': ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack'], 'both': ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack']}
 NAMES_JS = """() => {
   const S = window.__demo.state(); const names = [];
   S.parties.forEach(p => p.name && names.push(p.name)); S.products.forEach(p => p.name && names.push(p.name));
   const uniq = names.filter((n, i) => n.length > 3 && names.indexOf(n) === i);
   const bad = []; const w = document.createTreeWalker(document.getElementById('main'), NodeFilter.SHOW_TEXT, null); let n;
   while ((n = w.nextNode())) {
-    const e = n.parentElement; if (!e || e.offsetParent === null || e.closest('option,select,input,textarea,script,style,.inv,.preview,.sr')) continue;
+    const e = n.parentElement; if (!e || e.offsetParent === null || e.closest('option,select,input,textarea,script,style,.inv,.preview,.sr,.sdesc')) continue;
     uniq.forEach(nm => { if (n.nodeValue.indexOf(nm) >= 0) { const cs = getComputedStyle(e); const own = n.nodeValue.trim() === nm || e.classList.contains('nm');
       if (!/open sans/i.test(cs.fontFamily.split(',')[0]) || +cs.fontWeight < 700) bad.push(nm + ' in ' + e.tagName + ' ' + cs.fontFamily.split(',')[0] + ' ' + cs.fontWeight); } });
   }
@@ -62,6 +64,7 @@ with sync_playwright() as p:
                 pg.evaluate("document.querySelectorAll('.panel:not([hidden]) details').forEach(d => d.open = true)")
                 txt = pg.inner_text('#p-' + t)
                 if re.search(r'Use this to|Decision:|Decision it supports', txt): bad.append(f'{t}: use-this/decision line')
+                if re.search(r'\bFix:|\bProblem:', txt): bad.append(f'{t}: Fix:/Problem: prefix in visible text')
                 bad += [f'{t}: bad date/currency {x}' for x in weekday_problems(txt)]
                 bad += [f'{t}: {x}' for x in pg.evaluate(NAMES_JS)]
                 bad += [f'{t}: {x}' for x in pg.evaluate(PILLS_JS)]

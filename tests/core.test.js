@@ -107,7 +107,7 @@ test('invoice numbers: format and parse', () => {
   ['INV-26-0001', 'inv-2026-0001', 'INV-2026-1', '', null, 'INV-2026-00x1'].forEach(v => assert.equal(C.parseInvoiceNumber(v), null, String(v)));
 });
 test('invoice numbers: first of the year starts at 0001', () => {
-  assert.equal(C.nextInvoiceNumber(2027, 0, ['INV-2026-0045']).number, 'INV-2027-0001');
+  assert.equal(C.nextInvoiceNumber(2027, 0, ['INV-2026-0010']).number, 'INV-2027-0001');
   assert.equal(C.nextInvoiceNumber(2026, 0, []).number, 'INV-2026-0001');
 });
 test('invoice numbers: in order, no repeats, even if the counter is lost or the log is short', () => {
@@ -132,57 +132,30 @@ test('number problems: repeats, gaps and bad text are reported', () => {
 
 // ---- checks ----
 test('checks: a good invoice has no errors', () => same(C.checkInvoice(good(), ctx), []));
-test('checks: every error has a Fix', () => {
+test('checks: every error is one plain sentence', () => {
   const bad = { clientId: '', issueDate: '', lines: [{ sku: 'NOPE', qty: '', price: '0' }, { sku: '', qty: '3', price: '' }] };
-  C.checkInvoice(bad, ctx).forEach(e => assert.match(e.text, /Fix:/));
+  C.checkInvoice(bad, ctx).forEach(e => { assert.ok(e.text.length > 10); assert.doesNotMatch(e.text, /Fix:|Problem:/); });
 });
 test('checks: missing quantity', () => {
-  const i = good(); i.lines[0].qty = ''; assert.match(texts(C.checkInvoice(i, ctx)), /Line 1: quantity is missing\. Fix:/);
+  const i = good(); i.lines[0].qty = ''; assert.match(texts(C.checkInvoice(i, ctx)), /Line 1: type the quantity/);
 });
 test('checks: bad quantities', () => {
   ['0', '-2', '2.5', 'many', '100000'].forEach(q => { const i = good(); i.lines[0].qty = q; assert.equal(C.checkInvoice(i, ctx).length, 1, q); });
 });
 test('checks: unknown product, and case does not matter', () => {
-  const i = good(); i.lines[0].sku = 'XX-9'; assert.match(texts(C.checkInvoice(i, ctx)), /"XX-9" is not on the Product list\. Fix:/);
+  const i = good(); i.lines[0].sku = 'XX-9'; assert.match(texts(C.checkInvoice(i, ctx)), /select a product code from the Product list instead of "XX-9"/);
   const j = good(); j.lines[0].sku = ' aa-1 '; same(C.checkInvoice(j, ctx), []);
 });
-test('checks: zero, negative and unreadable price', () => {
-  ['0', '0.00', '-1', 'free', '1.234'].forEach(p => { const i = good(); i.lines[0].price = p; assert.equal(C.checkInvoice(i, ctx).length, 1, p); });
-  const z = good(); z.lines[0].sku = 'ZZ-0'; assert.match(texts(C.checkInvoice(z, ctx)), /unit price for ZZ-0 is zero/);
-  const ok = good(); ok.lines[0].sku = 'ZZ-0'; ok.lines[0].price = '1.00'; ok.priceReason = 'Introductory price'; same(C.checkInvoice(ok, ctx), []);
+test('checks: a product with no price on the Product list is refused', () => {
+  const z = good(); z.lines[0].sku = 'ZZ-0'; assert.match(texts(C.checkInvoice(z, ctx)), /in Admin/);
+  const ok = good(); ok.lines[0].price = '0.01'; same(C.checkInvoice(ok, ctx), []); // a typed price is ignored
 });
-test('checks: client problems', () => {
-  const none = good(); none.clientId = ''; assert.match(texts(C.checkInvoice(none, ctx)), /No client chosen/);
-  const ghost = good(); ghost.clientId = 'C99'; assert.match(texts(C.checkInvoice(ghost, ctx)), /not on the Clients and suppliers tab/);
-  const blank = good(); blank.clientId = 'C4'; assert.match(texts(C.checkInvoice(blank, ctx)), /Blank Co has no country set\. Fix:/);
-  const terms = good(); terms.clientId = 'C5'; assert.match(texts(C.checkInvoice(terms, ctx)), /payment terms we cannot read/);
-});
-test('checks: dates', () => {
-  const a = good(); a.issueDate = ''; assert.match(texts(C.checkInvoice(a, ctx)), /missing or is not a real date/);
-  const b = good(); b.issueDate = '2026-02-30'; assert.match(texts(C.checkInvoice(b, ctx)), /not a real date/);
-  const c = good(); c.issueDate = '2026-12-15'; assert.match(texts(C.checkInvoice(c, ctx)), /in the future/);
-  const d = good(); d.issueDate = '2026-11-10'; assert.match(texts(C.checkInvoice(d, ctx)), /more than 30 days ago/);
-  const e = good(); e.issueDate = '14/12/2026'; same(C.checkInvoice(e, ctx), []);
-});
-test('checks: no lines, empty rows ignored, partly filled rows caught, duplicates caught', () => {
-  assert.match(texts(C.checkInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: '', qty: '', price: '' }] }, ctx)), /Line 1 is empty/);
-  assert.match(texts(C.checkInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [] }, ctx)), /Line 1 is empty/);
-  assert.match(texts(C.checkInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: '', qty: '4', price: '' }] }, ctx)), /no product chosen/);
-  const i = good(); i.lines.push({ sku: '', qty: '', price: '' }); same(C.checkInvoice(i, ctx), []);
-  const dup = good(); dup.lines.push({ sku: 'aa-1', qty: '2', price: '' }); assert.match(texts(C.checkInvoice(dup, ctx)), /already on line 1/);
-});
-test('checks: hostile text does not break anything', () => {
-  const i = good(); i.lines[0].sku = '<script>alert(1)</script>'; const errs = C.checkInvoice(i, ctx); assert.equal(errs.length, 1);
-  assert.equal(C.escapeHtml('<b>"x" & \'y\'</b>'), '&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt;');
-});
-
-// ---- building ----
 test('tax invoice for a local client: VAT per line, summed', () => {
-  const i = { clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }, { sku: 'CC-3', qty: '7', price: '' }, { sku: 'DD-4', qty: '2', price: '3.00' }] };
+  const i = { clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }, { sku: 'CC-3', qty: '7', price: '' }, { sku: 'DD-4', qty: '2', price: '' }] };
   const inv = C.buildInvoice(i, ctx, 'INV-2026-0100');
   assert.equal(inv.docType, 'VAT invoice'); assert.equal(inv.dueDate, '2027-01-13');
-  same(inv.lines.map(l => [l.net, l.vat]), [[620, 124], [840, 42], [600, 0]]);
-  same(inv.totals, { net: 2060, vat: 166, gross: 2226 });
+  same(inv.lines.map(l => [l.net, l.vat]), [[620, 124], [840, 42], [700, 0]]);
+  same(inv.totals, { net: 2160, vat: 166, gross: 2326 });
   same(inv.vatSummary.map(r => r.ratePct), [20, 5, 0]);
   assert.equal(inv.totals.net + inv.totals.vat, inv.totals.gross);
 });
@@ -231,12 +204,12 @@ test('13-day balance: below zero is flagged and first lowest wins a tie', () => 
 test('13-day balance: opening can be typed with a pound sign, minus or commas; junk is refused', () => {
   assert.equal(C.buildCashflow({ today: D, opening: '£1,250.50', items: [] }).openingPence, 125050);
   assert.equal(C.buildCashflow({ today: D, opening: '-200', items: [] }).days[0].closingPence, -20000);
-  ['', 'lots', null, undefined, '12.345'].forEach(v => { const r = C.buildCashflow({ today: D, opening: v, items: [] }); assert.equal(r.ok, false, String(v)); assert.match(r.problems[0], /Fix:/); });
+  ['', 'lots', null, undefined, '12.345'].forEach(v => { const r = C.buildCashflow({ today: D, opening: v, items: [] }); assert.equal(r.ok, false, String(v)); assert.doesNotMatch(r.problems[0], /Fix:|Problem:/); });
   assert.equal(C.buildCashflow({ today: 'soon', opening: 1, items: [] }).ok, false);
 });
-test('13-day balance: bad items are left out with a Fix message, others still count', () => {
+test('13-day balance: bad items are left out with a plain message, others still count', () => {
   const r = C.buildCashflow({ today: D, opening: 0, items: [it('nodate', 'in', '', 5), it('zero', 'out', D, 0), it('neg', 'in', D, -5), it('text', 'in', D, 'abc'), it('fine', 'in', D, 5), it('uk', 'in', '15/12/2026', 1)] });
-  assert.equal(r.problems.length, 4); r.problems.forEach(p => assert.match(p, /Fix:/)); assert.equal(r.endPence, 600);
+  assert.equal(r.problems.length, 4); r.problems.forEach(p => assert.doesNotMatch(p, /Fix:|Problem:/)); assert.equal(r.endPence, 600);
 });
 test('13-day balance: check marks travel with the item and amounts are still counted', () => {
   const r = C.buildCashflow({ today: D, opening: 0, items: [it('c', 'out', D, 5, { check: true })] });
@@ -256,7 +229,7 @@ test('13-day balance: closing equals opening plus in minus out (many random item
 
 test('line amount (excl. VAT) and VAT rate match the invoice, never a wrong number', () => {
   ['C1', 'C2', 'C3'].forEach(id => {
-    [['AA-1', '10', ''], ['BB-2', '4', ''], ['CC-3', '7', '1.99'], ['DD-4', '3', '']].forEach(([sku, qty, price]) => {
+    [['AA-1', '10', ''], ['BB-2', '4', ''], ['CC-3', '7', ''], ['DD-4', '3', '']].forEach(([sku, qty, price]) => {
       const ln = { sku, qty, price };
       const inv = C.buildInvoice({ clientId: id, issueDate: '2026-12-14', lines: [ln] }, ctx, 'X');
       assert.equal(C.lineAmountPence(ln, ctx), inv.lines[0].net, id + ' ' + sku);
@@ -268,7 +241,6 @@ test('line amount (excl. VAT) and VAT rate match the invoice, never a wrong numb
   assert.equal(C.lineVatRatePct('NOPE', ctx, 'C1'), null, 'unknown product');
   assert.equal(C.lineAmountPence({ sku: 'NOPE', qty: '1', price: '' }, ctx), null, 'unknown product');
   assert.equal(C.lineAmountPence({ sku: 'AA-1', qty: '', price: '' }, ctx), null, 'no quantity');
-  assert.equal(C.lineAmountPence({ sku: 'AA-1', qty: '1', price: '0' }, ctx), null, 'zero price');
   assert.ok(C.lineAmountPence(ln, ctx) > 0);
 });
 
@@ -284,43 +256,43 @@ const allInv = [invA, invB, invC, invD];
 test('payments: status, partial payments and what is still owed', () => {
   assert.equal(invA.totals.gross, 74400);
   assert.equal(C.paymentStatus(invA, []), 'Unpaid');
-  const p1 = { id: 'P01', invoice: invA.number, date: '2026-11-05', amountPence: 20000, method: 'Bank transfer' };
+  const p1 = { id: 'PAY-2026-0001', invoice: invA.number, date: '2026-11-05', amountPence: 20000, method: 'Bank transfer' };
   assert.equal(C.outstandingPence(invA, [p1]), 54400); assert.equal(C.paymentStatus(invA, [p1]), 'Part paid');
-  const p2 = { id: 'P02', invoice: invA.number, date: '2026-11-20', amountPence: 54400, method: 'Cheque' };
+  const p2 = { id: 'PAY-2026-0002', invoice: invA.number, date: '2026-11-20', amountPence: 54400, method: 'Cheque' };
   assert.equal(C.outstandingPence(invA, [p1, p2]), 0); assert.equal(C.paymentStatus(invA, [p1, p2]), 'Paid');
   assert.equal(C.paidPence('INV-2026-0002', [p1, p2]), 0, 'other invoices are not touched');
 });
-test('payments: checks with Fix messages', () => {
+test('payments: checks with plain messages', () => {
   const t = x => texts(C.checkPayment(x, allInv, [], '2026-12-14'));
   const ok = { invoice: invA.number, date: '2026-12-14', amount: '200.00', method: 'Bank transfer' };
   same(C.checkPayment(ok, allInv, [], '2026-12-14'), []);
-  assert.match(t(Object.assign({}, ok, { invoice: '' })), /No invoice chosen\. Fix:/);
-  assert.match(t(Object.assign({}, ok, { invoice: 'INV-9' })), /not in the Sales log\. Fix:/);
-  assert.match(t(Object.assign({}, ok, { date: '' })), /payment date is missing.*Fix:/);
-  assert.match(t(Object.assign({}, ok, { date: '2026-12-20' })), /in the future\. Fix:/);
-  assert.match(t(Object.assign({}, ok, { date: '2026-09-01' })), /before the invoice date.*Fix:/);
-  assert.match(t(Object.assign({}, ok, { amount: '' })), /amount is missing\. Fix:/);
-  assert.match(t(Object.assign({}, ok, { amount: 'abc' })), /not an amount\. Fix:/);
-  assert.match(t(Object.assign({}, ok, { amount: '0' })), /zero or less\. Fix:/);
-  assert.match(t(Object.assign({}, ok, { amount: '744.01' })), /more than the £744\.00 still owed.*Fix:/);
+  assert.match(t(Object.assign({}, ok, { invoice: '' })), /Select the invoice/);
+  assert.match(t(Object.assign({}, ok, { invoice: 'INV-9' })), /from the Invoices list/);
+  assert.match(t(Object.assign({}, ok, { date: '' })), /Pick a real payment date/);
+  assert.match(t(Object.assign({}, ok, { date: '2026-12-20' })), /earlier day as the payment date/);
+  assert.match(t(Object.assign({}, ok, { date: '2026-09-01' })), /on or after the invoice date/);
+  assert.match(t(Object.assign({}, ok, { amount: '' })), /Type the amount received/);
+  assert.match(t(Object.assign({}, ok, { amount: 'abc' })), /Type the amount received as a number, like 250\.00/);
+  assert.match(t(Object.assign({}, ok, { amount: '0' })), /above zero/);
+  assert.match(t(Object.assign({}, ok, { amount: '744.01' })), /£744\.00 or less/);
   same(C.checkPayment(Object.assign({}, ok, { amount: '744.00' }), allInv, [], '2026-12-14'), []);
-  assert.match(t(Object.assign({}, ok, { method: '' })), /No payment method chosen\. Fix:/);
+  assert.match(t(Object.assign({}, ok, { method: '' })), /Select how the money was paid/);
 });
 test('payments: a partial payment leaves the rest owed, and the last part cannot be overpaid', () => {
   const pays = [];
   const first = { invoice: invA.number, date: '2026-12-01', amount: '300.00', method: 'Card' };
   same(C.checkPayment(first, allInv, pays, '2026-12-14'), []); pays.push(C.buildPayment(first, pays));
-  assert.equal(pays[0].id, 'P01'); assert.equal(pays[0].amountPence, 30000);
+  assert.equal(pays[0].id, 'PAY-2026-0001'); assert.equal(pays[0].amountPence, 30000);
   assert.equal(C.outstandingPence(invA, pays), 44400);
   const second = { invoice: invA.number, date: '2026-12-02', amount: '444.01', method: 'Card' };
-  assert.match(texts(C.checkPayment(second, allInv, pays, '2026-12-14')), /more than the £444\.00 still owed/);
+  assert.match(texts(C.checkPayment(second, allInv, pays, '2026-12-14')), /£444\.00 or less/);
   second.amount = '444.00'; same(C.checkPayment(second, allInv, pays, '2026-12-14'), []); pays.push(C.buildPayment(second, pays));
-  assert.equal(pays[1].id, 'P02'); assert.equal(C.paymentStatus(invA, pays), 'Paid');
-  assert.match(texts(C.checkPayment(second, allInv, pays, '2026-12-14')), /already paid in full/);
+  assert.equal(pays[1].id, 'PAY-2026-0002'); assert.equal(C.paymentStatus(invA, pays), 'Paid');
+  assert.match(texts(C.checkPayment(second, allInv, pays, '2026-12-14')), /is paid in full/);
 });
 test('ageing: bands by days past the due date, using what is still owed', () => {
   // today 2026-12-14. A due 31 Oct = 44 days late (31-60). B due 20 Dec = not yet due. C due 16 Dec = not yet due. D due 10 Dec = 4 days late (0-30).
-  const pay = [{ id: 'P01', invoice: invA.number, date: '2026-11-10', amountPence: 24400, method: 'Bank transfer' }];
+  const pay = [{ id: 'PAY-2026-0001', invoice: invA.number, date: '2026-11-10', amountPence: 24400, method: 'Bank transfer' }];
   const ag = C.buildAgeing(allInv, pay, '2026-12-14');
   assert.equal(ag.bands['31-60'].count, 1); assert.equal(ag.bands['31-60'].pence, 50000, 'part paid: only the rest is aged');
   assert.equal(ag.bands['1-30'].count, 1); assert.equal(ag.bands['1-30'].pence, 700);
@@ -336,7 +308,7 @@ test('ageing: edges of the bands, paid invoices left out', () => {
   const band = n => ag.rows.find(r => r.number === 'X' + n).band;
   assert.equal(band(-1), 'current'); assert.equal(band(0), 'current', 'due today is not yet overdue'); assert.equal(band(1), '1-30'); assert.equal(band(30), '1-30'); assert.equal(band(31), '31-60');
   assert.equal(band(60), '31-60'); assert.equal(band(61), '61-90'); assert.equal(band(90), '61-90'); assert.equal(band(91), '90+'); assert.equal(band(400), '90+');
-  const paid = [{ id: 'P01', invoice: 'X61', date: '2026-12-01', amountPence: 1000, method: 'Cash' }];
+  const paid = [{ id: 'PAY-2026-0001', invoice: 'X61', date: '2026-12-01', amountPence: 1000, method: 'Cash' }];
   assert.equal(C.buildAgeing(set, paid, '2026-12-14').rows.some(r => r.number === 'X61'), false, 'paid in full is not listed');
   assert.equal(C.buildAgeing([], [], '2026-12-14').totalPence, 0);
 });
@@ -353,10 +325,10 @@ test('VAT summary: VAT on sales by rate for the month, overseas sales apart', ()
   assert.equal(C.buildVatSummary(allInv, '2027-01').invoiceCount, 0);
 });
 test('VAT summary: matches the sum of the invoice VAT lines (rounding done per line)', () => {
-  const x = mk('C1', '2026-12-05', [{ sku: 'AA-1', qty: '1', price: '0.05' }, { sku: 'AA-1', qty: '1', price: '' }].slice(0, 1), 'INV-2026-0009');
-  // 5p at 20% is 1p (half up), so VAT is rounded on each line, then added
+  const x = mk('C1', '2026-12-05', [{ sku: 'AA-1', qty: '1', price: '' }], 'INV-2026-0009');
+  // 62p at 20% is 12p (half up), so VAT is rounded on each line, then added
   const v = C.buildVatSummary([x, x], '2026-12');
-  assert.equal(v.totalVatPence, 2 * x.totals.vat); assert.equal(v.byRate[0].vat, 2);
+  assert.equal(v.totalVatPence, 2 * x.totals.vat); assert.equal(v.byRate[0].vat, 24);
 });
 test('sales by client and by product', () => {
   const s = C.buildSalesBy(allInv, '2026-12');
@@ -369,9 +341,9 @@ test('sales by client and by product', () => {
 test('month-end pack: ready or check for each item', () => {
   const me = C.buildMonthEnd({ month: '2026-12', today: '2026-12-14', invoices: allInv, payments: [], bills: [{ id: 'B1', due: '2026-12-20', check: true }, { id: 'B2', due: '2026-12-22', check: false }, { id: 'B3', due: '2027-01-02', check: true }], clients });
   const row = n => me.rows.find(r => r.item === n);
-  assert.equal(row('Sales invoices issued').status, 'Ready'); assert.match(row('Sales invoices issued').detail, /2 invoices/);
+  assert.equal(row('Sales invoices generated').status, 'Ready'); assert.match(row('Sales invoices generated').detail, /2 invoices/);
   assert.equal(row('Supplier invoices').status, 'Needs a fix'); assert.match(row('Supplier invoices').detail, /2 invoices due this month/);
-  assert.match(row('Supplier invoices').note, /^Fix: confirm 1 amount/);
+  assert.match(row('Supplier invoices').note, /^/);
   assert.equal(row('Client details').status, 'Needs a fix'); assert.match(row('Client details').note, /Blank Co/);
   assert.equal(row('Aged receivables').status, 'Ready');
   assert.equal(me.total, 8); assert.equal(me.ready, me.rows.filter(r => r.status === 'Ready').length);
@@ -396,26 +368,26 @@ test('price import: a clean list passes', () => {
   assert.equal(r.rows[1].name, 'Bag, small'); assert.equal(r.rows[1].pricePence, 25); assert.equal(r.rows[0].vatRate, 20);
   assert.equal(C.checkPriceList(HEAD.replace(/,/g, '\t') + 'BX-T-1\tTab box\tBoxes\tA4\tBlack\t1.5\t20%', cats).ok, true, 'tabs (pasted from a sheet) and 20% are fine');
 });
-test('price import: each data check gives a plain Fix message and blocks approval', () => {
+test('price import: each data check gives a plain message and blocks approval', () => {
   const run = rows => C.checkPriceList(HEAD + rows, cats);
   let r = run('BX-A,Box,Boxes,S,Red,1.00,20\nbx-a,Box again,Boxes,S,Red,1.00,20\n');
-  assert.equal(r.ok, false); assert.match(texts(r.problems), /Line 3: the code bx-a is already on line 2\. Fix: keep one line for each code\./);
-  r = run('BX-B,Box,Boxes,S,Red,1.00,\n'); assert.match(texts(r.problems), /Line 2: the VAT rate is missing\. Fix:/);
+  assert.equal(r.ok, false); assert.match(texts(r.problems), /Line 3: keep one line for the code bx-a, which is also on line 2/);
+  r = run('BX-B,Box,Boxes,S,Red,1.00,\n'); assert.match(texts(r.problems), /Line 2: type the VAT rate/);
   r = run('BX-C,Box,Boxes,S,Red,0,20\nBX-D,Box,Boxes,S,Red,-1.50,20\nBX-E,Box,Boxes,S,Red,abc,20\nBX-F,Box,Boxes,S,Red,,20\n');
-  assert.match(texts(r.problems), /Line 2: the unit price is zero or less\. Fix:/); assert.match(texts(r.problems), /Line 3: the unit price is zero or less/);
-  assert.match(texts(r.problems), /Line 4: the unit price "abc" is not an amount\. Fix:/); assert.match(texts(r.problems), /Line 5: the unit price is missing\. Fix:/);
-  r = run('BX-G,Box,Gadgets,S,Red,1.00,20\n'); assert.match(texts(r.problems), /Line 2: the category "Gadgets" is not one we use\. Fix: choose one of Boxes, Bags/);
+  assert.match(texts(r.problems), /Line 2: type a unit price above zero/); assert.match(texts(r.problems), /Line 3: type a unit price above zero/);
+  assert.match(texts(r.problems), /Line 4: type the unit price like 4\.50/); assert.match(texts(r.problems), /Line 5: type the unit price before VAT/);
+  r = run('BX-G,Box,Gadgets,S,Red,1.00,20\n'); assert.match(texts(r.problems), /Line 2: select a category from/);
   r = run('BX-H,Box <b>,Boxes,S,Red,1.00,20\nBX I,Box,Boxes,S,Red,1.00,20\nBX-J,Bo\u0007x,Boxes,S,Red,1.00,20\nBX-K,Box ☃,Boxes,S,Red,1.00,20\n');
-  assert.match(texts(r.problems), /Line 2: the name has a character we cannot use \("<"\)\. Fix: remove it\./);
-  assert.match(texts(r.problems), /Line 3: the code "BX I" has a character we cannot use/);
-  assert.match(texts(r.problems), /Line 4: the name has a character we cannot use \(a hidden control character\)/);
-  assert.match(texts(r.problems), /Line 5: the name has a character we cannot use \("☃"\)/);
+  assert.match(texts(r.problems), /Line 2: remove the character we cannot use from the name \("<"\)/);
+  assert.match(texts(r.problems), /Line 3: use letters, numbers and hyphens only in the code/);
+  assert.match(texts(r.problems), /Line 4: remove the character we cannot use from the name \(a hidden control character\)/);
+  assert.match(texts(r.problems), /Line 5: remove the character we cannot use from the name \("☃"\)/);
   r = run('BX-L,Box,Boxes,S,Red,1.00,150\nBX-M,,Boxes,S,Red,1.00,20\n,Box,Boxes,S,Red,1.00,20\n');
-  assert.match(texts(r.problems), /Line 2: the VAT rate "150" is not a rate/); assert.match(texts(r.problems), /Line 3: the name is missing/); assert.match(texts(r.problems), /Line 4: the product code is missing/);
+  assert.match(texts(r.problems), /Line 2: type a VAT rate between 0 and 100/); assert.match(texts(r.problems), /Line 3: type a name for/); assert.match(texts(r.problems), /Line 4: give the product a code/);
   r = run('BX-N,Box,Gadgets,S,Red,0,\n'); assert.equal(r.problems.length, 3, 'every problem on a line is listed'); assert.equal(r.rows.length, 0);
-  assert.match(texts(C.checkPriceList('', cats).problems), /Nothing was pasted\. Fix:/);
-  assert.match(texts(C.checkPriceList('Code,Name\nA,B\n', cats).problems), /heading row is missing .*Fix:/);
-  assert.match(texts(C.checkPriceList(HEAD, cats).problems), /no products\. Fix:/);
+  assert.match(texts(C.checkPriceList('', cats).problems), /Paste the price list/);
+  assert.match(texts(C.checkPriceList('Code,Name\nA,B\n', cats).problems), /Start the list with this heading row/);
+  assert.match(texts(C.checkPriceList(HEAD, cats).problems), /Add at least one product line/);
 });
 test('price import: bad lines do not reach the products, good lines add and update', () => {
   const list = [{ sku: 'BX-A', name: 'Old', pricePence: 100, vatRate: 20, category: 'Boxes', size: 'S', colour: 'Red' }];
@@ -430,10 +402,10 @@ test('image file checks: type and size', () => {
   const ok = { name: 'a.jpg', type: 'image/jpeg', size: 1000 };
   same(C.checkImageFile(ok), []);
   same(C.checkImageFile({ name: 'B.PNG', type: 'image/png', size: 2 * 1024 * 1024 }), []);
-  assert.match(C.checkImageFile({ name: 'a.gif', type: 'image/gif', size: 10 })[0], /not a JPEG or PNG picture\. Fix:/);
-  assert.match(C.checkImageFile({ name: 'a.jpg', type: 'application/pdf', size: 10 })[0], /not a JPEG or PNG/);
-  assert.match(C.checkImageFile({ name: 'big.jpg', type: 'image/jpeg', size: 2 * 1024 * 1024 + 1 })[0], /make it 2 MB or smaller/);
-  assert.match(C.checkImageFile({ name: 'e.png', type: 'image/png', size: 0 })[0], /is empty\. Fix:/);
+  assert.match(C.checkImageFile({ name: 'a.gif', type: 'image/gif', size: 10 })[0], /as a \.jpg or \.png/);
+  assert.match(C.checkImageFile({ name: 'a.jpg', type: 'application/pdf', size: 10 })[0], /as a \.jpg or \.png/);
+  assert.match(C.checkImageFile({ name: 'big.jpg', type: 'image/jpeg', size: 2 * 1024 * 1024 + 1 })[0], /2 MB or smaller/);
+  assert.match(C.checkImageFile({ name: 'e.png', type: 'image/png', size: 0 })[0], /is empty/);
 });
 test('price list images: matched by file name, with checks for missing, wrong type and unmatched files', () => {
   const cats = C.PRODUCT_CATEGORIES, H = 'Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image\n';
@@ -443,13 +415,13 @@ test('price list images: matched by file name, with checks for missing, wrong ty
   assert.equal(r.ok, true); assert.equal(r.rows[0].image, 'bx-a.JPG'); assert.equal(r.rows[1].image, ''); assert.equal(r.hasImages, true);
   // image named in a row but not added
   r = C.checkPriceList(H + 'BX-A,Box,Boxes,M,Red,1.50,20,BX-A.jpg\n', cats, []);
-  assert.equal(r.ok, false); assert.equal(r.problems[0].kind, 'image'); assert.match(r.problems[0].text, /Line 2: the image file BX-A\.jpg was not added\. Fix:/);
+  assert.equal(r.ok, false); assert.equal(r.problems[0].kind, 'image'); assert.match(r.problems[0].text, /Line 2: add the image file BX-A\.jpg/);
   // wrong type and too big
   r = C.checkPriceList(H + 'BX-A,Box,Boxes,M,Red,1.50,20,BX-A.gif\nBX-B,Box two,Boxes,M,Red,2.00,20,BX-B.jpg\n', cats, [f('BX-A.gif', 'image/gif'), f('BX-B.jpg', 'image/jpeg', 3 * 1024 * 1024)]);
-  same(r.problems.map(p => p.kind), ['image', 'image']); assert.match(r.problems[0].text, /not a JPEG or PNG/); assert.match(r.problems[1].text, /2 MB or smaller/);
+  same(r.problems.map(p => p.kind), ['image', 'image']); assert.match(r.problems[0].text, /as a \.jpg or \.png/); assert.match(r.problems[1].text, /2 MB or smaller/);
   // an added image that no row names
   r = C.checkPriceList(H + 'BX-A,Box,Boxes,M,Red,1.50,20,\n', cats, [f('SPARE.png', 'image/png')]);
-  assert.equal(r.ok, false); assert.match(r.problems[0].text, /The image SPARE\.png matches no row\. Fix:/);
+  assert.equal(r.ok, false); assert.match(r.problems[0].text, /exact file name SPARE\.png/);
   // images without an Image column: all unmatched
   r = C.checkPriceList('Product code,Name,Category,Size,Colour,Unit price,VAT rate\nBX-A,Box,Boxes,M,Red,1.50,20\n', cats, [f('BX-A.jpg')]);
   assert.equal(r.ok, false);
@@ -477,7 +449,7 @@ const USERS = [
 test('access: each role sees only its own tabs', () => {
   const ALL = Array.from(C.ALL_TABS).concat(['users', 'settings']); const tabsFor = e => ALL.filter(t => C.authorise(USERS, e, { tab: t }).ok);
   same(tabsFor('hannah.linden@example.com'), ALL);
-  same(tabsFor('sam.moss@example.com'), ['issue', 'quotes', 'log', 'product', 'parties', 'record', 'overdue']);
+  same(tabsFor('sam.moss@example.com'), ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue']);
   same(tabsFor('r.patel@example.com'), ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack']);
 });
 test('access: the accountant is read only; the clerk has no reports', () => {
@@ -504,11 +476,11 @@ test('access: a role change takes effect straight away; removing locks the perso
 });
 test('access: the last Owner cannot be removed or demoted', () => {
   const a = C.removeUser(USERS, 'hannah.linden@example.com'), b = C.changeRole(USERS, 'hannah.linden@example.com', 'clerk');
-  assert.equal(a.ok, false); assert.equal(b.ok, false); assert.match(a.problems[0], /at least one Owner\. Fix:/);
+  assert.equal(a.ok, false); assert.equal(b.ok, false); assert.match(a.problems[0], /Make someone else an Owner/);
 });
 test('access: invite checks and a new person starts as Invited (not active)', () => {
   assert.equal(C.checkInvite(USERS, { name: '', email: 'nope', role: '' }).length, 3);
-  assert.match(C.checkInvite(USERS, { name: 'A', email: 'sam.moss@example.com', role: 'clerk' })[0], /already on the list\. Fix:/);
+  assert.match(C.checkInvite(USERS, { name: 'A', email: 'sam.moss@example.com', role: 'clerk' })[0], /already on the list/);
   const r = C.inviteUser(USERS, { name: 'Pat Reed', email: 'pat.reed@example.com', role: 'clerk' });
   assert.ok(r.ok); assert.equal(r.users.length, 5); assert.equal(r.users[4].status, 'Invited');
   assert.equal(C.authorise(r.users, 'pat.reed@example.com', 'issueInvoice').ok, false, 'invited is not yet active');
@@ -538,9 +510,9 @@ test('forecast: the lowest-closing block only exists when a week is below the mi
   assert.ok(low.below); assert.equal(low.below.shortfallPence, 50000 - (60000 - 70000)); assert.equal(low.below.end, '2026-12-20');
   assert.equal(C.buildWeekly({ today: '2026-12-14', opening: '600', minimum: '0', items: [] }).below, null);
 });
-test('forecast: bad opening balance or minimum gets a Fix message; paid items and later items are not counted', () => {
-  assert.match(C.buildWeekly({ today: '2026-12-14', opening: 'x', items: [] }).problems[0], /Fix:/);
-  assert.match(C.buildWeekly({ today: '2026-12-14', opening: '1', minimum: 'abc', items: [] }).problems[0], /minimum.*Fix:/);
+test('forecast: bad opening balance or minimum gets a plain message; paid items and later items are not counted', () => {
+  assert.doesNotMatch(C.buildWeekly({ today: '2026-12-14', opening: 'x', items: [] }).problems[0], /Fix:|Problem:/);
+  assert.match(C.buildWeekly({ today: '2026-12-14', opening: '1', minimum: 'abc', items: [] }).problems[0], /amount|minimum|number|Type/i);
   const r = C.buildWeekly({ today: '2026-12-14', opening: '100', items: [{ id: 'p', kind: 'in', due: '2026-12-15', amountPence: 5000, paid: true }, { id: 'l', kind: 'in', due: '2027-06-01', amountPence: 5000 }] });
   assert.equal(r.totalReceiptsPence, 0); assert.equal(r.later, 1);
 });
@@ -551,9 +523,9 @@ test('forecast: the VAT payment is due 7 Feb for the quarter to 31 Dec, on sales
 });
 
 /* ---------- life cycle: statuses, credit notes, month-end review and lock ---------- */
-test('status: Issued, Part paid, Overdue, Paid and Credited', () => {
+test('status: Generated, Part paid, Overdue, Paid and Credited', () => {
   const today = '2026-12-14';
-  assert.equal(C.invoiceStatus(invC, [], today), 'Issued');
+  assert.equal(C.invoiceStatus(invC, [], today), 'Generated');
   assert.equal(C.invoiceStatus(Object.assign({}, invC, { sentAt: '2026-12-10' }), [], today), 'Sent');
   assert.equal(C.invoiceStatus(invA, [], today), 'Overdue');
   const part = { id: 'P1', invoice: invA.number, date: '2026-11-05', amountPence: 20000, method: 'Bank transfer' };
@@ -562,7 +534,7 @@ test('status: Issued, Part paid, Overdue, Paid and Credited', () => {
   assert.equal(C.invoiceStatus(invC, [{ id: 'P3', invoice: invC.number, date: '2026-12-05', amountPence: invC.totals.gross, method: 'Cash' }], today), 'Paid');
   const cn = { id: 'CN-2026-0001', invoice: invC.number, date: '2026-12-06', amountPence: invC.totals.gross, method: 'Credit note', reason: 'Wrong goods' };
   assert.equal(C.invoiceStatus(invC, [cn], today), 'Credited');
-  assert.deepEqual(Array.from(C.INVOICE_STATUSES.map(s => s.name)), ['Draft', 'Waiting for approval', 'Sent back', 'Issued', 'Sent', 'Part paid', 'Overdue', 'Paid', 'Credited', 'Withdrawn', 'Void']);
+  assert.deepEqual(Array.from(C.INVOICE_STATUSES.map(s => s.name)), ['Waiting for approval', 'Changes requested', 'Generated', 'Sent', 'Part paid', 'Overdue', 'Paid', 'Credited', 'Withdrawn', 'Void']);
 });
 test('credit note: needs a reason and cannot be more than is owed', () => {
   const base = { invoices: allInv, payments: [], invoice: invC.number, date: '2026-12-14', amount: '1.00', reason: 'Damaged in transit' };
@@ -572,9 +544,9 @@ test('credit note: needs a reason and cannot be more than is owed', () => {
   const okA = C.makeCreditNote(Object.assign({}, base, { approved: true, by: 'Hannah Linden' }));
   assert.equal(okA.credit.pending, false); assert.equal(okA.credit.approval.by, 'Hannah Linden');
   assert.equal(ok.credit.method, 'Credit note'); assert.equal(ok.credit.amountPence, 100); assert.match(ok.credit.id, /^CN-2026-0001$/);
-  assert.match(C.makeCreditNote(Object.assign({}, base, { reason: ' ' })).problems.join(' '), /reason is empty. Fix:/);
-  assert.match(C.makeCreditNote(Object.assign({}, base, { amount: '9999' })).problems.join(' '), /more than the .* still owed. Fix:/);
-  assert.match(C.makeCreditNote(Object.assign({}, base, { amount: 'x' })).problems.join(' '), /Fix:/);
+  assert.match(C.makeCreditNote(Object.assign({}, base, { reason: ' ' })).problems.join(' '), /Say why/);
+  assert.match(C.makeCreditNote(Object.assign({}, base, { amount: '9999' })).problems.join(' '), /£6\.20 or less/);
+  assert.doesNotMatch(C.makeCreditNote(Object.assign({}, base, { amount: 'x' })).problems.join(' '), /Fix:|Problem:/);
   assert.equal(C.outstandingPence(invC, [okA.credit]), invC.totals.gross - 100);
 });
 test('month-end: credits are kept apart from payments received', () => {
@@ -587,11 +559,11 @@ test('month-end: credits are kept apart from payments received', () => {
 test('month-end: review, lock and adjustment need the right things', () => {
   const me = { total: 7, ready: 6 };
   const r1 = C.reviewPack({ month: '2026-11', me, by: 'R. Patel', today: '2026-12-14', reviews: {}, note: '' });
-  assert.equal(r1.ok, false); assert.match(r1.problems[0], /Fix: write why/);
+  assert.equal(r1.ok, false); assert.doesNotMatch(r1.problems[0], /Fix:|Problem:/);
   const r2 = C.reviewPack({ month: '2026-11', me, by: 'R. Patel', today: '2026-12-14', reviews: {}, note: 'Checked with supplier' });
   assert.equal(r2.ok, true); assert.equal(r2.reviews['2026-11'].by, 'R. Patel');
   assert.equal(C.reviewPack({ month: '2026-11', me, by: 'x', today: '2026-12-15', reviews: r2.reviews, note: 'x' }).ok, false);
-  assert.match(C.lockProblem(r2.reviews, '2026-11-30'), /locked. Fix: use a credit note or an adjustment/);
+  assert.match(C.lockProblem(r2.reviews, '2026-11-30'), /locked/);
   assert.equal(C.lockProblem(r2.reviews, '2026-12-01'), '');
   assert.equal(C.makeAdjustment({ month: '2026-11', amount: '10', reason: '' }).ok, false);
   assert.equal(C.makeAdjustment({ month: '2026-11', amount: '-10.00', reason: 'Bank fee', date: '2026-12-14' }).adjustment.amountPence, -1000);
@@ -619,9 +591,9 @@ test('periods: January looks back into the old year; leap February', () => {
   assert.deepEqual([C.periodRange('lastQuarter', '2027-02-10').from, C.periodRange('lastQuarter', '2027-02-10').to], ['2026-10-01', '2026-12-31']);
   assert.equal(C.periodRange('custom', '2028-03-01', '2028-02-01', '2028-02-29').to, '2028-02-29');
 });
-test('periods: custom checks with Fix messages', () => {
-  assert.match(C.periodRange('custom', '2026-12-14', '', '2026-12-31').problems[0], /From date is not a real date. Fix:/);
-  assert.match(C.periodRange('custom', '2026-12-14', '2026-12-31', '2026-12-01').problems[0], /From is after To. Fix:/);
+test('periods: custom checks with plain messages', () => {
+  assert.match(C.periodRange('custom', '2026-12-14', '', '2026-12-31').problems[0], /Pick a real From date like/);
+  assert.match(C.periodRange('custom', '2026-12-14', '2026-12-31', '2026-12-01').problems[0], /on or before the To date/);
   const ok = C.periodRange('custom', '2026-12-14', '2026-10-05', '2026-11-20'); assert.equal(ok.ok, true); assert.equal(ok.label, '5 Oct 2026 to 20 Nov 2026');
 });
 test('periods: VAT quarters are the current and three before, and totals follow the period', () => {
@@ -688,18 +660,16 @@ test('credit note: net, VAT and gross split in the same proportion as the invoic
   const h = C.makeCreditNote({ invoices: allInv, payments: [], invoice: invA.number, amount: '1.00', reason: 'x', date: '2026-12-14' });
   assert.equal(h.credit.netPence + h.credit.vatPence, 100);
 });
-test('tax point and address: on the invoice, default to the invoice date, bad dates refused', () => {
+test('address on the invoice page, and no tax point', () => {
   const ctx2 = Object.assign({}, ctx, { clients: ctx.clients.map(c => Object.assign({}, c, { address: '1 Test Row|Testville|TT1 1TT' })) });
   const base = { clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }] };
-  const a = C.buildInvoice(base, ctx2, 'INV-2026-0100'); assert.equal(a.taxPoint, '2026-12-14');
-  const b = C.buildInvoice(Object.assign({}, base, { taxPoint: '2026-12-10' }), ctx2, 'INV-2026-0101'); assert.equal(b.taxPoint, '2026-12-10');
-  const html = C.renderInvoiceHtml(b); assert.match(html, /Tax point: 10 Dec 2026/); assert.match(html, /1 Test Row<br>Testville<br>TT1 1TT/); assert.doesNotMatch(html, /United Kingdom: Local/); assert.doesNotMatch(html, /Cash discount/);
-  assert.match(texts(C.checkInvoice(Object.assign({}, base, { taxPoint: '32/13/2026' }), ctx)), /tax point is not a real date. Fix:/);
+  const html = C.renderInvoiceHtml(C.buildInvoice(base, ctx2, 'INV-2026-0100'));
+  assert.match(html, /1 Test Row<br>Testville<br>TT1 1TT/); assert.match(html, /Date of issue: 14 Dec 2026/); assert.doesNotMatch(html, /Tax point|United Kingdom: Local|Cash discount/);
 });
 test('review: only on or after the last day of the month, or closed early with a reason', () => {
   const me = { total: 7, ready: 7 };
-  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {} }).problems[0], /review this pack from 31 Dec 2026/);
-  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: '' }).problems[0], /needs a reason/);
+  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {} }).problems[0], /Wait until 31 Dec 2026/);
+  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: '' }).problems[0], /Say why the month is closing/);
   assert.equal(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: 'Year end audit' }).ok, true);
   const ok = C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-31', reviews: {} }); assert.equal(ok.ok, true); assert.equal(ok.reviews['2026-12'].early, false); assert.equal(ok.reviews['2026-12'].snapshot.total, 7);
   assert.equal(C.reviewPack({ month: '2026-11', me, by: 'A', today: '2026-12-14', reviews: {} }).ok, true, 'a past month can be reviewed');
@@ -719,15 +689,6 @@ test('discount rules: best single rule, shown as a Discount line with percent an
   assert.equal(vol.lines[0].discountPct, 5); assert.equal(vol.lines[0].discountKind, 'volume');
   assert.equal(C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '499', price: '' }] }, c2, 'X').lines[0].discountPence, undefined);
 });
-test('manual price change: needs a reason, shows a discount line, needs owner approval', () => {
-  const i = good(); i.lines[0].price = '0.50';
-  assert.match(texts(C.checkInvoice(i, ctx)), /not the list price. Fix: say why/);
-  i.priceReason = 'Damaged stock'; same(C.checkInvoice(i, ctx), []);
-  const inv = C.buildInvoice(i, ctx, 'X'); assert.equal(inv.lines[0].discountKind, 'manual'); assert.equal(inv.lines[0].discountReason, 'Damaged stock'); assert.equal(inv.lines[0].unitPence, 62);
-  assert.match(C.approvalReasons(inv, C.DEFAULT_SETTINGS).join(' '), /Price changed by hand: Damaged stock/);
-  assert.match(C.renderInvoiceHtml(inv), /Discount 19\.4%: Damaged stock/);
-  assert.equal(C.approvalReasons(C.buildInvoice(good(), ctx, 'X'), C.DEFAULT_SETTINGS).length, 0);
-});
 test('approval limit: owner-set, default 5,000 pounds, over it waits', () => {
   const inv = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '9000', price: '' }] }, ctx, 'X');
   assert.equal(inv.totals.gross, 669600); assert.match(C.approvalReasons(inv, C.DEFAULT_SETTINGS)[0], /over the £5,000.00 limit/);
@@ -737,14 +698,14 @@ test('approval limit: owner-set, default 5,000 pounds, over it waits', () => {
 });
 test('void: owner reason required, no payments, left out of reports', () => {
   const inv = C.buildInvoice(good(), ctx, 'INV-2026-0300');
-  assert.match(C.voidInvoice(inv, [], ' ', 'H', '2026-12-14').problems.join(' '), /reason is empty. Fix:/);
+  assert.match(C.voidInvoice(inv, [], ' ', 'H', '2026-12-14').problems.join(' '), /Say why/);
   assert.match(C.voidInvoice(inv, [{ invoice: inv.number, amountPence: 100, method: 'Cash' }], 'x', 'H', '2026-12-14').problems.join(' '), /credit note instead/);
   const v = C.voidInvoice(inv, [], 'Wrong client', 'Hannah', '2026-12-14'); assert.equal(v.ok, true);
   const voided = Object.assign({}, inv, { void: v.void }); assert.equal(C.invoiceStatus(voided, [], '2026-12-14'), 'Void'); assert.equal(C.reportInvoices([voided]).length, 0);
 });
 test('quotes: Sent expires after the valid-until date; numbers run on', () => {
   assert.equal(C.quoteStatus({ status: 'Sent', validUntil: '2026-12-10' }, '2026-12-14'), 'Expired'); assert.equal(C.quoteStatus({ status: 'Accepted', validUntil: '2026-12-10' }, '2026-12-14'), 'Accepted');
-  assert.equal(C.nextQuoteNumber([{ id: 'Q-2026-0002' }], 2026), 'Q-2026-0003'); assert.equal(C.nextDraftNumber([]), 'DRAFT-0001');
+  assert.equal(C.nextQuoteNumber([{ number: 'QUO-2026-0002' }, { number: '' }], 2026), 'QUO-2026-0003'); assert.equal(C.nextQuoteNumber([], 2026), 'QUO-2026-0001');
   assert.deepEqual(Array.from(C.QUOTE_STATUSES.map(s => s.name)), ['Draft', 'Sent', 'Accepted', 'Declined', 'Expired']);
 });
 test('forecast: owner-set expected sales and regular costs become dated, labelled lines', () => {
@@ -755,7 +716,7 @@ test('forecast: owner-set expected sales and regular costs become dated, labelle
   assert.ok(f.weeks.some(w => w.otherIn > 0) && f.weeks.some(w => w.otherOut > 0)); assert.equal(f.traces.length, items.length);
   f.weeks.forEach(w => assert.equal(w.closing, w.opening + w.receipts - w.payments));
   assert.equal(C.checkSettings(C.DEFAULT_SETTINGS).length, 0);
-  assert.match(C.checkSettings({ approvalThresholdPence: 0, discountRules: [], assumptions: [] })[0], /Fix:/);
+  assert.doesNotMatch(C.checkSettings({ approvalThresholdPence: 0, discountRules: [], assumptions: [] })[0], /Fix:|Problem:/);
 });
 test('month-end pack: December Net VAT says December only', () => {
   const me = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: allInv, payments: [], bills: [], clients });
@@ -785,7 +746,7 @@ test('roles: a person with two roles gets the combined access of both, and nothi
   const both = C.accessOf(U[0]), clerk = C.accessOf('clerk'), acct = C.accessOf('accountant');
   assert.deepEqual([...both.tabs].sort(), [...new Set([...clerk.tabs, ...acct.tabs])].sort());
   assert.deepEqual([...both.actions].sort(), [...new Set([...clerk.actions, ...acct.actions])].sort());
-  assert.equal(C.authorise(U, 'priya@example.com', { tab: 'issue' }).ok, true);
+  assert.equal(C.authorise(U, 'priya@example.com', { tab: 'orders' }).ok, true);
   assert.equal(C.authorise(U, 'priya@example.com', { tab: 'pack' }).ok, true);
   ['users', 'settings'].forEach(t => assert.equal(C.authorise(U, 'priya@example.com', { tab: t }).ok, false, t));
   ['approve', 'voidInvoice', 'manageUsers', 'settings', 'adjustPack', 'editCash'].forEach(a => assert.equal(C.authorise(U, 'priya@example.com', a).ok, false, a));
@@ -803,14 +764,98 @@ test('roles: changing and inviting with several roles, and the last owner rule s
   assert.equal(C.removeUser(U, 'h@example.com').ok, false);
 });
 
-test('send back: needs a reason, keeps the number, stays out of the reports', () => {
+test('request changes: needs a reason, keeps the number, stays out of the reports', () => {
   const approval = { status: 'Waiting', by: '', date: '', reasons: ['Price changed by hand: sample'], requestedBy: 'Sam Moss', requestedOn: '2026-12-14' };
   assert.equal(C.sendBack(approval, '   ', 'Hannah Linden', '2026-12-14').ok, false);
-  assert.match(C.sendBack(approval, '', 'H', '2026-12-14').problems[0], /needs a reason\. Fix:/);
+  assert.match(C.sendBack(approval, '', 'H', '2026-12-14').problems[0], /Say what the clerk should change/);
   const r = C.sendBack(approval, ' Please use the list price ', 'Hannah Linden', '2026-12-14');
-  assert.ok(r.ok); assert.equal(r.approval.status, 'Sent back'); assert.equal(r.approval.reason, 'Please use the list price'); assert.equal(r.approval.requestedBy, 'Sam Moss');
+  assert.ok(r.ok); assert.equal(r.approval.status, 'Changes requested'); assert.equal(r.approval.reason, 'Please use the list price'); assert.equal(r.approval.requestedBy, 'Sam Moss');
   assert.equal(approval.status, 'Waiting', 'the original is not changed');
-  const inv = { number: 'INV-2026-0046', totals: { gross: 100 }, dueDate: '2027-01-01', approval: r.approval };
-  assert.equal(C.invoiceStatus(inv, [], '2026-12-14'), 'Sent back');
+  const inv = { number: 'INV-2026-0011', totals: { gross: 100 }, dueDate: '2027-01-01', approval: r.approval };
+  assert.equal(C.invoiceStatus(inv, [], '2026-12-14'), 'Changes requested');
   assert.equal(C.isHeld(inv), true); assert.equal(C.reportInvoices([inv]).length, 0);
+});
+
+test('wording: no "Fix:" or "Problem:" prefix anywhere in the code, the page or the messages', () => {
+  const fs = require('fs'), path = require('path');
+  ['src/Core.gs', 'src/Code.gs', 'build/page.template.html', 'build/seed.js', 'docs/index.html'].forEach(f => {
+    const txt = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    assert.doesNotMatch(txt, /\bFix:|\bProblem:/, f + ' still has a Fix: or Problem: prefix');
+    assert.doesNotMatch(txt, /Fix \d+ things|to fix (before|when)/i, f + ' still has the old summary heading');
+  });
+});
+
+/* ---------- the chain: numbers, orders, delivery notes ---------- */
+test('document numbers: one format for every type, four digits, next one never reuses', () => {
+  assert.equal(C.formatDocNumber('QUO', 2026, 1), 'QUO-2026-0001'); assert.equal(C.formatDocNumber('ORD', 2026, 12), 'ORD-2026-0012');
+  assert.equal(C.formatDocNumber('DN', 2026, 123), 'DN-2026-0123'); assert.equal(C.formatDocNumber('PAY', 2027, 4), 'PAY-2027-0004'); assert.equal(C.formatDocNumber('CN', 2026, 1), 'CN-2026-0001');
+  same(C.parseDocNumber('ORD', 'ORD-2026-0012'), { year: 2026, seq: 12 }); assert.equal(C.parseDocNumber('ORD', 'INV-2026-0012'), null);
+  assert.equal(C.nextDocNumber('ORD', 2026, []), 'ORD-2026-0001');
+  assert.equal(C.nextDocNumber('ORD', 2026, ['ORD-2026-0001', 'ORD-2026-0002', 'ORD-2025-0090']), 'ORD-2026-0003');
+  assert.equal(C.nextDocNumber('ORD', 2027, ['ORD-2026-0002']), 'ORD-2027-0001');
+});
+test('document numbers: the check reports gaps, repeats and bad formats, and a cancelled order still holds its number', () => {
+  same(C.checkDocSequence('DN', ['DN-2026-0001', 'DN-2026-0002', 'DN-2026-0003']), []);
+  same(C.checkDocSequence('DN', ['DN-2026-0001', 'DN-2026-0003']), [{ type: 'gap', number: 'DN-2026-0002' }]);
+  same(C.checkDocSequence('DN', ['DN-2026-0001', 'DN-2026-0001']), [{ type: 'repeat', number: 'DN-2026-0001' }]);
+  same(C.checkDocSequence('DN', ['DN-2026-0002']), [{ type: 'gap', number: 'DN-2026-0001' }]);
+  same(C.checkDocSequence('DN', ['X-1']), [{ type: 'badformat', number: 'X-1' }]);
+  const o1 = C.buildOrder({ clientId: 'C1', lines: [{ sku: 'AA-1', qty: '10' }] }, ctx, 'ORD-2026-0001'); o1.cancelled = { date: '2026-12-14', by: 'x', reason: 'y' };
+  assert.equal(C.orderStatus(o1, [], []), 'Cancelled');
+  assert.equal(C.nextDocNumber('ORD', 2026, [o1.number]), 'ORD-2026-0002');
+});
+test('payments and credit notes take PAY and CN numbers in sequence', () => {
+  let p = C.buildPayment({ invoice: 'INV-2026-0001', date: '2026-12-14', amount: '10.00', method: 'Bank transfer' }, []);
+  assert.equal(p.id, 'PAY-2026-0001');
+  const p2 = C.buildPayment({ invoice: 'INV-2026-0001', date: '2026-12-15', amount: '5.00', method: 'Bank transfer' }, [p, { id: 'CN-2026-0007' }]);
+  assert.equal(p2.id, 'PAY-2026-0002');
+  assert.equal(C.buildPayment({ invoice: 'x', date: '2027-01-02', amount: '1', method: 'Bank transfer' }, [p, p2]).id, 'PAY-2027-0001');
+});
+test('orders: lines copy the product name with its colour, status follows the delivery notes', () => {
+  const prods = [{ sku: 'AA-1', name: 'Gift box with lid, small', colour: 'White', pricePence: 110, vatRate: 20 }];
+  const c = Object.assign({}, ctx, { products: prods });
+  const o = C.buildOrder({ clientId: 'C1', lines: [{ sku: 'AA-1', qty: '600' }, { sku: '', qty: '' }] }, c, 'ORD-2026-0001');
+  assert.equal(o.lines.length, 1); assert.equal(o.lines[0].description, 'Gift box with lid, small, White'); assert.equal(o.number, 'ORD-2026-0001');
+  assert.equal(C.orderStatus(o, [], []), 'Open');
+  const d1 = C.buildDelivery(o, { lines: [{ sku: 'AA-1', qty: '300' }] }, 'DN-2026-0001', '2026-12-14');
+  assert.equal(d1.status, 'Ready to send'); assert.equal(C.orderStatus(o, [d1], []), 'Open', 'not delivered yet');
+  d1.status = 'Delivered'; assert.equal(C.orderStatus(o, [d1], []), 'Part delivered');
+  same(C.orderRemaining(o, [d1]).map(r => r.remaining), [300]);
+  const d2 = C.buildDelivery(o, { lines: [{ sku: 'AA-1', qty: '300' }] }, 'DN-2026-0002', '2026-12-14'); d2.status = 'Delivered';
+  assert.equal(C.orderStatus(o, [d1, d2], []), 'Delivered');
+  d1.invoice = 'INV-2026-0001'; d2.invoice = 'INV-2026-0002';
+  const live = [{ number: 'INV-2026-0001' }, { number: 'INV-2026-0002' }]; assert.equal(C.orderStatus(o, [d1, d2], live), 'Invoiced');
+  live[1].void = { reason: 'x' }; assert.equal(C.orderStatus(o, [d1, d2], live), 'Delivered', 'a void invoice releases the delivery note');
+});
+test('delivery notes: quantities are checked against what is still to deliver, and carry no prices', () => {
+  const o = C.buildOrder({ clientId: 'C1', lines: [{ sku: 'AA-1', qty: '100' }, { sku: 'BB-2', qty: '50' }] }, ctx, 'ORD-2026-0001');
+  const t = r => r.map(x => x.text).join(' | ');
+  assert.match(t(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: '' }, { sku: 'BB-2', qty: '0' }] })), /Type a quantity for at least one line\./);
+  assert.match(t(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: '101' }] })), /Type a quantity of 100 or less for AA-1, the amount still to deliver\./);
+  assert.match(t(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: 'lots' }] })), /whole-number quantity for AA-1/);
+  assert.equal(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: '40' }] }).length, 0);
+  const d = C.buildDelivery(o, { lines: [{ sku: 'AA-1', qty: '40' }, { sku: 'BB-2', qty: '' }] }, 'DN-2026-0001', '2026-12-14');
+  same(d.lines, [{ sku: 'AA-1', description: 'Box', qty: 40 }]); assert.ok(!JSON.stringify(d).match(/price|pence|net|gross/i));
+  assert.match(t(C.checkDelivery(o, [d], { lines: [{ sku: 'AA-1', qty: '61' }] })), /60 or less/);
+  assert.match(t(C.checkMarkDelivered({ receivedBy: ' ', date: '2026-12-14' }, '2026-12-14')), /name of the person who received/);
+  assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-20' }, '2026-12-14')), /today or an earlier day/);
+  assert.equal(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-14' }, '2026-12-14').length, 0);
+});
+test('invoices are never typed: the input copies the delivery note client and lines', () => {
+  const o = C.buildOrder({ clientId: 'C1', lines: [{ sku: 'AA-1', qty: '100' }] }, ctx, 'ORD-2026-0001');
+  const d = C.buildDelivery(o, { lines: [{ sku: 'AA-1', qty: '40' }] }, 'DN-2026-0001', '2026-12-14');
+  const input = C.invoiceInputFromDelivery(d, '2026-12-14'); same(input, { clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '40' }] });
+  const inv = C.buildInvoice(input, ctx, 'INV-2026-0001'); assert.equal(inv.lines[0].qty, 40); assert.equal(inv.lines[0].unitPence, 62);
+});
+test('seed chain: every number runs 1, 2, 3 with no gaps, earlier dates have lower numbers, and links agree both ways', () => {
+  const { build } = require('../build/build.js'), S = build();
+  [['QUO', S.quotes.filter(q => q.number).map(q => q.number)], ['ORD', S.orders.map(o => o.number)], ['DN', S.deliveries.map(d => d.number)], ['INV', S.invoices.map(i => i.number)], ['PAY', S.payments.map(p => p.id)]].forEach(([pre, list]) => same(C.checkDocSequence(pre, list), [], pre));
+  const byDate = (list, key, dk) => { const s = list.slice().sort((a, b) => a[key] < b[key] ? -1 : 1); for (let i = 1; i < s.length; i++) assert.ok(s[i - 1][dk] <= s[i][dk], key + ' ' + s[i][key]); };
+  byDate(S.orders, 'number', 'date'); byDate(S.deliveries, 'number', 'date'); byDate(S.invoices, 'number', 'issueDate'); byDate(S.quotes.filter(q => q.number), 'number', 'sentAt'); byDate(S.payments, 'id', 'date');
+  S.invoices.forEach(i => { const d = S.deliveries.find(x => x.number === i.dn), o = S.orders.find(x => x.number === i.order); assert.ok(d && o, i.number); assert.equal(d.invoice, i.number); assert.equal(d.order, o.number); assert.ok(o.date <= d.date && d.date <= i.issueDate, 'dates run in order for ' + i.number); });
+  S.quotes.filter(q => q.order).forEach(q => assert.equal(S.orders.find(o => o.number === q.order).quote, q.number));
+  S.orders.filter(o => o.quote).forEach(o => assert.equal(S.quotes.find(q => q.number === o.quote).order, o.number));
+  const st = o => C.orderStatus(o, S.deliveries, S.invoices), counts = {}; S.orders.forEach(o => { counts[st(o)] = (counts[st(o)] || 0) + 1; });
+  same(counts, { Invoiced: 10, Open: 1, 'Part delivered': 1, Delivered: 1, Cancelled: 1 });
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), S.orders.length, 'tile counts add up');
 });

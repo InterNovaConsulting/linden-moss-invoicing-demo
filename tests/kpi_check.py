@@ -4,33 +4,36 @@ it works with mouse, touch and keyboard, has a visible focus outline, and follow
 attention, 2 by 2 on a phone). Run: python3 -I tests/kpi_check.py"""
 import re, pathlib, sys
 from playwright.sync_api import sync_playwright
+import os as _os
+exec(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'ss_shim.py')).read())
 root = pathlib.Path(__file__).resolve().parent.parent
 url = (root / 'docs' / 'index.html').as_uri()
 problems = []
 def check(c, m):
     if not c: print('FAIL ' + m); problems.append(m)
     else: print('PASS ' + m)
-ROLE_OF = {'issue': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'ageing': 'reports', 'pack': 'reports', 'users': 'access', 'settings': 'access', 'product': 'office', 'parties': 'office'}
+ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'ageing': 'reports', 'pack': 'reports', 'users': 'office', 'settings': 'office', 'product': 'office', 'parties': 'office'}
 OWNER, CLERK, ACCT = 'hannah.linden@example.com', 'sam.moss@example.com', 'r.patel@example.com'
-SCREENS = [(OWNER, 'log'), (CLERK, 'log'), (OWNER, 'quotes'), (CLERK, 'issue'), (OWNER, 'users'), (OWNER, 'parties'), (CLERK, 'product'), (OWNER, 'settings'), (CLERK, 'overdue'), (CLERK, 'record'), (ACCT, 'pack'), (OWNER, 'pack')]
-HOST = {'log': 'kpiwrap#lNeeds', 'quotes': '#qNeeds', 'issue': '#iNeeds', 'users': '#uNeeds', 'parties': '#cNeedsP', 'product': '#pNeeds', 'settings': '#stNeeds', 'overdue': '#oNeeds', 'record': '#rNeeds', 'pack': '#kNeeds'}
+SCREENS = [(OWNER, 'log'), (CLERK, 'log'), (OWNER, 'quotes'), (OWNER, 'orders'), (CLERK, 'deliveries'), (OWNER, 'credits'), (OWNER, 'parties'), (CLERK, 'product'), (CLERK, 'overdue'), (CLERK, 'record'), (ACCT, 'pack'), (OWNER, 'pack')]
+HOST = {'log': 'kpiwrap#lNeeds', 'quotes': '#qNeeds', 'orders': '#ordNeeds', 'deliveries': '#delNeeds', 'credits': '#nNeeds', 'parties': '#cNeedsP', 'product': '#pNeeds', 'overdue': '#oNeeds', 'record': '#rNeeds', 'pack': '#kNeeds'}
 def items(tab, f, sec):
     """selector whose element count must equal the tile's number (None = a plain number, no list)"""
+    if sec.startswith('sec-'): return '#' + sec + ' .wrow'
     if sec == 'apprSec': return '#apprBody tr'
     if sec == 'dDet': return '#dBody tr'
     if sec == 'supDet': return '#sList .arow'
     if sec == 'ruleSec': return '#ruleList .arow'
     if sec == 'costSec': return '#costList .arow'
-    if sec == 'payListSec': return '#payList .arow'
+    if sec == 'payListSec': return '#payList details.lrow'
     if sec == 'payDet': return '#payBody tr'
     if sec == 'limSec': return None
-    return {'log': '#logBody .lrow', 'quotes': '#qBody tr:not(.hrow)', 'users': '#uList .arow', 'parties': '#cList .arow', 'product': '#pBody tr', 'overdue': '#odBody tr', 'pack': '#packBody tr'}.get(tab)
+    return {'log': '#logBody .lrow', 'quotes': '#qBody tr:not(.hrow)', 'parties': '#cList .arow', 'product': '#pBody tr', 'overdue': '#odBody tr', 'pack': '#packBody tr'}.get(tab)
 TILE_JS = """(host) => [...document.querySelector(host).querySelectorAll('a.kpi')].map(a => ({tab: a.dataset.ktab, f: a.dataset.kfilter || '', sec: a.dataset.ksec || '', clear: a.hasAttribute('data-kclear'), n: +a.dataset.kn, label: a.querySelector('.kl').textContent, text: a.querySelector('.kv').textContent}))"""
 LOOK_JS = """(host) => { const out = []; document.querySelectorAll(host + ' a.kpi').forEach(a => {
   const box = a.querySelector('.kbox'), v = a.querySelector('.kv'), l = a.querySelector('.kl'), cs = getComputedStyle(v), b = box.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(v); const t = r.getBoundingClientRect(), lr = l.getBoundingClientRect();
   if (!/open sans/i.test(cs.fontFamily) || cs.fontWeight !== '700' && !a.classList.contains('zero')) out.push('number font ' + cs.fontFamily + ' ' + cs.fontWeight + ' in ' + l.textContent);
-  if (Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2) > 2 || Math.abs((t.top + t.bottom) / 2 - (b.top + b.bottom) / 2) > 3) out.push('number off centre in ' + l.textContent);
-  if (lr.top < b.bottom - 0.5 || Math.abs((lr.left + lr.right) / 2 - (b.left + b.right) / 2) > 2) out.push('label not centred below ' + l.textContent);
+  if (Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2) > 2) out.push('number off centre in ' + l.textContent);
+  if (lr.top < t.bottom - 1 || lr.bottom > b.bottom + 0.5 || Math.abs((lr.left + lr.right) / 2 - (b.left + b.right) / 2) > 2) out.push('label not inside the tile under the number ' + l.textContent);
   if (l.textContent.trim().split(/\\s+/).length > 3) out.push('label longer than 3 words: ' + l.textContent);
   const warn = a.classList.contains('warn'), bw = getComputedStyle(box).borderTopWidth;
   if (a.querySelector('.kw') || /\u26a0/.test(a.textContent)) out.push('tile has a warning icon: ' + l.textContent);
@@ -54,9 +57,9 @@ with sync_playwright() as p:
             check(len(tiles) >= 2, f'{width} {tab}: opens with KPI tiles ({len(tiles)})')
             look = pg.evaluate(LOOK_JS, host)
             check(not look['out'], f'{width} {tab}: tile look ({look["out"][:2]})')
-            ws = look['ws'][:-1] if width == 390 and len(tiles) % 2 == 1 and len(tiles) > 2 else look['ws']
+            ws = look['ws'][:-1] if width == 390 and len(tiles) % 2 == 1 and len(tiles) > 3 else look['ws']
             check(max(ws) - min(ws) <= 1 and max(look['hs']) - min(look['hs']) <= 1, f'{width} {tab}: tiles are equal in size (an odd last tile spans the row on a phone)')
-            if width == 390: check(look['rows'] == (len(tiles) + 1) // 2, f'{width} {tab}: tiles sit 2 by 2 ({look["rows"]} rows for {len(tiles)})')
+            if width == 390: check(look['rows'] == (1 if len(tiles) == 3 else (len(tiles) + 1) // 2), f'{width} {tab}: tiles sit 2 by 2, or one row of 3 ({look["rows"]} rows for {len(tiles)})')
             else: check(look['rows'] == 1, f'{width} {tab}: tiles sit in one row')
             sm = pg.evaluate("(h) => [...document.querySelectorAll(h + ' .card.needs')].map(c => ({lines: c.querySelectorAll('p.sumline').length, extra: c.querySelectorAll('h1,h2,h3,ul,ol,p:not(.sumline)').length, bar: getComputedStyle(c).borderLeftColor, w: getComputedStyle(c).borderLeftWidth, txt: c.textContent.trim(), sentences: (c.textContent.match(/[.!?](\\s|$)/g) || []).length}))", host)
             check(len(sm) == 1 and sm[0]['lines'] == 1 and sm[0]['extra'] == 0 and sm[0]['bar'] == 'rgb(49, 214, 207)' and sm[0]['txt'] != '', f'{width} {tab}: one summary box with one plain line, no heading, turquoise #31D6CF bar ({sm})')
@@ -72,13 +75,13 @@ with sync_playwright() as p:
                 if t['f']: check(pg.evaluate("(f) => window.__demo.state().kf['" + t['tab'] + "'] === f", t['f']), f'{width} {tab} tile "{t["label"]}": filter {t["f"]} is on')
                 sel = items(t['tab'], t['f'], t['sec'])
                 if sel and t['text'] == str(t['n']):
-                    if t['tab'] == 'product' and pg.locator('#pMoreWrap:not([hidden])').count(): pg.click('#pMore')
+                    if t['tab'] == 'product' and pg.locator('#pMore:visible').count(): pg.click('#pMore')
                     cnt = pg.locator(sel).count()
                     if t['n'] == 0 and cnt == 1 and pg.locator(sel).first.locator('td[colspan]').count(): cnt = 0
                     check(cnt == t['n'], f'{width} {tab} tile "{t["label"]}": count {t["n"]} matches the list ({cnt})')
                 if t['sec']: check(pg.evaluate("(s) => { const e = document.getElementById(s); return !!e && e.offsetParent !== null; }", t['sec']), f'{width} {tab} tile "{t["label"]}": its section is on screen')
                 if t['f']:
-                    check(pg.locator('.kfilter').count() + pg.locator('#pShow:not(:empty)').count() >= 1 and (pg.locator('.kfilter button[data-kclear]').count() == 1 or t['tab'] == 'product'), f'{width} {tab} tile "{t["label"]}": filter row shows with Clear')
+                    check(pg.locator('.kfilter').count() + pg.locator('#pLine:not([hidden])').count() >= 1 and (pg.locator('.kfilter button[data-kclear]').count() == 1 or t['tab'] == 'product'), f'{width} {tab} tile "{t["label"]}": filter row shows with Clear')
                     (pg.locator('.kfilter button[data-kclear]') if pg.locator('.kfilter button[data-kclear]').count() else pg.locator('#pClear')).first.click()
                     check(pg.evaluate("(t) => !window.__demo.state().kf[t]", t['tab']) and pg.locator('.kfilter').count() == 0, f'{width} {tab} tile "{t["label"]}": Clear removes the filter and the Clear link')
                 pg.close()

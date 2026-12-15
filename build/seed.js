@@ -48,7 +48,7 @@ const invoiceSeeds = [
   { client: 'C02', due: 12, lines: [['BX-GIFT-S-WHT', 250], ['RB-SATIN-10-IVY', 50]], pays: [] },
   { client: 'C01', due: 19, lines: [['BX-KRAFT-S-NAT', 300], ['TP-TISSUE-50-WHT', 25]], pays: [] }
 ];
-const FIRST_SEED_SEQ = 36;
+const FIRST_SEED_SEQ = 1;
 const QTY_SCALE = 3;
 
 // Supplier invoices the "reader" found. check = the reader was unsure.

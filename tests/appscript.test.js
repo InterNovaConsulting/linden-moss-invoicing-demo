@@ -21,12 +21,12 @@ test('issue: takes the lock, numbers in order, writes log and register, saves co
   const h = loadApp(); const ctx = h.app.getContext_();
   fillForm(h, 'Aldwick Gifts', D, [['BX-KRAFT-M-NAT', 10, ''], ['RB-SATIN-10-RED', 3, '2.50']]);
   const inv = h.app.issueInvoice_(h.app.readIssueForm_(ctx), ctx);
-  assert.equal(inv.number, 'INV-2026-0046'); assert.equal(inv.docType, 'VAT invoice');
+  assert.equal(inv.number, 'INV-2026-0011'); assert.equal(inv.docType, 'VAT invoice');
   same(h.log.locks, [30000]); assert.equal(h.log.released, 1);
-  const log = h.sheets['Sales log'].values; assert.equal(log[log.length - 1][0], 'INV-2026-0046'); assert.equal(log.filter(r => r[0] === 'INV-2026-0046').length, 2);
-  const row = h.sheets['Sales log'].values.filter(r => r[0] === 'INV-2026-0046')[0];
+  const log = h.sheets['Sales log'].values; assert.equal(log[log.length - 1][0], 'INV-2026-0011'); assert.equal(log.filter(r => r[0] === 'INV-2026-0011').length, 2);
+  const row = h.sheets['Sales log'].values.filter(r => r[0] === 'INV-2026-0011')[0];
   assert.equal(row[10], 9.4); assert.equal(row[12], 1.88); assert.equal(row[13], 11.28);
-  assert.equal(regNumbers(h).pop(), 'INV-2026-0046'); assert.equal(h.log.props.LAST_SEQ_2026, '46');
+  assert.equal(regNumbers(h).pop(), 'INV-2026-0011'); assert.equal(h.log.props.LAST_SEQ_2026, '11');
   assert.equal(h.sheets['Invoice register'].values.pop()[9], false);
 });
 
@@ -47,7 +47,7 @@ test('issue: export invoice for an EU client has no VAT', () => {
 test('issue: if the counter is lost the log still prevents a repeat', () => {
   const h = loadApp({ props: {} }); const ctx = h.app.getContext_();
   fillForm(h, 'Aldwick Gifts', D, [['BX-KRAFT-S-NAT', 1, '']]);
-  assert.equal(h.app.issueInvoice_(h.app.readIssueForm_(ctx), ctx).number, 'INV-2026-0046');
+  assert.equal(h.app.issueInvoice_(h.app.readIssueForm_(ctx), ctx).number, 'INV-2026-0011');
   const h2 = loadApp({ props: { LAST_SEQ_2026: '60' } }); const c2 = h2.app.getContext_();
   fillForm(h2, 'Aldwick Gifts', D, [['BX-KRAFT-S-NAT', 1, '']]);
   assert.equal(h2.app.issueInvoice_(h2.app.readIssueForm_(c2), c2).number, 'INV-2026-0061');
@@ -68,52 +68,52 @@ test('issue: a failed write releases the lock and does not move the counter', ()
   assert.equal(h.log.released, 1); assert.equal(h.log.props.LAST_SEQ_2026, undefined);
 });
 
-test('menu issue: bad forms are refused with Fix messages and use no number', () => {
+test('menu issue: bad forms are refused with plain messages and use no number', () => {
   const h = loadApp();
   fillForm(h, 'Birchwell Gifts', D, [['NOPE-1', '', '0']]);
   const r = h.app.menuIssueInvoice();
   assert.equal(r, null); assert.equal(h.log.locks.length, 0); assert.equal(regNumbers(h).length, 10);
-  const msg = h.log.alerts.pop(); assert.match(msg, /no country set\. Fix:/); assert.match(msg, /not on the Product list\. Fix:/); assert.match(msg, /quantity is missing\. Fix:/);
+  const msg = h.log.alerts.pop(); assert.match(msg, /Set a country for/); assert.match(msg, /select a product code from the Product list/); assert.match(msg, /type the quantity/);
 });
 
 test('menu issue: a good form issues, clears the lines and tells the person', () => {
   const h = loadApp(); fillForm(h, 'Quayside Studio', D, [['TP-TISSUE-50-WHT', 5, '']]);
-  const inv = h.app.menuIssueInvoice(); assert.equal(inv.number, 'INV-2026-0046');
-  assert.match(h.log.alerts.pop(), /Issued INV-2026-0046/); assert.equal(h.sheets['Issue an invoice'].getRange(6, 1).getValue(), '');
+  const inv = h.app.menuIssueInvoice(); assert.equal(inv.number, 'INV-2026-0011');
+  assert.match(h.log.alerts.pop(), /Issued INV-2026-0011/); assert.equal(h.sheets['Issue an invoice'].getRange(6, 1).getValue(), '');
 });
 
 test('menu issue: busy lock gives a friendly message', () => {
   const h = loadApp({ lockBusy: true }); fillForm(h, 'Quayside Studio', D, [['TP-TISSUE-50-WHT', 5, '']]);
-  assert.equal(h.app.menuIssueInvoice(), null); assert.match(h.log.alerts.pop(), /No number was used\. Fix:/);
+  assert.equal(h.app.menuIssueInvoice(), null); assert.match(h.log.alerts.pop(), /wait a minute and try again/);
 });
 
 test('PDF: builds from the log, saves to the folder, writes the link back', () => {
   const h = loadApp({ props: { INVOICE_FOLDER_ID: 'folder123' } });
-  const file = h.app.saveInvoicePdf_('INV-2026-0041');
-  assert.equal(h.log.files.length, 1); assert.equal(h.log.files[0].folder, 'folder123'); assert.equal(h.log.files[0].blob.name, 'INV-2026-0041.pdf'); assert.equal(h.log.files[0].blob.type, 'application/pdf');
-  assert.match(h.log.files[0].blob.data, /Export invoice/); assert.match(file.getUrl(), /INV-2026-0041\.pdf/);
-  const reg = h.sheets['Invoice register'].values.filter(r => r[0] === 'INV-2026-0041')[0]; assert.match(reg[10], /^https:\/\/drive\.example\.com/);
+  const file = h.app.saveInvoicePdf_('INV-2026-0006');
+  assert.equal(h.log.files.length, 1); assert.equal(h.log.files[0].folder, 'folder123'); assert.equal(h.log.files[0].blob.name, 'INV-2026-0006.pdf'); assert.equal(h.log.files[0].blob.type, 'application/pdf');
+  assert.match(h.log.files[0].blob.data, /Export invoice/); assert.match(file.getUrl(), /INV-2026-0006\.pdf/);
+  const reg = h.sheets['Invoice register'].values.filter(r => r[0] === 'INV-2026-0006')[0]; assert.match(reg[10], /^https:\/\/drive\.example\.com/);
 });
 test('PDF: unknown number and missing folder setting give clear errors', () => {
   const h = loadApp({ props: { INVOICE_FOLDER_ID: 'f' } }); assert.throws(() => h.app.saveInvoicePdf_('INV-2026-9999'), /No invoice numbered/);
-  const h2 = loadApp(); assert.throws(() => h2.app.saveInvoicePdf_('INV-2026-0041'), /INVOICE_FOLDER_ID is not set\. Fix:/);
+  const h2 = loadApp(); assert.throws(() => h2.app.saveInvoicePdf_('INV-2026-0006'), /Add INVOICE_FOLDER_ID/);
 });
 
 test('Gmail draft: makes a DRAFT with the PDF attached and never sends', () => {
-  const h = loadApp(); h.app.createInvoiceDraft_('INV-2026-0039');
+  const h = loadApp(); h.app.createInvoiceDraft_('INV-2026-0004');
   assert.equal(h.log.drafts.length, 1); assert.equal(h.log.sent, 0);
-  const d = h.log.drafts[0]; assert.equal(d.to, 'mina.harlow@example.com'); assert.match(d.subject, /VAT invoice INV-2026-0039/);
+  const d = h.log.drafts[0]; assert.equal(d.to, 'mina.harlow@example.com'); assert.match(d.subject, /VAT invoice INV-2026-0004/);
   assert.equal(d.o.attachments.length, 1); assert.equal(d.o.attachments[0].type, 'application/pdf'); assert.match(d.body, /£1,200\.60/); assert.match(d.body, /due on 8 Dec 2026/);
 });
 test('Gmail draft: no email address means no draft', () => {
   const h = loadApp(); h.sheets['Clients and suppliers'].values.forEach(r => { if (r[0] === 'C01') r[4] = ''; });
-  assert.throws(() => h.app.createInvoiceDraft_('INV-2026-0039'), /no email address\. Fix:/); assert.equal(h.log.drafts.length, 0);
+  assert.throws(() => h.app.createInvoiceDraft_('INV-2026-0004'), /Add an email address/); assert.equal(h.log.drafts.length, 0);
 });
 
 test('number check from the menu: clean seed data, then a gap and a repeat', () => {
   const h = loadApp(); h.app.menuCheckNumbers(); assert.match(h.log.alerts.pop(), /No repeats and no gaps/);
   const reg = h.sheets['Invoice register']; reg.values.splice(3, 1); reg.values.push(reg.values[1].slice());
-  h.app.menuCheckNumbers(); const m = h.log.alerts.pop(); assert.match(m, /gap: INV-2026-0038/); assert.match(m, /repeat: INV-2026-0036/);
+  h.app.menuCheckNumbers(); const m = h.log.alerts.pop(); assert.match(m, /gap: INV-2026-0003/); assert.match(m, /repeat: INV-2026-0001/);
 });
 
 test('cash flow formulas: 13 rows, right sheets and columns, running balance chain', () => {
@@ -146,36 +146,36 @@ test('CSV layouts match what the code reads', () => {
 const payForm = (h, inv, date, amount, method) => { const sh = h.sheets['Record a payment']; sh.getRange('B2').setValue(inv); sh.getRange('B3').setValue(date); sh.getRange('B4').setValue(amount); sh.getRange('B5').setValue(method); };
 test('record a payment: part payment is kept, Payment ID is sequential, register not marked paid', () => {
   const h = loadApp(); const n = h.sheets['Payments'].values.length;
-  payForm(h, 'INV-2026-0038', new Date(2026, 11, 14), 200, 'Bank transfer');
+  payForm(h, 'INV-2026-0003', new Date(2026, 11, 14), 200, 'Bank transfer');
   const pay = h.app.recordPayment_(h.app.readPaymentForm_());
-  assert.equal(pay.id, 'P03'); assert.equal(pay.amountPence, 20000); assert.equal(h.sheets['Payments'].values.length, n + 1);
+  assert.equal(pay.id, 'PAY-2026-0003'); assert.equal(pay.amountPence, 20000); assert.equal(h.sheets['Payments'].values.length, n + 1);
   assert.equal(h.log.locks.length, 1); assert.equal(h.log.released, 1);
-  const reg = h.sheets['Invoice register'].values.find(r => r[0] === 'INV-2026-0038'); assert.equal(reg[9], false);
+  const reg = h.sheets['Invoice register'].values.find(r => r[0] === 'INV-2026-0003'); assert.equal(reg[9], false);
 });
 test('record a payment: the last part marks the invoice Paid, and a repeat is refused', () => {
   const h = loadApp();
-  const owed = h.app.outstandingPence(h.app.readInvoices_().find(i => i.number === 'INV-2026-0037'), h.app.readPayments_());
+  const owed = h.app.outstandingPence(h.app.readInvoices_().find(i => i.number === 'INV-2026-0002'), h.app.readPayments_());
   assert.equal(owed, 77080);
-  payForm(h, 'INV-2026-0037', new Date(2026, 11, 14), 770.80, 'Card'); h.app.recordPayment_(h.app.readPaymentForm_());
-  assert.equal(h.sheets['Invoice register'].values.find(r => r[0] === 'INV-2026-0037')[9], true);
-  payForm(h, 'INV-2026-0037', new Date(2026, 11, 14), 1, 'Card');
-  assert.throws(() => h.app.recordPayment_(h.app.readPaymentForm_()), /already paid in full\. Fix:/);
+  payForm(h, 'INV-2026-0002', new Date(2026, 11, 14), 770.80, 'Card'); h.app.recordPayment_(h.app.readPaymentForm_());
+  assert.equal(h.sheets['Invoice register'].values.find(r => r[0] === 'INV-2026-0002')[9], true);
+  payForm(h, 'INV-2026-0002', new Date(2026, 11, 14), 1, 'Card');
+  assert.throws(() => h.app.recordPayment_(h.app.readPaymentForm_()), /is paid in full/);
 });
 test('record a payment: bad forms are refused and write nothing', () => {
   const h = loadApp(); const n = h.sheets['Payments'].values.length;
-  payForm(h, 'INV-2026-0037', new Date(2026, 11, 14), 9999, 'Card');
-  assert.throws(() => h.app.recordPayment_(h.app.readPaymentForm_()), /more than the £770\.80 still owed/);
+  payForm(h, 'INV-2026-0002', new Date(2026, 11, 14), 9999, 'Card');
+  assert.throws(() => h.app.recordPayment_(h.app.readPaymentForm_()), /£770\.80 or less/);
   payForm(h, '', '', '', ''); h.app.menuRecordPayment(); const m = h.log.alerts.pop();
-  assert.match(m, /No invoice chosen\. Fix:/); assert.match(m, /date is missing/); assert.match(m, /No payment method chosen/);
+  assert.match(m, /Select the invoice/); assert.match(m, /Pick a real payment date/); assert.match(m, /Select how the money was paid/);
   assert.equal(h.sheets['Payments'].values.length, n); assert.equal(h.log.locks.length, 0);
 });
 test('reminder drafts: only drafts, one per late invoice, none for clients without an email', () => {
   const h = loadApp(); h.sheets['Clients and suppliers'].values.forEach(r => { if (r[0] === 'C06') r[4] = ''; });
   const r = h.app.createReminderDrafts_();
   assert.equal(h.log.sent, 0); assert.equal(h.log.drafts.length, r.made.length);
-  assert.deepEqual(JSON.parse(JSON.stringify(r.made.sort())), ['INV-2026-0037', 'INV-2026-0039']);
-  assert.deepEqual(JSON.parse(JSON.stringify(r.skipped)), ['INV-2026-0036']);
-  const d = h.log.drafts.find(x => /0037/.test(x.subject)); assert.match(d.subject, /^Overdue: invoice INV-2026-0037/); assert.match(d.body, /£770\.80/);
+  assert.deepEqual(JSON.parse(JSON.stringify(r.made.sort())), ['INV-2026-0002', 'INV-2026-0004']);
+  assert.deepEqual(JSON.parse(JSON.stringify(r.skipped)), ['INV-2026-0001']);
+  const d = h.log.drafts.find(x => /0002/.test(x.subject)); assert.match(d.subject, /^Overdue: invoice INV-2026-0002/); assert.match(d.body, /£770\.80/);
   assert.equal(d.to, 'abel.crane@example.com');
 });
 const importSheet = (h, text) => { const sh = h.sheets['Price list import']; sh.values = text.trim().split('\n').map(l => l.split(',')); };
@@ -193,7 +193,7 @@ test('price import: a bad list changes nothing, a good list updates the Product 
 test('reports: ageing, VAT summary, sales and month-end sheets are built from the data', () => {
   const h = loadApp(); const r = h.app.buildReports_('2026-12');
   assert.equal(r.ageing.bands['61-90'].count + r.ageing.bands['90+'].count, 1); assert.equal(r.ageing.bands['31-60'].pence, 77080);
-  const ag = h.sheets['Aged receivables'].values; assert.equal(ag[0][0], 'Invoice no'); assert.equal(ag[1][0], 'INV-2026-0036'); assert.equal(ag[1][5], '61-90 days overdue');
+  const ag = h.sheets['Aged receivables'].values; assert.equal(ag[0][0], 'Invoice no'); assert.equal(ag[1][0], 'INV-2026-0001'); assert.equal(ag[1][5], '61-90 days overdue');
   const pack = h.sheets['Month-end pack'].values; assert.equal(pack[0][3], 'Status'); assert.equal(pack.length, 9);
   assert.equal(pack.find(x => x[0] === 'Aged receivables')[3], 'Needs a fix');
   assert.equal(h.sheets['VAT summary'].values[0][1], '2026-12'); assert.equal(h.sheets['VAT summary'].values.slice(-1)[0][0], 'Net VAT due'); assert.ok(h.sheets['VAT summary'].values.some(v => v[0] === 'Output VAT') && h.sheets['VAT summary'].values.some(v => v[0] === 'Input VAT'));
@@ -205,7 +205,7 @@ test('pack email: refuses until every item is ready, then makes a draft and send
   const h = loadApp({ props: { ACCOUNTANT_EMAIL: 'accountant@example.com' } });
   h.app.menuDraftPackEmail();
   const first = h.log.alerts.pop(), made = h.log.drafts.length;
-  if (/Not ready yet|3 of 6|of 6/.test(String(first)) && made === 0) assert.match(String(first), /Fix:/);
+  if (/Not ready yet|3 of 6|of 6/.test(String(first)) && made === 0) assert.doesNotMatch(String(first), /Fix:|Problem:/);
   else { assert.equal(h.log.drafts[0].to, 'accountant@example.com'); }
   assert.equal(h.log.sent, 0);
 });
@@ -216,9 +216,9 @@ test('product images: Drive folder check finds missing files, wrong types, big f
   for (let i = 1; i < sh.values.length; i++) sh.values[i][col] = '';
   sh.values[1][col] = 'BX-KRAFT-M-NAT.jpg'; sh.values[2][col] = 'GONE.jpg';
   const p = h.app.checkProductImages_();
-  assert.equal(p.length, 2); assert.match(p[0], /GONE\.jpg is not in the Product images folder\. Fix:/); assert.match(p[1], /SPARE\.png matches no row\. Fix:/);
+  assert.equal(p.length, 2); assert.match(p[0], /upload the image file GONE\.jpg to the Product images folder/); assert.match(p[1], /exact file name SPARE\.png/);
   const h2 = loadApp({ imageFiles: [] });
-  assert.throws(() => h2.app.checkProductImages_(), /PRODUCT_IMAGE_FOLDER_ID is not set\. Fix:/);
+  assert.throws(() => h2.app.checkProductImages_(), /Add PRODUCT_IMAGE_FOLDER_ID/);
 });
 
 /* ---------- the server checks the role on every call ---------- */
@@ -265,7 +265,7 @@ test('server: the Users tab is protected for the owner only', () => {
 test('server: credit note needs a reason, is stored on Payments, and reduces what is owed', () => {
   const h = loadApp({ user: 'sam.moss@example.com' });
   const inv = h.app.readInvoices_().find(i => h.app.outstandingPence(i, h.app.readPayments_()) > 0);
-  assert.throws(() => h.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: '' }), /reason is empty/);
+  assert.throws(() => h.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: '' }), /Say why the invoice is being credited/);
   const before = h.app.outstandingPence(inv, h.app.readPayments_());
   const c = h.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: 'Damaged in transit' });
   assert.equal(c.method, 'Credit note');
@@ -276,8 +276,8 @@ test('server: credit note needs a reason, is stored on Payments, and reduces wha
 });
 test('server: reviewing a month locks it for new payments, credit notes still work, adjustments are owner only', () => {
   const h = loadApp({ user: 'r.patel@example.com' });
-  assert.throws(() => h.app.reviewPack_('2026-12', 'Checked'), /review this pack from 31 Dec 2026/);
-  assert.throws(() => h.app.reviewPack_('2026-12', '', true), /needs a reason/);
+  assert.throws(() => h.app.reviewPack_('2026-12', 'Checked'), /Wait until 31 Dec 2026/);
+  assert.throws(() => h.app.reviewPack_('2026-12', '', true), /Say why the month is closing/);
   const rv = h.app.reviewPack_('2026-12', 'Checked the open items with Hannah', true);
   assert.equal(rv.by, 'R. Patel');
   assert.equal(h.sheets['Month-end reviews'].values.length, 2);
@@ -289,6 +289,6 @@ test('server: reviewing a month locks it for new payments, credit notes still wo
   assert.throws(() => clerk.app.reviewPack_('2026-12', 'x'), /You don't have access/);
   assert.throws(() => h.app.adjustPack_('2026-12', '5.00', 'x'), /You don't have access/);
   const owner = loadApp({ user: 'hannah.linden@example.com' });
-  assert.throws(() => owner.app.adjustPack_('2026-12', '5.00', ''), /reason is empty/);
+  assert.throws(() => owner.app.adjustPack_('2026-12', '5.00', ''), /Say why the pack is being adjusted/);
   assert.equal(owner.app.adjustPack_('2026-12', '5.00', 'Bank fee').amountPence, 500);
 });

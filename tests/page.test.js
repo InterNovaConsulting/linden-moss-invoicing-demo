@@ -13,7 +13,7 @@ test('page seed matches a fresh build from build/seed.js', () => {
 test('seed: invoice numbers are in order with no gaps or repeats, and match the CSV', () => {
   const { build } = require('../build/build.js'); const S = build(); const nums = S.invoices.map(i => i.number);
   assert.deepEqual(JSON.parse(JSON.stringify(C.findNumberProblems(nums))), []);
-  const seqs = nums.map(n => C.parseInvoiceNumber(n).seq); assert.deepEqual(seqs, [36, 37, 38, 39, 40, 41, 42, 43, 44, 45]);
+  const seqs = nums.map(n => C.parseInvoiceNumber(n).seq); assert.deepEqual(seqs, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const issue = S.invoices.map(i => i.issueDate); assert.deepEqual(issue.slice().sort(), issue);
   assert.deepEqual(csvValues('invoice_register.csv').slice(1).map(r => r[0]), nums);
   S.invoices.forEach(i => assert.equal(i.totals.net + i.totals.vat, i.totals.gross));

@@ -169,6 +169,39 @@ function dueDate(issueIso, termsText) {
   return addDays(issueIso, days);
 }
 
+/* ---------- Document numbers: PREFIX-YYYY-NNNN, one sequence per type and year ---------- */
+var DOC_PREFIX = { quote: 'QUO', order: 'ORD', delivery: 'DN', invoice: 'INV', payment: 'PAY', credit: 'CN' };
+function formatDocNumber(prefix, year, seq) {
+  var s = String(seq);
+  while (s.length < 4) s = '0' + s;
+  return prefix + '-' + year + '-' + s;
+}
+function parseDocNumber(prefix, text) {
+  var m = new RegExp('^' + prefix + '-(\\d{4})-(\\d{4,})$').exec(String(text || '').trim());
+  return m ? { year: +m[1], seq: parseInt(m[2], 10) } : null;
+}
+/** The next number for a type and year: one more than the highest number already used, so a number is never reused, even after a cancel. */
+function nextDocNumber(prefix, year, existingNumbers) {
+  var top = 0;
+  (existingNumbers || []).forEach(function (n) { var p = parseDocNumber(prefix, n); if (p && p.year === year && p.seq > top) top = p.seq; });
+  return formatDocNumber(prefix, year, top + 1);
+}
+/** Repeats, bad formats and gaps in a list of numbers of one type. Each year must run 1, 2, 3 with nothing missing. */
+function checkDocSequence(prefix, numbers) {
+  var out = [], seen = {}, byYear = {};
+  (numbers || []).forEach(function (n) {
+    var p = parseDocNumber(prefix, n);
+    if (!p) { out.push({ type: 'badformat', number: n }); return; }
+    if (seen[n]) { out.push({ type: 'repeat', number: n }); return; }
+    seen[n] = true; (byYear[p.year] = byYear[p.year] || []).push(p.seq);
+  });
+  Object.keys(byYear).forEach(function (y) {
+    var seqs = byYear[y], top = Math.max.apply(null, seqs);
+    for (var i = 1; i <= top; i++) if (seqs.indexOf(i) < 0) out.push({ type: 'gap', number: formatDocNumber(prefix, +y, i) });
+  });
+  return out;
+}
+
 /* ---------- Invoice numbers ---------- */
 
 function formatInvoiceNumber(year, seq) {
@@ -238,28 +271,27 @@ function checkInvoice(input, ctx) {
   var errs = [];
   function add(line, text) { errs.push({ line: line, text: text }); }
 
-  if (String(input.taxPoint || '').trim() && !normaliseDate(input.taxPoint)) add(0, 'The tax point is not a real date. Fix: pick a date like 14 Dec 2026, or leave it empty to use the invoice date.');
   var client = findByKey(ctx.clients, 'id', input.clientId);
   if (!input.clientId) {
-    add(0, 'No client chosen. Fix: pick a client from the list.');
+    add(0, 'Select a client.');
   } else if (!client) {
-    add(0, 'That client is not on the Clients and suppliers tab. Fix: pick one from the list or add them first.');
+    add(0, 'Select a client from your contacts, or add them in Admin first.');
   } else {
     if (!docTypeFor(client.country)) {
-      add(0, client.name + ' has no country set. Fix: pick a country from the list on the Clients and suppliers tab.');
+      add(0, 'Set a country for ' + client.name + ' in Admin.');
     }
     if (parseTerms(client.terms) === null) {
-      add(0, client.name + ' has payment terms we cannot read. Fix: write them like "30 days" or "Due on receipt".');
+      add(0, 'Write the payment terms for ' + client.name + ' like "30 days" in Admin.');
     }
   }
 
   var issue = normaliseDate(input.issueDate);
   if (!issue) {
-    add(0, 'The invoice date is missing or is not a real date. Fix: pick a date such as 2026-12-14.');
+    add(0, 'Pick a real invoice date, such as 2026-12-14.');
   } else if (ctx.today) {
     var age = daysBetween(issue, ctx.today);
-    if (age < 0) add(0, 'The invoice date is in the future. Fix: use today\'s date or an earlier one.');
-    else if (age > 30) add(0, 'The invoice date is more than 30 days ago. Fix: use a recent date so the number order stays sensible.');
+    if (age < 0) add(0, 'Use today\'s date or an earlier one as the invoice date.');
+    else if (age > 30) add(0, 'Use an invoice date within the last 30 days.');
   }
 
   var used = 0;
@@ -268,45 +300,37 @@ function checkInvoice(input, ctx) {
     var n = i + 1;
     var skuText = String(ln.sku === undefined || ln.sku === null ? '' : ln.sku).trim();
     var qtyText = String(ln.qty === undefined || ln.qty === null ? '' : ln.qty).trim();
-    var priceText = String(ln.price === undefined || ln.price === null ? '' : ln.price).trim();
-    if (skuText === '' && qtyText === '' && priceText === '') return; // empty row, ignore
+    if (skuText === '' && qtyText === '') return; // empty row, ignore
     used++;
     var prod = null;
     if (skuText === '') {
-      add(n, 'Line ' + n + ': no product chosen. Fix: pick a product code from the list.');
+      add(n, 'Line ' + n + ': select a product code from the list.');
     } else {
       prod = findByKey(ctx.products, 'sku', skuText);
-      if (!prod) add(n, 'Line ' + n + ': "' + skuText + '" is not on the Product list. Fix: pick a code from the list or add the product first.');
+      if (!prod) add(n, 'Line ' + n + ': select a product code from the Product list instead of "' + skuText + '", or add it in Admin first.');
       else {
         var key = prod.sku.toLowerCase();
-        if (seenSku[key]) add(n, 'Line ' + n + ': ' + prod.sku + ' is already on line ' + seenSku[key] + '. Fix: combine them into one line.');
+        if (seenSku[key]) add(n, 'Line ' + n + ': combine ' + prod.sku + ' with line ' + seenSku[key] + ' into one line.');
         else seenSku[key] = n;
         if (typeof prod.vatRate !== 'number' || !isFinite(prod.vatRate) || prod.vatRate < 0) {
-          add(n, 'Line ' + n + ': ' + prod.sku + ' has no VAT rate. Fix: add one on the Product list.');
+          add(n, 'Line ' + n + ': add a VAT rate for ' + prod.sku + ' in Admin.');
         }
       }
     }
     var q = parseQty(qtyText);
     if (!q.ok) {
       var why = {
-        missing: 'quantity is missing. Fix: type how many, for example 12.',
-        notnumber: 'quantity "' + qtyText + '" is not a number. Fix: type digits only, for example 12.',
-        notwhole: 'quantity must be a whole number. Fix: round it, for example 12.',
-        toosmall: 'quantity must be at least 1. Fix: type 1 or more.',
-        toobig: 'quantity is too large (over ' + MAX_QTY + '). Fix: check for a typing slip.'
+        missing: 'type the quantity, for example 12.',
+        notnumber: 'type the quantity in digits only, for example 12.',
+        notwhole: 'type the quantity as a whole number, for example 12.',
+        toosmall: 'type a quantity of 1 or more.',
+        toobig: 'type a quantity of ' + MAX_QTY + ' or less.'
       }[q.reason];
       add(n, 'Line ' + n + ': ' + why);
     }
-    if (priceText !== '') {
-      var pp = toPence(priceText);
-      if (pp === null) add(n, 'Line ' + n + ': unit price "' + priceText + '" is not an amount. Fix: type it like 4.50.', 'price');
-      else if (pp <= 0) add(n, 'Line ' + n + ': unit price is zero or less. Fix: type the real unit price, or clear the box to use the Product list unit price.');
-      else if (prod && pp !== prod.pricePence && !String(input.priceReason || '').trim()) add(n, 'Line ' + n + ': the price is not the list price. Fix: say why in "Reason for the price change". The owner has to approve it.');
-    } else if (prod && prod.pricePence <= 0) {
-      add(n, 'Line ' + n + ': the Product list unit price for ' + prod.sku + ' is zero. Fix: type a unit price here or correct the Product list.');
-    }
+    if (prod && !(prod.pricePence > 0)) add(n, 'Line ' + n + ': add a price for ' + prod.sku + ' in Admin.', 'price');
   });
-  if (used === 0) add(0, 'Line 1 is empty: add a product or remove the line');
+  if (used === 0) add(0, 'Add a product on line 1, or remove the line.');
   return errs;
 }
 
@@ -321,9 +345,8 @@ function lineAmountPence(ln, ctx) {
   var prod = findByKey(ctx.products, 'sku', String(ln.sku || '').trim());
   var q = parseQty(ln.qty);
   if (!prod || !q.ok) return null;
-  var priceText = String(ln.price === undefined || ln.price === null ? '' : ln.price).trim();
-  var unit = priceText === '' ? prod.pricePence : toPence(priceText);
-  if (unit === null || unit <= 0) return null;
+  var unit = prod.pricePence;
+  if (!(unit > 0)) return null;
   return q.value * unit;
 }
 
@@ -353,17 +376,11 @@ function buildInvoice(input, ctx, number) {
     if (skuText === '' && String(ln.qty || '').trim() === '') return;
     var prod = findByKey(ctx.products, 'sku', skuText);
     var qty = parseQty(ln.qty).value, list = prod.pricePence, unit = list, dis = null;
-    var priceText = String(ln.price === undefined || ln.price === null ? '' : ln.price).trim();
-    if (priceText === '') {
-      var rule = bestDiscountRule(ctx.settings, client.id, qty);
-      if (rule) { unit = Math.round(list * (100 - rule.pct) / 100); dis = { pct: rule.pct, reason: rule.reason, kind: rule.kind, ruleId: rule.id }; }
-    } else {
-      unit = toPence(priceText);
-      if (unit !== list) dis = { pct: list ? Math.round((list - unit) * 1000 / list) / 10 : 0, reason: String(input.priceReason || '').trim(), kind: 'manual', ruleId: '' };
-    }
+    var rule = bestDiscountRule(ctx.settings, client.id, qty);
+    if (rule) { unit = Math.round(list * (100 - rule.pct) / 100); dis = { pct: rule.pct, reason: rule.reason, kind: rule.kind, ruleId: rule.id }; }
     var a = lineAmounts(qty, unit, prod.vatRate, chargeVat);
     var rate = chargeVat ? prod.vatRate : 0;
-    var ln2 = { sku: prod.sku, description: prod.name, qty: qty, unitPence: dis ? list : unit, ratePct: rate, net: a.net, vat: a.vat, gross: a.gross };
+    var ln2 = { sku: prod.sku, description: productName(prod), qty: qty, unitPence: dis ? list : unit, ratePct: rate, net: a.net, vat: a.vat, gross: a.gross };
     if (dis) { ln2.listNet = qty * list; ln2.discountPence = qty * list - a.net; ln2.discountPct = dis.pct; ln2.discountReason = dis.reason; ln2.discountKind = dis.kind; ln2.discountRule = dis.ruleId; ln2.chargedUnitPence = unit; }
     lines.push(ln2);
     totals.net += a.net; totals.vat += a.vat; totals.gross += a.gross;
@@ -379,11 +396,9 @@ function buildInvoice(input, ctx, number) {
     dueDate: dueDate(issue, client.terms),
     terms: client.terms,
     client: { id: client.id, name: client.name, email: client.email || '', country: client.country, address: client.address || '' },
-    taxPoint: normaliseDate(input.taxPoint) || issue,
     lines: lines,
     totals: totals,
     vatSummary: rates,
-    priceReason: String(input.priceReason || '').trim(),
     cashDiscount: ctx.settings && ctx.settings.cashDiscount && ctx.settings.cashDiscount.pct > 0 ? { pct: ctx.settings.cashDiscount.pct, days: ctx.settings.cashDiscount.days } : null
   };
 }
@@ -436,7 +451,7 @@ function renderInvoiceHtml(inv) {
   }
   return '<div class="inv">' + invStyle_() +
     '<div class="top"><div><h2>' + escapeHtml(inv.docType) + '</h2><div><strong>' + escapeHtml(inv.number) + '</strong></div>' +
-    '<div>Date of issue: ' + formatUK(inv.issueDate) + '</div><div>Tax point: ' + formatUK(inv.taxPoint || inv.issueDate) + '</div><div>Payment due: ' + formatUK(inv.dueDate) + ' (' + escapeHtml(inv.terms) + ')</div></div>' +
+    '<div>Date of issue: ' + formatUK(inv.issueDate) + '</div><div>Payment due: ' + formatUK(inv.dueDate) + ' (' + escapeHtml(inv.terms) + ')</div></div>' +
     '<div><strong>' + escapeHtml(COMPANY.name) + '</strong><br>' + COMPANY.address.map(escapeHtml).join('<br>') + '<br>' + escapeHtml(COMPANY.vatNo) + '</div></div>' +
     '<div><strong>Bill to</strong><br>' + escapeHtml(inv.client.name) + (inv.client.address ? '<br>' + String(inv.client.address).split('|').map(escapeHtml).join('<br>') : '') + '<br>' + escapeHtml(inv.client.country) + '</div>' +
     '<div><table class="items"><thead><tr><th>Product code</th><th class="d">Description</th><th class="n">Quantity</th><th class="n">Unit price excl. VAT</th>' + (isTax ? '<th class="n">VAT rate</th>' : '') + '<th class="n">Amount excl. VAT</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
@@ -470,9 +485,9 @@ function renderCreditNoteHtml(c, inv) {
 function buildCashflow(opts) {
   var problems = [];
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Today\'s date is not a real date. Fix: pick a date such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Pick a real date for today, such as 2026-12-14.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
-  if (open === null) return { ok: false, problems: ['The opening balance is not an amount. Fix: type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  if (open === null) return { ok: false, problems: ['Type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var n = opts.days || CASHFLOW_DAYS;
   var days = [];
   for (var i = 0; i < n; i++) days.push({ date: addDays(today, i), items: [], inPence: 0, outPence: 0, closingPence: 0 });
@@ -482,8 +497,8 @@ function buildCashflow(opts) {
     var due = normaliseDate(it.due); if (due && opts.settle) due = settleDate(due, it.kind, today);
     var amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount);
     var name = it.label || it.id || 'An item';
-    if (!due) { problems.push(name + ' has no usable due date. Fix: enter a real date. It is left out until then.'); return; }
-    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ' has an amount that is missing or not above zero. Fix: enter the amount. It is left out until then.'); return; }
+    if (!due) { problems.push(name + ': enter a real due date.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
     var copy = { id: it.id, kind: it.kind, label: it.label, due: due, amountPence: amt, check: !!it.check, cat: it.cat, src: it.src };
     var d = daysBetween(today, due);
     if (d < 0 && opts.overdueSuppliers && it.kind === 'out') { copy.overdueBill = true; days[0].items.push(copy); }
@@ -516,11 +531,11 @@ var FORECAST_WEEKS = 13;
 var DEFAULT_MINIMUM_PENCE = 50000;
 function buildWeekly(opts) {
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Today\'s date is not a real date. Fix: pick a date such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Pick a real date for today, such as 2026-12-14.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
-  if (open === null) return { ok: false, problems: ['The opening balance is not an amount. Fix: type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  if (open === null) return { ok: false, problems: ['Type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
-  if (min === null || min < 0) return { ok: false, problems: ['The minimum cash balance is not an amount. Fix: type an amount like 500 or 500.00.'] };
+  if (min === null || min < 0) return { ok: false, problems: ['Type an amount like 500 or 500.00.'] };
   var n = opts.weeks || FORECAST_WEEKS, weeks = [], i, problems = [];
   for (i = 0; i < n; i++) weeks.push({ index: i, start: addDays(today, i * 7), end: addDays(today, i * 7 + 6),
     customers: 0, otherIn: 0, receipts: 0, suppliers: 0, overdueOut: 0, vat: 0, otherOut: 0, payments: 0, net: 0, opening: 0, closing: 0, checks: 0 });
@@ -528,8 +543,8 @@ function buildWeekly(opts) {
   (opts.items || []).forEach(function (it) {
     if (it.paid) return;
     var due = normaliseDate(it.due), amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount), name = it.label || it.id || 'An item';
-    if (!due) { problems.push(name + ' has no usable due date. Fix: enter a real date. It is left out until then.'); return; }
-    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ' has an amount that is missing or not above zero. Fix: enter the amount. It is left out until then.'); return; }
+    if (!due) { problems.push(name + ': enter a real due date.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
     if (due && opts.settle) due = settleDate(due, it.kind, today);
     var d = daysBetween(today, due);
     if (d < 0) {
@@ -595,14 +610,14 @@ function outstandingPence(inv, payments) { return inv.totals.gross - paidPence(i
 function isCreditNote(p) { return p.method === CREDIT_METHOD; }
 function isWaiting(x) { return !!(x && !x.void && x.approval && x.approval.status === 'Waiting'); }
 /** The owner can send an item back to the clerk with a reason. It stays out of the reports until it is approved. */
-function isSentBack(x) { return !!(x && !x.void && x.approval && x.approval.status === 'Sent back'); }
+function isSentBack(x) { return !!(x && !x.void && x.approval && x.approval.status === 'Changes requested'); }
 function isHeld(x) { return isWaiting(x) || isSentBack(x); }
-/** Returns a copy of the approval, marked Sent back. A reason is required. */
+/** Returns a copy of the approval, marked Changes requested. A reason is required. */
 function sendBack(approval, reason, by, date) {
   var why = String(reason || '').trim();
-  if (!why) return { ok: false, problems: ['Sending back needs a reason. Fix: say what the clerk should change.'] };
+  if (!why) return { ok: false, problems: ['Say what the clerk should change.'] };
   var a = {}; Object.keys(approval || {}).forEach(function (k) { a[k] = approval[k]; });
-  a.status = 'Sent back'; a.reason = why; a.by = by; a.date = date;
+  a.status = 'Changes requested'; a.reason = why; a.by = by; a.date = date;
   return { ok: true, problems: [], approval: a };
 }
 /** Invoices that count in the reports: not void and not waiting for approval. */
@@ -611,46 +626,122 @@ function reportInvoices(invoices) { return (invoices || []).filter(function (i) 
 function invoiceStatus(inv, payments, today) {
   if (inv.void) return inv.void.withdrawn ? 'Withdrawn' : 'Void';
   if (isWaiting(inv)) return 'Waiting for approval';
-  if (isSentBack(inv)) return 'Sent back';
+  if (isSentBack(inv)) return 'Changes requested';
   var paid = 0, credit = 0;
   (payments || []).forEach(function (p) { if (p.invoice === inv.number && !p.pending) { if (isCreditNote(p)) credit += p.amountPence; else paid += p.amountPence; } });
   if (inv.totals.gross - paid - credit <= 0) return credit > 0 ? 'Credited' : 'Paid';
   if (today && inv.dueDate < today) return 'Overdue';
   if (paid > 0 || credit > 0) return 'Part paid';
-  return inv.sentAt ? 'Sent' : 'Issued';
+  return inv.sentAt ? 'Sent' : 'Generated';
 }
 var CREDIT_METHOD = 'Credit note';
 /** The life of an invoice, in order. Used by the screens and the README. */
 var INVOICE_STATUSES = [
-  { name: 'Draft', means: 'Saved but not issued yet. No invoice number.', next: 'Sales (clerk or owner)', buttons: 'Issue invoice, Delete draft', goes: 'Becomes Issued, or Waiting for approval, and gets the next number.' },
-  { name: 'Waiting for approval', means: 'Issued by the clerk, and over the approval limit or with a changed price. Not counted in reports yet.', next: 'Owner', buttons: 'Approve, Send back, Void (owner); Withdraw (clerk)', goes: 'Becomes Issued once the owner approves it, Sent back, Void or Withdrawn. The owner and the date are kept.' },
-  { name: 'Sent back', means: 'The owner sent it back to the clerk with a reason. It keeps its number and stays out of the reports.', next: 'Sales (clerk)', buttons: 'Edit and resubmit, Withdraw (clerk); Void (owner)', goes: 'Becomes Waiting for approval again when the clerk resubmits it, or Void (owner) or Withdrawn (clerk) if it is not needed.' },
-  { name: 'Issued', means: 'Numbered and ready to send. Not sent yet.', next: 'Sales (clerk or owner)', buttons: 'Print or save as PDF, Make Gmail draft, Mark as sent, Void', goes: 'Sent, once someone chooses Mark as sent. A Gmail draft does not count as sent.' },
-  { name: 'Sent', means: 'Marked as sent, with the date and who sent it, and inside its payment terms.', next: 'The client pays', buttons: 'Print or save as PDF, Record a payment, Credit note, Void', goes: 'Part paid, Paid, Overdue, Credited or Void.' },
-  { name: 'Part paid', means: 'Some money has arrived. Some is still owed.', next: 'Payments (clerk or owner)', buttons: 'Record a payment, Credit note', goes: 'Paid, Overdue or Credited.' },
-  { name: 'Overdue', means: 'Past its due date and still owed.', next: 'Payments (clerk or owner)', buttons: 'Send reminder, Log call, Record a payment', goes: 'Paid or Credited. Shown in Aged receivables.' },
+  { name: 'Waiting for approval', means: 'Generated by the clerk and over the approval limit. Not counted in reports yet.', next: 'Owner', buttons: 'Approve, Request changes, Void (owner); Withdraw (clerk)', goes: 'Becomes Generated once the owner approves it, Changes requested, Void or Withdrawn. The owner and the date are kept.' },
+  { name: 'Changes requested', means: 'The owner sent it back to the clerk with a reason. It keeps its number and stays out of the reports.', next: 'Sales (clerk)', buttons: 'Resubmit, Withdraw (clerk); Void (owner)', goes: 'Becomes Waiting for approval again when the clerk resubmits it, or Void (owner) or Withdrawn (clerk) if it is not needed.' },
+  { name: 'Generated', means: 'Numbered and final, but not yet sent to the client. It was made from a delivered delivery note.', next: 'Sales (clerk or owner)', buttons: 'Print or save as PDF, Make Gmail draft, Mark as sent, Void', goes: 'Sent, once someone chooses Mark as sent. A Gmail draft does not count as sent.' },
+  { name: 'Sent', means: 'Emailed or given to the client, with the date and who sent it, and inside its payment terms.', next: 'The client pays', buttons: 'Print or save as PDF, Record payment, Credit note, Void', goes: 'Part paid, Paid, Overdue, Credited or Void.' },
+  { name: 'Part paid', means: 'Some money has arrived. Some is still owed. It sits with the Sent invoices.', next: 'Payments (clerk or owner)', buttons: 'Record payment, Credit note', goes: 'Paid, Overdue or Credited.' },
+  { name: 'Overdue', means: 'Past its due date and still owed.', next: 'Payments (clerk or owner)', buttons: 'Send reminder, Log call, Record payment', goes: 'Paid or Credited. Shown in Aged receivables.' },
   { name: 'Paid', means: 'Everything owed has been received.', next: 'Nobody', buttons: 'None', goes: 'Counted in Payments received in the month-end pack.' },
   { name: 'Credited', means: 'Cancelled in full or part by a credit note. A reason is always kept. Credit notes need the owner to approve them.', next: 'Owner approves', buttons: 'Approve credit note', goes: 'Counted in Credit notes and adjustments in the month-end pack.' },
-  { name: 'Withdrawn', means: 'The clerk took back an invoice that had a number but was never approved (waiting or sent back), with a reason. The record and its number are kept, never deleted, so every number is accounted for.', next: 'Sales (clerk or owner), if the work is still needed', buttons: 'Copy to a new invoice', goes: 'Left out of every report. A copy gets the next number.' },
-  { name: 'Void', means: 'Cancelled by the owner with a reason, before any payment. The number stays on the Sales log.', next: 'Sales (clerk or owner), if the work is still needed', buttons: 'Copy to a new invoice', goes: 'Left out of every report. A copy is a new draft form that gets the next number.' }
+  { name: 'Withdrawn', means: 'The clerk took back an invoice that had a number but was never approved, with a reason. The record and its number are kept, never deleted. The delivery note can be invoiced again and gets a new number.', next: 'Sales (clerk or owner), if the work is still needed', buttons: 'None', goes: 'Left out of every report.' },
+  { name: 'Void', means: 'Cancelled by the owner with a reason, before any payment. The number stays on the Invoices list. The delivery note can be invoiced again and gets a new number.', next: 'Sales (clerk or owner), if the work is still needed', buttons: 'None', goes: 'Left out of every report.' }
+];
+var ORDER_STATUSES = [
+  { name: 'Open', means: 'Taken from the client. Nothing has been delivered yet.', buttons: 'Create delivery note, Cancel order' },
+  { name: 'Part delivered', means: 'Some of the quantity has been delivered and the rest is still to send.', buttons: 'Create delivery note' },
+  { name: 'Delivered', means: 'Everything on the order has been delivered. Invoices are generated from its delivery notes.', buttons: 'None here: generate the invoice from the delivery note' },
+  { name: 'Invoiced', means: 'Everything has been delivered and invoiced.', buttons: 'None' },
+  { name: 'Cancelled', means: 'Cancelled before anything was delivered. It keeps its number.', buttons: 'None' }
+];
+var DELIVERY_STATUSES = [
+  { name: 'Ready to send', means: 'The goods are picked and the note is made. It shows no prices.', buttons: 'Mark as delivered' },
+  { name: 'Delivered', means: 'The goods arrived. The date and who received them are kept.', buttons: 'Generate invoice' }
 ];
 var QUOTE_STATUSES = [
   { name: 'Draft', means: 'Being written. The client has not seen it.', buttons: 'Mark as sent, Delete' },
   { name: 'Sent', means: 'Marked as sent, with the date and who sent it. Open until its valid-until date.', buttons: 'Mark accepted, Mark declined' },
-  { name: 'Accepted', means: 'The client said yes.', buttons: 'Turn into invoice' },
+  { name: 'Accepted', means: 'The client said yes.', buttons: 'Turn into order' },
   { name: 'Declined', means: 'The client said no.', buttons: 'Reopen as draft' },
   { name: 'Expired', means: 'Sent, but past its valid-until date with no answer.', buttons: 'Reopen as draft' }
 ];
 /** Quote status for the screen: a Sent quote past its valid-until date is Expired. */
 function quoteStatus(q, today) { return q.status === 'Sent' && today && q.validUntil < today ? 'Expired' : q.status; }
+/** Quotes get QUO-YYYY-NNNN when they are marked as sent. A draft shows Draft and has no number. */
 function nextQuoteNumber(quotes, year) {
-  var max = 0, pre = 'Q-' + year + '-';
-  (quotes || []).forEach(function (q) { if (String(q.id).indexOf(pre) === 0) max = Math.max(max, parseInt(String(q.id).slice(pre.length), 10) || 0); });
-  return pre + ('000' + (max + 1)).slice(-4);
+  return nextDocNumber('QUO', year, (quotes || []).map(function (q) { return q.number; }));
 }
-function nextDraftNumber(drafts) {
-  var max = 0; (drafts || []).forEach(function (d) { max = Math.max(max, parseInt(String(d.id).slice(6), 10) || 0); });
-  return 'DRAFT-' + ('000' + (max + 1)).slice(-4);
+
+/* ---------- Orders and delivery notes ---------- */
+/** How much of each order line is already on a delivery note (any status). */
+function orderLineDone(order, dns, sku) {
+  var n = 0;
+  (dns || []).forEach(function (d) { if (d.order === order.number) d.lines.forEach(function (l) { if (l.sku === sku) n += l.qty; }); });
+  return n;
+}
+function orderDeliveredQty(order, dns, sku) {
+  var n = 0;
+  (dns || []).forEach(function (d) { if (d.order === order.number && d.status === 'Delivered') d.lines.forEach(function (l) { if (l.sku === sku) n += l.qty; }); });
+  return n;
+}
+function orderRemaining(order, dns) {
+  return order.lines.map(function (l) { return { sku: l.sku, description: l.description, ordered: l.qty, remaining: l.qty - orderLineDone(order, dns, l.sku) }; });
+}
+/** Open, Part delivered, Delivered, Invoiced or Cancelled. Worked out from the delivery notes, so it can never disagree with them. */
+function orderStatus(order, dns, invoices) {
+  if (order.cancelled) return 'Cancelled';
+  var tot = 0, got = 0;
+  order.lines.forEach(function (l) { tot += l.qty; got += Math.min(l.qty, orderDeliveredQty(order, dns, l.sku)); });
+  if (got <= 0) return 'Open';
+  if (got < tot) return 'Part delivered';
+  var mine = (dns || []).filter(function (d) { return d.order === order.number && d.status === 'Delivered'; });
+  var live = function (n) { var inv = findByKey(invoices || [], 'number', n); return !!inv && !inv.void; };
+  return mine.length && mine.every(function (d) { return d.invoice && live(d.invoice); }) ? 'Invoiced' : 'Delivered';
+}
+function buildOrder(input, ctx, number) {
+  var client = findByKey(ctx.clients, 'id', input.clientId), lines = [];
+  input.lines.forEach(function (l) {
+    var sku = String(l.sku || '').trim(), q = parseQty(l.qty), prod = findByKey(ctx.products, 'sku', sku);
+    if (!sku && !String(l.qty || '').trim()) return;
+    lines.push({ sku: prod ? prod.sku : sku, description: prod ? productName(prod) : '', qty: q.ok ? q.value : 0 });
+  });
+  return { number: number, date: input.date || ctx.today, clientId: client.id, client: { id: client.id, name: client.name }, quote: input.quote || '', lines: lines, cancelled: null, hist: [] };
+}
+function productName(p) { return p.colour && String(p.name).indexOf(p.colour) < 0 ? p.name + ', ' + p.colour : p.name; }
+/** What is being delivered now: input.lines is [{ sku, qty }]. Empty quantities are left off. */
+function checkDelivery(order, dns, input) {
+  var errs = [], any = false, rem = orderRemaining(order, dns);
+  (input.lines || []).forEach(function (l) {
+    var r = findByKey(rem, 'sku', l.sku), raw = String(l.qty === undefined || l.qty === null ? '' : l.qty).trim();
+    if (raw === '' || raw === '0') return;
+    var q = parseQty(raw);
+    if (!q.ok) { errs.push({ sku: l.sku, text: 'Type a whole-number quantity for ' + l.sku + ', like 50.' }); return; }
+    if (!r || q.value > r.remaining) { errs.push({ sku: l.sku, text: 'Type a quantity of ' + (r ? r.remaining : 0) + ' or less for ' + l.sku + ', the amount still to deliver.' }); return; }
+    any = true;
+  });
+  if (!errs.length && !any) errs.push({ sku: '', text: 'Type a quantity for at least one line.' });
+  return errs;
+}
+function buildDelivery(order, input, number, date) {
+  var lines = [];
+  order.lines.forEach(function (ol) {
+    var l = findByKey(input.lines || [], 'sku', ol.sku), raw = l ? String(l.qty).trim() : '';
+    if (raw === '' || raw === '0') return;
+    lines.push({ sku: ol.sku, description: ol.description, qty: parseQty(raw).value });
+  });
+  return { number: number, date: date, order: order.number, clientId: order.client.id, client: order.client, lines: lines, status: 'Ready to send', deliveredDate: '', receivedBy: '', invoice: '', hist: [] };
+}
+function checkMarkDelivered(input, today) {
+  var errs = [], by = String(input.receivedBy || '').trim(), d = normaliseDate(input.date);
+  if (!by) errs.push({ field: 'dnBy', text: 'Type the name of the person who received the goods.' });
+  if (!d) errs.push({ field: 'dnDate', text: 'Pick a real delivery date, such as 14 Dec 2026.' });
+  else if (today && daysBetween(today, d) > 0) errs.push({ field: 'dnDate', text: 'Pick today or an earlier day as the delivery date.' });
+  return errs;
+}
+/** The invoice is never typed: it copies the delivery note's client and lines. */
+function invoiceInputFromDelivery(dn, today) {
+  return { clientId: dn.clientId, issueDate: today, lines: dn.lines.map(function (l) { return { sku: l.sku, qty: String(l.qty) }; }) };
 }
 
 /* ---------- Owner settings: approval limit, discount rules, cash discount, expected sales and regular costs ---------- */
@@ -683,24 +774,23 @@ function bestDiscountRule(settings, clientId, qty) {
 function approvalReasons(inv, settings) {
   var why = [], limit = settings && settings.approvalThresholdPence !== undefined ? settings.approvalThresholdPence : 500000;
   if (inv.totals.gross > limit) why.push('Total ' + formatMoney(inv.totals.gross) + ' is over the ' + formatMoney(limit) + ' limit');
-  if ((inv.lines || []).some(function (l) { return l.discountKind === 'manual'; })) why.push('Price changed by hand: ' + (inv.priceReason || 'no reason'));
   return why;
 }
-/** Checks on the Settings form. Returns a list of problems, each ending with a Fix. */
+/** Checks on the Settings form. Returns a list of problems, each one a plain sentence that says what to do. */
 function checkSettings(st) {
   var p = [];
-  if (!(st.approvalThresholdPence > 0)) p.push('The approval limit is not an amount above zero. Fix: type an amount like 5000.');
-  if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('The cash discount needs a percentage between 0 and 100 and a number of days. Fix: fill both, or clear both for no cash discount.');
+  if (!(st.approvalThresholdPence > 0)) p.push('Type an approval limit above zero, like 5000.');
+  if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('Fill both cash discount boxes, or clear both.');
   (st.discountRules || []).forEach(function (r) {
-    if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': the percentage is not between 0 and 100. Fix: type a number such as 10.');
-    if (!String(r.reason || '').trim()) p.push(r.label + ': the reason is empty. Fix: say why the discount is given. It prints on the invoice.');
-    if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': the quantity is missing. Fix: type the quantity where the break starts.');
+    if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': type a percentage between 0 and 100, such as 10.');
+    if (!String(r.reason || '').trim()) p.push(r.label + ': say why the discount is given.');
+    if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': type the quantity where the break starts.');
   });
   (st.assumptions || []).forEach(function (a) {
-    if (!String(a.label || '').trim()) p.push('A forecast line has no name. Fix: name it, for example Rent.');
-    if (!(a.amountPence > 0)) p.push((a.label || 'A forecast line') + ': the amount is not above zero. Fix: type an amount like 850.');
-    if (!normaliseDate(a.start)) p.push((a.label || 'A forecast line') + ': the first date is not a real date. Fix: pick a date.');
-    if (ASSUMPTION_FREQS.indexOf(a.freq) < 0) p.push((a.label || 'A forecast line') + ': pick how often it happens.');
+    if (!String(a.label || '').trim()) p.push('Name the forecast line, for example Rent.');
+    if (!(a.amountPence > 0)) p.push((a.label || 'A forecast line') + ': type an amount above zero, like 850.');
+    if (!normaliseDate(a.start)) p.push((a.label || 'A forecast line') + ': pick a real first date.');
+    if (ASSUMPTION_FREQS.indexOf(a.freq) < 0) p.push((a.label || 'A forecast line') + ': select how often it happens.');
   });
   return p;
 }
@@ -725,23 +815,22 @@ function expandAssumptions(list, today, weeks) {
 function voidInvoice(inv, payments, reason, by, date) {
   var why = String(reason || '').trim();
   if (inv.void) return { ok: false, problems: [inv.number + ' is already void.'] };
-  if (!why) return { ok: false, problems: ['The reason is empty. Fix: say why the invoice is being voided.'] };
-  if (paidPence(inv.number, payments) > 0) return { ok: false, problems: [inv.number + ' has payments or credit on it. Fix: make a credit note instead.'] };
+  if (!why) return { ok: false, problems: ['Say why the invoice is being voided.'] };
+  if (paidPence(inv.number, payments) > 0) return { ok: false, problems: [inv.number + ' has payments or credit on it, so make a credit note instead.'] };
   return { ok: true, problems: [], void: { reason: why, by: by, date: date } };
 }
 /** A credit note is the only way to reduce an invoice after it was issued. It needs a reason. */
 function makeCreditNote(opts) {
   var inv = findByKey(opts.invoices, 'number', opts.invoice), problems = [], reason = String(opts.reason || '').trim();
   var amt = toPence(opts.amount);
-  if (!inv) problems.push('That invoice is not on the Sales log. Fix: pick an invoice from the list.');
-  else if (inv.void) return { ok: false, problems: [inv.number + ' is void. Fix: pick another invoice.'] };
+  if (!inv) problems.push('Select an invoice from the list.');
+  else if (inv.void) return { ok: false, problems: [inv.number + ' is void, so pick another invoice.'] };
   var owed = inv ? outstandingPence(inv, opts.payments) : 0;
-  if (amt === null || amt <= 0) problems.push('The credit amount is not an amount above zero. Fix: type like 12.50.');
-  else if (inv && amt > owed) problems.push('The credit is more than the ' + formatMoney(owed) + ' still owed. Fix: type ' + formatMoney(owed) + ' or less.');
-  if (!reason) problems.push('The reason is empty. Fix: say why the invoice is being credited.');
+  if (amt === null || amt <= 0) problems.push('Type the credit amount like 12.50.');
+  else if (inv && amt > owed) problems.push('Type a credit of ' + formatMoney(owed) + ' or less, the amount still owed.');
+  if (!reason) problems.push('Say why the invoice is being credited.');
   if (problems.length) return { ok: false, problems: problems };
-  var n = 1; (opts.payments || []).forEach(function (p) { if (isCreditNote(p)) n++; });
-  var year = inv.issueDate.slice(0, 4), id = 'CN-' + year + '-' + ('000' + n).slice(-4);
+  var id = nextDocNumber('CN', +String(opts.date || inv.issueDate).slice(0, 4), (opts.payments || []).filter(isCreditNote).map(function (p) { return p.id; }).concat(opts.closedIds || []));
   var vatPart = inv.totals.gross ? Math.round(amt * inv.totals.vat / inv.totals.gross) : 0;
   return { ok: true, problems: [], credit: { id: id, invoice: inv.number, date: opts.date, amountPence: amt, netPence: amt - vatPart, vatPence: vatPart, method: CREDIT_METHOD, reason: reason, by: opts.by || '', pending: !opts.approved,
     approval: opts.approved ? { status: 'Approved', by: opts.by || '', date: opts.date } : { status: 'Waiting', by: '', date: '' } } };
@@ -749,7 +838,7 @@ function makeCreditNote(opts) {
 /** Month-end lock. reviews is { '2026-11': { by, date, note } }. */
 function lockProblem(reviews, iso) {
   var m = monthOf(iso), r = reviews && reviews[m];
-  return r ? 'The month-end pack for that month was reviewed on ' + formatUK(r.date) + ' and is locked. Fix: use a credit note or an adjustment with a reason, or pick a date in an open month.' : '';
+  return r ? 'Pick a date in an open month, because that month was locked on ' + formatUK(r.date) + '.' : '';
 }
 /** The first day a month's pack can be reviewed: its last day. */
 function reviewFrom(month) { return monthRange(+month.slice(0, 4), +month.slice(5, 7)).to; }
@@ -757,18 +846,18 @@ function reviewPack(opts) {
   var m = opts.month, reviews = opts.reviews || {};
   if (reviews[m]) return { ok: false, problems: ['This pack was already reviewed on ' + formatUK(reviews[m].date) + '.'], reviews: reviews };
   var early = opts.today < reviewFrom(m);
-  if (early && !opts.early) return { ok: false, problems: ['You can review this pack from ' + formatUK(reviewFrom(m)) + '. Fix: wait until then, or close the month early with a reason.'], reviews: reviews };
-  if (early && !String(opts.note || '').trim()) return { ok: false, problems: ['Closing the month early needs a reason. Fix: say why the month is closing before ' + formatUK(reviewFrom(m)) + '.'], reviews: reviews };
+  if (early && !opts.early) return { ok: false, problems: ['Wait until ' + formatUK(reviewFrom(m)) + ' to review this pack, or close the month early with a reason.'], reviews: reviews };
+  if (early && !String(opts.note || '').trim()) return { ok: false, problems: ['Say why the month is closing early.'], reviews: reviews };
   var todo = opts.me.total - opts.me.ready, note = String(opts.note || '').trim();
-  if (todo > 0 && !note) return { ok: false, problems: [todo + (todo === 1 ? ' item still needs' : ' items still need') + ' a fix. Fix: write why it is fine to go ahead.'], reviews: reviews };
+  if (todo > 0 && !note) return { ok: false, problems: ['Write why it is fine to go ahead: ' + todo + (todo === 1 ? ' item still needs' : ' items still need') + ' a fix.'], reviews: reviews };
   var out = {}; Object.keys(reviews).forEach(function (k) { out[k] = reviews[k]; });
   out[m] = { by: opts.by, date: opts.today, note: note, open: todo, early: early, snapshot: opts.me };
   return { ok: true, problems: [], reviews: out };
 }
 function makeAdjustment(opts) {
   var problems = [], amt = toPence(opts.amount), reason = String(opts.reason || '').trim();
-  if (amt === null || amt === 0) problems.push('The adjustment amount is not an amount. Fix: type like 25.00 or -25.00.');
-  if (!reason) problems.push('The reason is empty. Fix: say why the pack is being adjusted.');
+  if (amt === null || amt === 0) problems.push('Type the adjustment amount like 25.00 or -25.00.');
+  if (!reason) problems.push('Say why the pack is being adjusted.');
   if (problems.length) return { ok: false, problems: problems };
   return { ok: true, problems: [], adjustment: { month: opts.month, amountPence: amt, reason: reason, by: opts.by || '', date: opts.date } };
 }
@@ -788,32 +877,31 @@ function checkPayment(input, invoices, payments, today) {
   function add(text) { errs.push({ line: 0, text: text }); }
   var inv = findByKey(invoices, 'number', input.invoice);
   var owed = null;
-  if (!input.invoice) add('No invoice chosen. Fix: pick the invoice the money is for.');
-  else if (!inv) add('That invoice is not in the Sales log. Fix: pick one from the list.');
+  if (!input.invoice) add('Select the invoice the money is for.');
+  else if (!inv) add('Select an invoice from the Invoices list.');
   else {
     owed = outstandingPence(inv, payments);
-    if (owed <= 0) { add(inv.number + ' is already paid in full. Fix: pick another invoice.'); owed = null; }
+    if (owed <= 0) { add('Select an invoice that is still owed, because ' + inv.number + ' is paid in full.'); owed = null; }
   }
   var d = normaliseDate(input.date);
-  if (!d) add('The payment date is missing or is not a real date. Fix: pick a date such as 2026-12-14.');
+  if (!d) add('Pick a real payment date, such as 2026-12-14.');
   else {
-    if (today && daysBetween(today, d) > 0) add('The payment date is in the future. Fix: record a payment on the day the money arrives.');
-    if (inv && daysBetween(inv.issueDate, d) < 0) add('The payment date is before the invoice date (' + formatUK(inv.issueDate) + '). Fix: check the date.');
+    if (today && daysBetween(today, d) > 0) add('Pick today or an earlier day as the payment date.');
+    if (inv && daysBetween(inv.issueDate, d) < 0) add('Pick a payment date on or after the invoice date, ' + formatUK(inv.issueDate) + '.');
   }
   var amt = toPence(input.amount === undefined ? null : input.amount);
-  if (String(input.amount === undefined || input.amount === null ? '' : input.amount).trim() === '') add('The amount is missing. Fix: type the amount received, like 250.00.');
-  else if (amt === null) add('The amount "' + input.amount + '" is not an amount. Fix: type it like 250.00.');
-  else if (amt <= 0) add('The amount is zero or less. Fix: type the amount received, above zero.');
-  else if (owed !== null && amt > owed) add('The amount is more than the ' + formatMoney(owed) + ' still owed on ' + inv.number + '. Fix: type ' + formatMoney(owed) + ' or less.');
-  if (PAYMENT_METHODS.indexOf(input.method) < 0) add('No payment method chosen. Fix: pick one from the list.');
+  if (String(input.amount === undefined || input.amount === null ? '' : input.amount).trim() === '') add('Type the amount received, like 250.00.');
+  else if (amt === null) add('Type the amount received as a number, like 250.00.');
+  else if (amt <= 0) add('Type an amount received above zero.');
+  else if (owed !== null && amt > owed) add('Type an amount of ' + formatMoney(owed) + ' or less, the amount still owed on ' + inv.number + '.');
+  if (PAYMENT_METHODS.indexOf(input.method) < 0) add('Select how the money was paid.');
   return errs;
 }
 
 /** Makes the payment record. Call checkPayment first. */
 function buildPayment(input, payments) {
-  var max = 0;
-  (payments || []).forEach(function (p) { var m = /^P(\d+)$/.exec(p.id); if (m) max = Math.max(max, parseInt(m[1], 10)); });
-  return { id: 'P' + pad2(max + 1), invoice: input.invoice, date: normaliseDate(input.date), amountPence: toPence(input.amount), method: input.method };
+  var date = normaliseDate(input.date);
+  return { id: nextDocNumber('PAY', +date.slice(0, 4), (payments || []).map(function (p) { return p.id; })), invoice: input.invoice, date: date, amountPence: toPence(input.amount), method: input.method };
 }
 
 /**
@@ -867,12 +955,12 @@ function periodRange(kind, today, from, to) {
   else if (kind === 'thisYear') { r = { from: y + '-01-01', to: y + '-12-31' }; label = 'the year ' + y; }
   else if (kind === 'custom') {
     var f = normaliseDate(from), t = normaliseDate(to), problems = [];
-    if (!f) problems.push('The From date is not a real date. Fix: pick a date like 1 Oct 2026.');
-    if (!t) problems.push('The To date is not a real date. Fix: pick a date like 31 Dec 2026.');
-    if (f && t && f > t) problems.push('From is after To. Fix: pick a From date on or before the To date.');
+    if (!f) problems.push('Pick a real From date like 1 Oct 2026.');
+    if (!t) problems.push('Pick a real To date like 31 Dec 2026.');
+    if (f && t && f > t) problems.push('Pick a From date on or before the To date.');
     if (problems.length) return { ok: false, problems: problems };
     r = { from: f, to: t }; label = periodName(f, t);
-  } else return { ok: false, problems: ['That period is not one of the choices. Fix: pick one from the list.'] };
+  } else return { ok: false, problems: ['Pick one of the periods from the list.'] };
   return { ok: true, problems: [], from: r.from, to: r.to, label: label };
 }
 /** Calendar quarters for the VAT return picker: the current one and the three before it, newest first. */
@@ -966,37 +1054,37 @@ function buildMonthEnd(opts) {
   var inv = opts.invoices.filter(function (i) { return monthOf(i.issueDate) === m; });
   var nums = inv.map(function (i) { return i.number; });
   var np = findNumberProblems((opts.numbered || opts.invoices).map(function (i) { return i.number; }));
-  rows.push({ item: 'Sales invoices issued', source: 'Sales log', detail: inv.length + (inv.length === 1 ? ' invoice' : ' invoices'),
-    status: np.length ? 'Needs a fix' : 'Ready', note: np.length ? 'Fix: look at the invoice numbers: ' + np[0] : 'Numbers run without gaps or repeats.' });
+  rows.push({ item: 'Sales invoices generated', source: 'Sales log', detail: inv.length + (inv.length === 1 ? ' invoice' : ' invoices'),
+    status: np.length ? 'Needs a fix' : 'Ready', note: np.length ? 'Look at the invoice numbers: ' + np[0] : 'Numbers run without gaps or repeats.' });
   var pay = (opts.payments || []).filter(function (p) { return monthOf(p.date) === m && !isCreditNote(p) && !p.pending; });
   var payTotal = 0; pay.forEach(function (p) { payTotal += p.amountPence; });
   var orphan = pay.filter(function (p) { return !findByKey(opts.invoices, 'number', p.invoice); });
   rows.push({ item: 'Payments received', source: 'Payments', detail: pay.length + (pay.length === 1 ? ' payment, ' : ' payments, ') + formatMoney(payTotal),
-    status: orphan.length ? 'Needs a fix' : 'Ready', note: orphan.length ? 'Fix: ' + orphan.length + ' payment(s) have no matching invoice.' : 'Every payment is matched to an invoice.' });
+    status: orphan.length ? 'Needs a fix' : 'Ready', note: orphan.length ? 'Match or remove ' + orphan.length + ' payment(s) with no invoice.' : 'Every payment is matched to an invoice.' });
   var vs = buildVatSummary(opts.invoices, m, opts.bills, opts.payments);
   rows.push({ item: 'VAT summary', source: 'Reports', detail: monthWord_(m) + ' only: Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: 'These are the figures for ' + monthWord_(m) + ' alone. The VAT return covers the whole quarter, see the VAT summary tab. Rates are those in the Product list.' });
   var ag = buildAgeing(opts.invoices, opts.payments, opts.today);
   var old = { count: ag.bands['61-90'].count + ag.bands['90+'].count, pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
   rows.push({ item: 'Aged receivables', source: 'Reports', detail: ag.rows.length + ' open, ' + formatMoney(ag.totalPence),
-    status: old.count ? 'Needs a fix' : 'Ready', note: old.count ? 'Fix: decide what to do about ' + old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue (' + formatMoney(old.pence) + ').' : 'Nothing is over 60 days overdue.' });
+    status: old.count ? 'Needs a fix' : 'Ready', note: old.count ? 'Decide what to do about ' + old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue (' + formatMoney(old.pence) + ').' : 'Nothing is over 60 days overdue.' });
   var bills = (opts.bills || []).filter(function (b) { return monthOf(b.due) === m; });
   var unsure = bills.filter(function (b) { return b.check; });
   rows.push({ item: 'Supplier invoices', source: 'Cash flow', detail: bills.length + (bills.length === 1 ? ' invoice' : ' invoices') + ' due this month',
-    status: unsure.length ? 'Needs a fix' : 'Ready', note: unsure.length ? 'Fix: confirm ' + unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' marked Check.' : 'No amounts marked Check.' });
+    status: unsure.length ? 'Needs a fix' : 'Ready', note: unsure.length ? 'Confirm ' + unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' marked Check.' : 'No amounts marked Check.' });
   var noCountry = (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
   rows.push({ item: 'Client details', source: 'Clients and suppliers', detail: (opts.clients || []).length + ' clients',
-    status: noCountry.length ? 'Needs a fix' : 'Ready', note: noCountry.length ? 'Fix: set a country for ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : 'Every client has a country.' });
+    status: noCountry.length ? 'Needs a fix' : 'Ready', note: noCountry.length ? 'Set a country for ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : 'Every client has a country.' });
   var cns = (opts.payments || []).filter(function (p) { return monthOf(p.date) === m && isCreditNote(p) && !p.pending; }), adj = (opts.adjustments || []).filter(function (a) { return a.month === m; });
   var cnTotal = 0; cns.forEach(function (p) { cnTotal += p.amountPence; });
   var adjTotal = 0; adj.forEach(function (a) { adjTotal += a.amountPence; });
   var noReason = cns.concat(adj).filter(function (x) { return !String(x.reason || '').trim(); });
   rows.push({ item: 'Credit notes and adjustments', source: 'Sales log, Month-end pack', detail: cns.length + (cns.length === 1 ? ' credit note, ' : ' credit notes, ') + formatMoney(cnTotal) + '; ' + adj.length + (adj.length === 1 ? ' adjustment, ' : ' adjustments, ') + formatMoney(adjTotal),
-    status: noReason.length ? 'Needs a fix' : 'Ready', note: noReason.length ? 'Fix: add a reason to ' + noReason.length + ' item(s).' : (cns.length + adj.length ? 'Each one has a reason.' : 'None this month.') });
+    status: noReason.length ? 'Needs a fix' : 'Ready', note: noReason.length ? 'Add a reason to ' + noReason.length + ' item(s).' : (cns.length + adj.length ? 'Each one has a reason.' : 'None this month.') });
   var heldInv = (opts.numbered || opts.invoices).filter(function (i) { return isHeld(i) && !i.void && monthOf(i.issueDate) === m; });
   var heldCn = (opts.payments || []).filter(function (p) { return isCreditNote(p) && p.pending && monthOf(p.date) === m; });
   var nHeld = heldInv.length + heldCn.length;
   rows.push({ item: 'Waiting for approval', source: 'Sales log', detail: nHeld + (nHeld === 1 ? ' item' : ' items'),
-    status: nHeld ? 'Needs a fix' : 'Ready', note: nHeld ? 'Fix: the owner approves, sends back or voids ' + (nHeld === 1 ? 'it' : 'them') + ', or the clerk withdraws ' + (nHeld === 1 ? 'it' : 'them') + '. Until then ' + (nHeld === 1 ? 'it is' : 'they are') + ' left out of this pack.' : 'Nothing is waiting.' });
+    status: nHeld ? 'Needs a fix' : 'Ready', note: nHeld ? 'The owner approves, requests changes to or voids ' + (nHeld === 1 ? 'it' : 'them') + ', or the clerk withdraws ' + (nHeld === 1 ? 'it' : 'them') + '. Until then ' + (nHeld === 1 ? 'it is' : 'they are') + ' left out of this pack.' : 'Nothing is waiting.' });
   var ready = rows.filter(function (r) { return r.status === 'Ready'; }).length;
   return { month: m, rows: rows, ready: ready, total: rows.length };
 }
@@ -1032,9 +1120,9 @@ function checkImageFile(file) {
   ext = ext ? ext.toLowerCase() : '';
   var okExt = ext === 'jpg' || ext === 'jpeg' || ext === 'png';
   var okType = file.type === 'image/jpeg' || file.type === 'image/png';
-  if (!okExt || (file.type && !okType)) out.push('The file ' + name + ' is not a JPEG or PNG picture. Fix: save it as .jpg or .png and add it again.');
-  else if (file.size > IMAGE_MAX_BYTES) out.push('The file ' + name + ' is ' + (Math.ceil(file.size / 1024 / 1024 * 10) / 10) + ' MB. Fix: make it 2 MB or smaller and add it again.');
-  else if (!(file.size > 0)) out.push('The file ' + name + ' is empty. Fix: choose the picture again.');
+  if (!okExt || (file.type && !okType)) out.push('Save ' + name + ' as a .jpg or .png picture and add it again.');
+  else if (file.size > IMAGE_MAX_BYTES) out.push('Make ' + name + ' 2 MB or smaller and add it again.');
+  else if (!(file.size > 0)) out.push('Select the picture ' + name + ' again, because the file is empty.');
   return out;
 }
 
@@ -1070,13 +1158,13 @@ function checkPriceList(text, categories, files) {
   function add(line, t, kind) { problems.push({ line: line, text: t, kind: kind || 'format' }); }
   var grid = splitDelimited(text).map(function (r, i) { return { line: i + 1, cells: r }; })
     .filter(function (r) { return r.cells.join('').trim() !== ''; });
-  if (!grid.length) return { rows: [], problems: [{ line: 0, text: 'Nothing was pasted. Fix: paste the price list with its heading row, or choose a file.', kind: 'format' }], ok: false };
+  if (!grid.length) return { rows: [], problems: [{ line: 0, text: 'Paste the price list with its heading row, or choose a file.', kind: 'format' }], ok: false };
   var head = grid[0].cells.map(function (c) { return c.trim().toLowerCase().replace(/ %$/, ''); });
   var idx = {};
   PRICE_HEADINGS.forEach(function (h) { idx[h] = head.indexOf(h.toLowerCase()); });
   var missing = PRICE_HEADINGS.filter(function (h) { return idx[h] < 0; });
   if (missing.length) {
-    return { rows: [], problems: [{ line: grid[0].line, text: 'The heading row is missing ' + missing.join(', ') + '. Fix: the first line must be: ' + PRICE_HEADINGS.join(', ') + '.', kind: 'format' }], ok: false };
+    return { rows: [], problems: [{ line: grid[0].line, text: 'Start the list with this heading row: ' + PRICE_HEADINGS.join(', ') + '.', kind: 'format' }], ok: false };
   }
   var imgIdx = head.indexOf(IMAGE_HEADING.toLowerCase());
   var byName = {}, used = {};
@@ -1088,36 +1176,36 @@ function checkPriceList(text, categories, files) {
     var before = problems.length, imageName = imgIdx >= 0 && r.cells[imgIdx] !== undefined ? String(r.cells[imgIdx]).trim() : '';
     if (imageName) {
       var f = byName[imageName.toLowerCase()];
-      if (!f) add(ln, 'Line ' + ln + ': the image file ' + imageName + ' was not added. Fix: add it with Add product images, or clear the Image cell.', 'image');
+      if (!f) add(ln, 'Line ' + ln + ': add the image file ' + imageName + ' with Add product images, or clear the Image cell.', 'image');
       else { used[imageName.toLowerCase()] = true; checkImageFile(f).forEach(function (m) { add(ln, 'Line ' + ln + ': ' + m, 'image'); }); }
     }
-    if (!code) add(ln, 'Line ' + ln + ': the product code is missing. Fix: give every product a code.', 'code');
+    if (!code) add(ln, 'Line ' + ln + ': give the product a code.', 'code');
     else {
-      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': the code "' + code + '" has a character we cannot use. Fix: use letters, numbers and hyphens only, with no spaces.', 'characters');
+      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': use letters, numbers and hyphens only in the code, with no spaces.', 'characters');
       var key = code.toUpperCase();
-      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': the code ' + code + ' is already on line ' + seen[key] + '. Fix: keep one line for each code.', 'code');
+      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': keep one line for the code ' + code + ', which is also on line ' + seen[key] + '.', 'code');
       else seen[key] = ln;
     }
-    if (!name) add(ln, 'Line ' + ln + ': the name is missing. Fix: type a name for ' + (code || 'this product') + '.', 'name');
+    if (!name) add(ln, 'Line ' + ln + ': type a name for ' + (code || 'this product') + '.', 'name');
     [['name', name], ['size', size], ['colour', colour]].forEach(function (p) {
       if (p[1] && !SAFE_TEXT.test(p[1])) {
         var bad = p[1].split('').filter(function (c) { return !SAFE_TEXT.test(c); })[0];
-        add(ln, 'Line ' + ln + ': the ' + p[0] + ' has a character we cannot use (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + '). Fix: remove it.', 'characters');
+        add(ln, 'Line ' + ln + ': remove the character we cannot use from the ' + p[0] + ' (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
       }
     });
-    if (categories.indexOf(cat) < 0) add(ln, 'Line ' + ln + ': the category "' + cat + '" is not one we use. Fix: choose one of ' + categories.join(', ') + '.', 'category');
+    if (categories.indexOf(cat) < 0) add(ln, 'Line ' + ln + ': select a category from ' + categories.join(', ') + '.', 'category');
     var price = toPence(priceText);
-    if (priceText === '') add(ln, 'Line ' + ln + ': the unit price is missing. Fix: type the price before VAT, like 4.50.', 'price');
-    else if (price === null) add(ln, 'Line ' + ln + ': the unit price "' + priceText + '" is not an amount. Fix: type it like 4.50.', 'price');
-    else if (price <= 0) add(ln, 'Line ' + ln + ': the unit price is zero or less. Fix: type the real price, above zero.', 'price');
+    if (priceText === '') add(ln, 'Line ' + ln + ': type the unit price before VAT, like 4.50.', 'price');
+    else if (price === null) add(ln, 'Line ' + ln + ': type the unit price like 4.50.', 'price');
+    else if (price <= 0) add(ln, 'Line ' + ln + ': type a unit price above zero.', 'price');
     var rate = rateText === '' ? null : Number(rateText.replace(/%$/, ''));
-    if (rateText === '') add(ln, 'Line ' + ln + ': the VAT rate is missing. Fix: type the rate, like 20, 5 or 0.', 'vat');
-    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': the VAT rate "' + rateText + '" is not a rate. Fix: type a number from 0 to 100.', 'vat');
+    if (rateText === '') add(ln, 'Line ' + ln + ': type the VAT rate like 20, 5 or 0.', 'vat');
+    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': type a VAT rate between 0 and 100, like 20, 5 or 0.', 'vat');
     if (problems.length === before) rows.push({ sku: code.toUpperCase(), name: name, category: cat, size: size, colour: colour, pricePence: price, vatRate: rate, image: imageName });
   });
-  if (!grid.slice(1).length) add(0, 'The list has a heading row but no products. Fix: add at least one product line.');
+  if (!grid.slice(1).length) add(0, 'Add at least one product line to the price list.');
   files.forEach(function (f) {
-    if (!used[String(f.name).toLowerCase()]) add(0, 'The image ' + f.name + ' matches no row. Fix: put its exact file name in the Image column, or remove it from the added images.', 'image');
+    if (!used[String(f.name).toLowerCase()]) add(0, 'Put the exact file name ' + f.name + ' in the Image column, or remove it from the added images.', 'image');
   });
   return { rows: rows, problems: problems, ok: problems.length === 0, hasImages: imgIdx >= 0 || files.length > 0 };
 }
@@ -1142,7 +1230,7 @@ function applyPriceList(products, rows, images) {
  * (to refuse a call from someone who should not make it). The page is never trusted on its own.
  */
 var NO_ACCESS = "You don't have access to this. Ask your admin.";
-var ALL_TABS = ['issue', 'quotes', 'log', 'product', 'parties', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack'];
+var ALL_TABS = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack'];
 var ROLE_DEFS = {
   owner: {
     label: 'Owner',
@@ -1154,8 +1242,8 @@ var ROLE_DEFS = {
   clerk: {
     label: 'Accounts clerk',
     sees: 'Sales, Payments, and the product and client lists. No reports.',
-    does: 'Write quotes, issue invoices, mark them as sent, record payments, draft reminders, ask for credit notes, update products and clients. Cannot approve, void or change Settings.',
-    tabs: ['issue', 'quotes', 'log', 'product', 'parties', 'record', 'overdue'],
+    does: 'Write quotes, take orders, make delivery notes, generate invoices, mark them as sent, record payments, draft reminders, ask for credit notes, update products and clients. Cannot approve, void or change Settings.',
+    tabs: ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue'],
     actions: ['issueInvoice', 'recordPayment', 'editProducts', 'editClients', 'sendReminders', 'creditNote', 'markSent', 'quotes']
   },
   accountant: {
@@ -1207,14 +1295,14 @@ function ownersLeft(users, exceptEmail) {
   users.forEach(function (u) { if (hasRole(u, 'owner') && u.status === 'Active' && String(u.email).toLowerCase() !== ex) n++; });
   return n;
 }
-/** Checks for the Invite form. Returns a list of problems, each ending with a Fix. */
+/** Checks for the Invite form. Returns a list of problems, each one a plain sentence that says what to do. */
 function checkInvite(users, inv) {
   var p = [], name = String(inv.name || '').trim(), email = String(inv.email || '').trim();
-  if (!name) p.push('Name is empty. Fix: type the person\'s name.');
-  if (!email) p.push('Email is empty. Fix: type their Google account email.');
-  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) p.push('"' + email + '" is not an email address. Fix: check the spelling, like name@example.com.');
-  else if (findUser(users, email)) p.push(email + ' is already on the list. Fix: change that person\'s role instead.');
-  if (!rolesOf(inv.role).length) p.push('No role is chosen. Fix: tick at least one of Owner, Accounts clerk or Accountant.');
+  if (!name) p.push('Type the person\'s name.');
+  if (!email) p.push('Type their Google account email.');
+  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) p.push('Type the email like name@example.com.');
+  else if (findUser(users, email)) p.push('Change the role of ' + email + ', who is already on the list.');
+  if (!rolesOf(inv.role).length) p.push('Tick at least one of Owner, Accounts clerk or Accountant.');
   return p;
 }
 function inviteUser(users, inv, today) {
@@ -1225,14 +1313,14 @@ function inviteUser(users, inv, today) {
 }
 function changeRole(users, email, role) {
   var u = findUser(users, email);
-  if (!u) return { ok: false, problems: ['That person is not on the list. Fix: refresh the page.'], users: users };
-  if (!rolesOf(role).length) return { ok: false, problems: ['No role is chosen. Fix: tick at least one role.'], users: users };
-  if (hasRole(u, 'owner') && !hasRole(role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['There must be at least one Owner. Fix: make someone else an Owner first.'], users: users };
+  if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
+  if (!rolesOf(role).length) return { ok: false, problems: ['Tick at least one role.'], users: users };
+  if (hasRole(u, 'owner') && !hasRole(role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Make someone else an Owner first.'], users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: rolesText(role), status: x.status, lastActive: x.lastActive } : x; }) };
 }
 function removeUser(users, email) {
   var u = findUser(users, email);
-  if (!u) return { ok: false, problems: ['That person is not on the list. Fix: refresh the page.'], users: users };
-  if (hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['There must be at least one Owner. Fix: make someone else an Owner first.'], users: users };
+  if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
+  if (hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Make someone else an Owner first.'], users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: x.role, status: 'Removed', lastActive: x.lastActive } : x; }) };
 }
