@@ -69,6 +69,8 @@ There is no "Needs approval" tile because an approval step exists: items waiting
 
 ### Report periods
 
+Every figure on Sales analysis, the VAT summary and the Month-end pack follows the From and To dates. The pack can be viewed for any range, but Review and lock work only on one whole calendar month. A period that has ended shows its final result: Aged receivables are as at its last day, and the live data checks (client countries, supplier amounts marked Check) are not repeated for it. Cash flow and Day by day are forecasts from today, so they have no period. Invoice, order and quote lists show current statuses for the documents dated in the period.
+
 - **Sales analysis:** From and To dates with quick picks (This month, Last month, This quarter, Last quarter, This year). By client or By product. The summary line names the period.
 - **VAT summary:** From and To dates with quick picks for the VAT return quarters (calendar quarters in this demo: Jan to Mar, Apr to Jun, Jul to Sep, Oct to Dec). Linden and Moss are invented, so check your own VAT stagger with your accountant.
 - **Aged receivables:** an "As at" date. Only invoices issued by then and payments received by then count. Reminder buttons show for today only. Buckets are Current (not yet due), 1-30, 31-60, 61-90 and 90+ days overdue.
@@ -232,6 +234,8 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 
 ## Standards kept from earlier rounds
 
+- **Roles in one sentence.** Owner: Approves work, sets the rules and runs the reports. Clerk: Writes quotes, takes orders and raises invoices. Accountant: Reviews the reports and the month-end pack. Clerk and Accountant: Does the clerk's work and reviews the reports.
+- **Status pills.** One width (184px) on every list, text centred, in their own column with a fixed left edge. Extra pills such as Part paid sit in a second fixed column.
 - **One layout everywhere.** Page title, then the period (From and To), then the summary box, then tiles, then the status sections. Gaps: 24px between the tile row and the summary box, 32px from the summary box to the list, 12px between rows. The label sits inside the tile. A phone uses the same order.
 - **Rows.** One collapsed row per record with the number first. Opening a row shows the details, the actions for that record and its History log. One edit panel is open at a time.
 - **Words.** "Select a ..." for every pick (never "Choose"). British spelling, dates as 14 Dec 2026, money as £1,234.50. Every message is one plain sentence that says what to do. No button is greyed out without a reason beside it.
@@ -248,5 +252,7 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 - `npm run walk`: `tests/walk_check.py` walks one month as real users at 1280 with a mouse and at 390 with touch: quote, order, delivery note, invoice, owner send-back, resubmit, approve, sent, payments, chase, credit notes, void, withdraw, VAT quick picks and period error, month lock.
 - `npm run chain`: `tests/chain_check.py` checks the chain screens, numbers, links both ways, cancel flows, credit notes, payments, roles and the phone layout.
 - `npm run tiles`: `tests/tiles_check.py` measures the gaps on every tile page for each role at 1280 and 390: label inside the tile, 24px from tiles to summary box, 32px from summary to list, 12px between rows.
+- `npm run pills`: `tests/pills_check.py` checks that status pills in every list share one width and one left edge, with extra pills in a second fixed column.
+- `npm run period`: `tests/period_check.py` changes From and To on Sales analysis, VAT and the pack and checks the figures change, and that a period that has ended carries no live warnings.
 - `npm run rules`, `npm run kpi`, `npm run patterns`: the shared rules for roles, KPI tiles and edit panels.
 - `npm run check` runs all of them.

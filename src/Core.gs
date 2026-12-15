@@ -1050,40 +1050,43 @@ function buildSalesBy(invoices, month, credits) {
  */
 function monthWord_(m) { return MONTH_NAMES[+m.slice(5, 7) - 1]; }
 function buildMonthEnd(opts) {
-  var m = opts.month, rows = [];
-  var inv = opts.invoices.filter(function (i) { return monthOf(i.issueDate) === m; });
+  var m = opts.month, rows = [], P = opts.period || m, one = !opts.period;
+  // A period that has ended shows its final result: ageing as at its last day, and live data checks are not repeated for it.
+  var endIso = opts.period ? opts.period.to : monthRange(+m.slice(0, 4), +m.slice(5, 7)).to, past = opts.today > endIso, asAt = past ? endIso : opts.today;
+  var when = one ? 'this month' : 'in this period', wordP = one ? monthWord_(m) : opts.period.label;
+  var inv = opts.invoices.filter(function (i) { return inPeriod(i.issueDate, P); });
   var nums = inv.map(function (i) { return i.number; });
   var np = findNumberProblems((opts.numbered || opts.invoices).map(function (i) { return i.number; }));
-  rows.push({ item: 'Sales invoices generated', source: 'Sales log', detail: inv.length + (inv.length === 1 ? ' invoice' : ' invoices'),
+  rows.push({ item: 'Sales invoices generated', source: 'Invoices', detail: inv.length + (inv.length === 1 ? ' invoice' : ' invoices'),
     status: np.length ? 'Needs a fix' : 'Ready', note: np.length ? 'Look at the invoice numbers: ' + np[0] : 'Numbers run without gaps or repeats.' });
-  var pay = (opts.payments || []).filter(function (p) { return monthOf(p.date) === m && !isCreditNote(p) && !p.pending; });
+  var pay = (opts.payments || []).filter(function (p) { return inPeriod(p.date, P) && !isCreditNote(p) && !p.pending; });
   var payTotal = 0; pay.forEach(function (p) { payTotal += p.amountPence; });
   var orphan = pay.filter(function (p) { return !findByKey(opts.invoices, 'number', p.invoice); });
   rows.push({ item: 'Payments received', source: 'Payments', detail: pay.length + (pay.length === 1 ? ' payment, ' : ' payments, ') + formatMoney(payTotal),
     status: orphan.length ? 'Needs a fix' : 'Ready', note: orphan.length ? 'Match or remove ' + orphan.length + ' payment(s) with no invoice.' : 'Every payment is matched to an invoice.' });
-  var vs = buildVatSummary(opts.invoices, m, opts.bills, opts.payments);
-  rows.push({ item: 'VAT summary', source: 'Reports', detail: monthWord_(m) + ' only: Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: 'These are the figures for ' + monthWord_(m) + ' alone. The VAT return covers the whole quarter, see the VAT summary tab. Rates are those in the Product list.' });
-  var ag = buildAgeing(opts.invoices, opts.payments, opts.today);
+  var vs = buildVatSummary(opts.invoices, P, opts.bills, opts.payments);
+  rows.push({ item: 'VAT summary', source: 'Reports', detail: wordP + (one ? ' only' : '') + ': Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: one ? 'These are the figures for ' + wordP + ' alone. The VAT return covers the whole quarter, see the VAT summary tab. Rates are those in the Product list.' : 'These are the figures for ' + wordP + '. Rates are those in the Product list.' });
+  var ag = buildAgeing(opts.invoices, opts.payments, asAt);
   var old = { count: ag.bands['61-90'].count + ag.bands['90+'].count, pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
   rows.push({ item: 'Aged receivables', source: 'Reports', detail: ag.rows.length + ' open, ' + formatMoney(ag.totalPence),
     status: old.count ? 'Needs a fix' : 'Ready', note: old.count ? 'Decide what to do about ' + old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue (' + formatMoney(old.pence) + ').' : 'Nothing is over 60 days overdue.' });
-  var bills = (opts.bills || []).filter(function (b) { return monthOf(b.due) === m; });
-  var unsure = bills.filter(function (b) { return b.check; });
-  rows.push({ item: 'Supplier invoices', source: 'Cash flow', detail: bills.length + (bills.length === 1 ? ' invoice' : ' invoices') + ' due this month',
-    status: unsure.length ? 'Needs a fix' : 'Ready', note: unsure.length ? 'Confirm ' + unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' marked Check.' : 'No amounts marked Check.' });
-  var noCountry = (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
+  var bills = (opts.bills || []).filter(function (b) { return inPeriod(b.due, P); });
+  var unsure = past ? [] : bills.filter(function (b) { return b.check; });
+  rows.push({ item: 'Supplier invoices', source: 'Cash flow', detail: bills.length + (bills.length === 1 ? ' invoice' : ' invoices') + ' due ' + when,
+    status: unsure.length ? 'Needs a fix' : 'Ready', note: unsure.length ? 'Confirm ' + unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' marked Check.' : (past ? 'Not checked again for a period that has ended.' : 'No amounts marked Check.') });
+  var noCountry = past ? [] : (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
   rows.push({ item: 'Client details', source: 'Clients and suppliers', detail: (opts.clients || []).length + ' clients',
-    status: noCountry.length ? 'Needs a fix' : 'Ready', note: noCountry.length ? 'Set a country for ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : 'Every client has a country.' });
-  var cns = (opts.payments || []).filter(function (p) { return monthOf(p.date) === m && isCreditNote(p) && !p.pending; }), adj = (opts.adjustments || []).filter(function (a) { return a.month === m; });
+    status: noCountry.length ? 'Needs a fix' : 'Ready', note: noCountry.length ? 'Set a country for ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : (past ? 'Not checked again for a period that has ended.' : 'Every client has a country.') });
+  var cns = (opts.payments || []).filter(function (p) { return inPeriod(p.date, P) && isCreditNote(p) && !p.pending; }), adj = (opts.adjustments || []).filter(function (a) { return (one ? a.month === m : inPeriod(a.date, P)); });
   var cnTotal = 0; cns.forEach(function (p) { cnTotal += p.amountPence; });
   var adjTotal = 0; adj.forEach(function (a) { adjTotal += a.amountPence; });
   var noReason = cns.concat(adj).filter(function (x) { return !String(x.reason || '').trim(); });
-  rows.push({ item: 'Credit notes and adjustments', source: 'Sales log, Month-end pack', detail: cns.length + (cns.length === 1 ? ' credit note, ' : ' credit notes, ') + formatMoney(cnTotal) + '; ' + adj.length + (adj.length === 1 ? ' adjustment, ' : ' adjustments, ') + formatMoney(adjTotal),
-    status: noReason.length ? 'Needs a fix' : 'Ready', note: noReason.length ? 'Add a reason to ' + noReason.length + ' item(s).' : (cns.length + adj.length ? 'Each one has a reason.' : 'None this month.') });
-  var heldInv = (opts.numbered || opts.invoices).filter(function (i) { return isHeld(i) && !i.void && monthOf(i.issueDate) === m; });
-  var heldCn = (opts.payments || []).filter(function (p) { return isCreditNote(p) && p.pending && monthOf(p.date) === m; });
+  rows.push({ item: 'Credit notes and adjustments', source: 'Credit notes, Month-end pack', detail: cns.length + (cns.length === 1 ? ' credit note, ' : ' credit notes, ') + formatMoney(cnTotal) + '; ' + adj.length + (adj.length === 1 ? ' adjustment, ' : ' adjustments, ') + formatMoney(adjTotal),
+    status: noReason.length ? 'Needs a fix' : 'Ready', note: noReason.length ? 'Add a reason to ' + noReason.length + ' item(s).' : (cns.length + adj.length ? 'Each one has a reason.' : 'None ' + when + '.') });
+  var heldInv = (opts.numbered || opts.invoices).filter(function (i) { return isHeld(i) && !i.void && inPeriod(i.issueDate, P); });
+  var heldCn = (opts.payments || []).filter(function (p) { return isCreditNote(p) && p.pending && inPeriod(p.date, P); });
   var nHeld = heldInv.length + heldCn.length;
-  rows.push({ item: 'Waiting for approval', source: 'Sales log', detail: nHeld + (nHeld === 1 ? ' item' : ' items'),
+  rows.push({ item: 'Waiting for approval', source: 'Invoices', detail: nHeld + (nHeld === 1 ? ' item' : ' items'),
     status: nHeld ? 'Needs a fix' : 'Ready', note: nHeld ? 'The owner approves, requests changes to or voids ' + (nHeld === 1 ? 'it' : 'them') + ', or the clerk withdraws ' + (nHeld === 1 ? 'it' : 'them') + '. Until then ' + (nHeld === 1 ? 'it is' : 'they are') + ' left out of this pack.' : 'Nothing is waiting.' });
   var ready = rows.filter(function (r) { return r.status === 'Ready'; }).length;
   return { month: m, rows: rows, ready: ready, total: rows.length };
@@ -1235,21 +1238,21 @@ var ROLE_DEFS = {
   owner: {
     label: 'Owner',
     sees: 'Everything, including Users and access and Settings.',
-    does: 'Everything the clerk does, plus approve credit notes and large or changed-price invoices, void invoices, set the rules in Settings, run the reports, review and lock the month-end pack, add adjustments, manage users.',
+    does: 'Approves work, sets the rules and runs the reports.',
     tabs: ALL_TABS.concat(['users', 'settings']),
     actions: ['issueInvoice', 'recordPayment', 'editProducts', 'editClients', 'sendReminders', 'editCash', 'markCall', 'viewReports', 'downloadPack', 'emailPack', 'reviewPack', 'adjustPack', 'creditNote', 'manageUsers', 'approve', 'voidInvoice', 'markSent', 'quotes', 'settings']
   },
   clerk: {
     label: 'Accounts clerk',
     sees: 'Sales, Payments, and the product and client lists. No reports.',
-    does: 'Write quotes, take orders, make delivery notes, generate invoices, mark them as sent, record payments, draft reminders, ask for credit notes, update products and clients. Cannot approve, void or change Settings.',
+    does: 'Writes quotes, takes orders and raises invoices.',
     tabs: ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue'],
     actions: ['issueInvoice', 'recordPayment', 'editProducts', 'editClients', 'sendReminders', 'creditNote', 'markSent', 'quotes']
   },
   accountant: {
     label: 'Accountant',
     sees: 'Reports and the month-end pack. Read only.',
-    does: 'Read the reports, download the month-end pack, email it and mark it as reviewed. Cannot issue invoices or record payments.',
+    does: 'Reviews the reports and the month-end pack.',
     tabs: ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack'],
     actions: ['viewReports', 'downloadPack', 'emailPack', 'reviewPack']
   }

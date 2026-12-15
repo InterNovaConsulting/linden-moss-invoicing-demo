@@ -8,7 +8,7 @@
     "test": "node --test tests/*.test.js",
     "pagecheck": "python3 -I tests/page_check.py",
     "patterns": "python3 -I tests/patterns_check.py", "kpi": "python3 -I tests/kpi_check.py", "walk": "python3 -I tests/walk_check.py",
-    "rules": "python3 -I tests/rules_check.py", "chain": "python3 -I tests/chain_check.py", "tiles": "python3 -I tests/tiles_check.py",
-    "check": "npm test && npm run pagecheck && npm run walk && npm run rules && npm run kpi && npm run patterns && npm run chain && npm run tiles"
+    "rules": "python3 -I tests/rules_check.py", "chain": "python3 -I tests/chain_check.py", "tiles": "python3 -I tests/tiles_check.py", "pills": "python3 -I tests/pills_check.py", "period": "python3 -I tests/period_check.py",
+    "check": "npm test && npm run pagecheck && npm run walk && npm run rules && npm run kpi && npm run patterns && npm run chain && npm run tiles && npm run pills && npm run period"
   }
 }
