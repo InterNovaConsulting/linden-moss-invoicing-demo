@@ -896,6 +896,11 @@ a.kpi .kl{margin-top:0;text-align:center}
 .lrow .lst .pill:nth-child(n+2){width:auto;min-width:0;max-width:100%}
 .t-stat td .pill,.t-qst td .pill,.t-prod td .pill,#packBody td .pill,#uList td .pill{box-sizing:border-box;height:28px;min-height:28px;line-height:1;width:var(--pillw);min-width:var(--pillw);white-space:nowrap;justify-content:center}
 @media(max-width:720px){.t-stat td:first-child,.t-qst td:first-child{grid-template-columns:minmax(0,1fr)!important}.t-stat td:first-child::before,.t-qst td:first-child::before{display:none}.t-stat td .pill,.t-qst td .pill{width:min(var(--pillw),100%);min-width:0}.lrow>summary{grid-template-columns:minmax(0,1fr) auto}.lrow .lst{grid-template-columns:var(--pillw)}.lrow .lst .pill:nth-child(n+2){grid-column:1}}
+/* table header row: one navy bar, white bold text, square inside the rounded table border */
+.tablewrap thead th,.ltab thead th,.t-week thead th{background:#111D36;color:#fff;font-weight:700;border-bottom:0;border-radius:0}
+.tablewrap thead th a,.tablewrap thead th button{color:#fff}
+.cnt{font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-weight:700}
+#ageAtSec{margin-top:8px}@media(max-width:720px){#ageAtSec{margin-top:0}}
 </style>
 </head>
 <body>
@@ -946,6 +951,10 @@ a.kpi .kl{margin-top:0;text-align:center}
 
   <section class="panel" id="p-product" role="tabpanel" aria-labelledby="t-product">
     <h1>Admin</h1>
+    <div class="filterrow" id="pFilters">
+          <div class="field"><label for="pSearch">Search</label><input type="text" id="pSearch"></div>
+          <div class="field"><label for="pCat">Category</label><select id="pCat"></select></div>
+        </div>
     <div class="kpiwrap" id="pNeeds"></div>
     <div class="sec">
       <div class="sechead"><h2>All products</h2><span class="addgrp"><span id="pAddWrap"></span><button type="button" class="small addbtn" id="impOpen" aria-expanded="false">Import a price list</button></span></div>
@@ -967,10 +976,6 @@ a.kpi .kl{margin-top:0;text-align:center}
     </div>
       </div>
       <div id="filtersBox"><span id="pSum" class="sr"></span>
-        <div class="filterrow">
-          <div class="field"><label for="pSearch">Search</label><input type="text" id="pSearch"></div>
-          <div class="field"><label for="pCat">Category</label><select id="pCat"></select></div>
-        </div>
       <div class="box" id="imgMsg" role="status" hidden></div>
       <input type="file" id="imgPick" class="filein" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true">
       <div class="tablewrap"><table class="t-prod"><thead><tr><th>Image</th><th>Product code</th><th>Name</th><th>Category</th><th>Size</th><th>Colour</th><th class="n">Unit price</th><th class="n">VAT rate</th><th>Image options</th></tr></thead><tbody id="pBody"></tbody></table></div>
@@ -1146,13 +1151,13 @@ a.kpi .kl{margin-top:0;text-align:center}
 
   <section class="panel" id="p-ageing" role="tabpanel" aria-labelledby="t-ageing" hidden>
     <h1>Aged receivables</h1>
-    <div class="card needs" id="aNeeds" role="status"></div>
-    <div class="sec">
+    <div class="sec" id="ageAtSec">
       <h2>As at</h2>
       <div class="grid2">
         <div class="field"><label for="ageAt">Show what was owed on</label><input type="date" lang="en-GB" id="ageAt"><div id="ageErr" class="err" role="alert"></div></div>
       </div>
     </div>
+    <div class="card needs" id="aNeeds" role="status"></div>
     <div class="sec">
       <h2>Days overdue</h2>
       <div class="stats" id="ageStats"></div>
@@ -1399,7 +1404,7 @@ a.kpi .kl{margin-top:0;text-align:center}
     var anyClosed = secs.some(function (x) { return !S.secOpen[scope + '-' + x.key]; });
     return '<div class="listbar"><button type="button" class="linkbtn" data-secall="' + scope + '">' + (anyClosed ? 'Expand all' : 'Collapse all') + '</button></div>' + secs.map(function (x) {
       var k = scope + '-' + x.key;
-      return '<details class="statsec" id="sec-' + k + '" data-sk="' + k + '"' + (S.secOpen[k] ? ' open' : '') + '><summary>' + esc(x.label) + '</summary><div class="secbody">' + (x.rows.join('') || '<p class="hint">' + esc(x.empty || 'Nothing here.') + '</p>') + '</div></details>';
+      return '<details class="statsec" id="sec-' + k + '" data-sk="' + k + '"' + (S.secOpen[k] ? ' open' : '') + '><summary>' + esc(x.label) + ' <span class="cnt">(' + x.rows.length + ')</span></summary><div class="secbody">' + (x.rows.join('') || '<p class="hint">' + esc(x.empty || 'Nothing here.') + '</p>') + '</div></details>';
     }).join('');
   }
   document.getElementById('main').addEventListener('toggle', function (e) {
@@ -1427,7 +1432,8 @@ a.kpi .kl{margin-top:0;text-align:center}
     if (tab !== S.tab) showTab(tab);
     if (f) S.kf[tab] = S.kf[tab] === f ? '' : f; else if (a.hasAttribute('data-kclear')) S.kf[tab] = '';
     renderAll();
-    var tgt = sec ? $(sec) : null; if (tgt) { if (tgt.tagName === 'DETAILS') tgt.open = true; tgt.scrollIntoView({ block: 'start' }); var h = tgt.querySelector('h2,summary'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+    var tgt = sec ? $(sec) : null; if (!tgt && !f) { var pp = $('p-' + tab); tgt = pp && (pp.querySelector('.statsec, .lrow, .sec h2, table')); }
+    if (tgt) { if (tgt.tagName === 'DETAILS') tgt.open = true; tgt.scrollIntoView({ block: 'start' }); var h = tgt.querySelector('h2,summary'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
   });
 
   /* error summary at the top, link to each field, message under each field */

@@ -235,6 +235,9 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 ## Standards kept from earlier rounds
 
 - **Roles in one sentence.** Owner: Approves work, sets the rules and runs the reports. Clerk: Writes quotes, takes orders and raises invoices. Accountant: Reviews the reports and the month-end pack. Clerk and Accountant: Does the clerk's work and reviews the reports.
+- **Collapsed status sections show their count**, for example "Overdue (3)". Tabs, sub-tabs and the History log toggle have no count.
+- **Filters at the top.** From and To dates, the product search and category, and the Aged receivables date sit at the top of the screen, above the tiles and summary box.
+- **Table headers.** Every table header row is a navy (#111D36) bar with white bold text, square inside the rounded table border.
 - **Status pills.** One width (184px) on every list, text centred, in their own column with a fixed left edge. Extra pills such as Part paid sit in a second fixed column.
 - **One layout everywhere.** Page title, then the period (From and To), then the summary box, then tiles, then the status sections. Gaps: 24px between the tile row and the summary box, 32px from the summary box to the list, 12px between rows. The label sits inside the tile. A phone uses the same order.
 - **Rows.** One collapsed row per record with the number first. Opening a row shows the details, the actions for that record and its History log. One edit panel is open at a time.
@@ -254,5 +257,6 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 - `npm run tiles`: `tests/tiles_check.py` measures the gaps on every tile page for each role at 1280 and 390: label inside the tile, 24px from tiles to summary box, 32px from summary to list, 12px between rows.
 - `npm run pills`: `tests/pills_check.py` checks that status pills in every list share one width and one left edge, with extra pills in a second fixed column.
 - `npm run period`: `tests/period_check.py` changes From and To on Sales analysis, VAT and the pack and checks the figures change, and that a period that has ended carries no live warnings.
+- `npm run crawl`: `tests/crawl_check.py` clicks every visible button, link, tab and summary on every screen for each role at 1280, each on a fresh page, and fails on any that does nothing visible. It found the first tile on a list page (for example Products) did nothing when no filter was set. It now scrolls to the list and moves focus there. It is slow, so run it by role: `python3 -I tests/crawl_check.py owner quotes,orders`.
 - `npm run rules`, `npm run kpi`, `npm run patterns`: the shared rules for roles, KPI tiles and edit panels.
 - `npm run check` runs all of them.
