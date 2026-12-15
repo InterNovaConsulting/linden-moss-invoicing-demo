@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Invoicing and cash flow in Google Sheets | InterNova demo build (invented data, no real client)</title>
-<meta name="description" content="InterNova demo build with invented data and no real client: invoicing and a 13-day cash flow view in Google Sheets.">
+<title>Invoicing and cash flow in Google Sheets | InterNova demo build (invented data, no real customer)</title>
+<meta name="description" content="InterNova demo build with invented data and no real customer: invoicing and a 13-day cash flow view in Google Sheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -769,6 +769,7 @@ header.top .subwrap{background:none}.subwrap{background:#111D36}
 @media(max-width:640px){header.top .brand{font-size:2.125rem}}
 .roles[data-n="3"],.subtabs[data-n="3"]{grid-template-columns:repeat(3,1fr)}
 @media(max-width:720px){.roles[data-n="3"] [role=tab],.subtabs[data-n="3"] [role=tab],.subtabs[data-n="2"] [role=tab]{padding:.5rem .25rem;font-size:.875rem}.roles[data-n="1"] [role=tab],.subtabs[data-n="1"] [role=tab]{grid-column:1/3}}
+@media(max-width:720px){.subtabs[data-n="a"]{grid-template-columns:repeat(2,minmax(0,1fr))}.subtabs[data-n="a"] [role=tab]{padding:.5rem;white-space:normal}}
 @media(max-width:720px){.subtabs[data-n="5"]{grid-template-columns:repeat(6,1fr)}.subtabs[data-n="5"] [role=tab]{grid-column:span 2;padding:.5rem .25rem;font-size:.875rem}.subtabs[data-n="5"] [role=tab].wide{grid-column:span 3}}
 #qFormWrap:empty,#oFormWrap:empty,#nSbSlot:empty{display:none}
 .chain{margin:0 0 12px;color:#262626}.chain .chl{font-weight:600}.chain .linkbtn{min-height:0;padding:0 2px}
@@ -940,7 +941,6 @@ a.kpi .kl{margin-top:0;text-align:center}
     <div class="addtop" id="uAddWrap"></div>
     <details class="sec acc" id="roleGuide">
       <summary>What each role can do</summary>
-      <p>A person can hold more than one role. They then get the combined access of those roles, and nothing else.</p>
       <div class="tablewrap"><table class="t-roles"><thead><tr><th>Role</th><th>Can see</th><th>Can do</th></tr></thead><tbody id="rolesBody"></tbody></table></div>
     </details>
     <div class="sec">
@@ -950,7 +950,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   </section>
 
   <section class="panel" id="p-product" role="tabpanel" aria-labelledby="t-product">
-    <h1>Admin</h1>
+    <h1>Maintain products</h1>
     <div class="filterrow" id="pFilters">
           <div class="field"><label for="pSearch">Search</label><input type="text" id="pSearch"></div>
           <div class="field"><label for="pCat">Category</label><select id="pCat"></select></div>
@@ -958,7 +958,6 @@ a.kpi .kl{margin-top:0;text-align:center}
     <div class="kpiwrap" id="pNeeds"></div>
     <div class="sec">
       <div class="sechead"><h2>All products</h2><span class="addgrp"><span id="pAddWrap"></span><button type="button" class="small addbtn" id="impOpen" aria-expanded="false">Import a price list</button></span></div>
-      <p class="hint">Edit a product to change its name, category, size or colour. Prices and VAT rates change only when a price list is imported and approved.</p>
       <p id="prodStatus" class="status" role="status"></p>
       <div id="impPanel" class="epanel" hidden>
     <div class="impblock">
@@ -978,27 +977,30 @@ a.kpi .kl{margin-top:0;text-align:center}
       <div id="filtersBox"><span id="pSum" class="sr"></span>
       <div class="box" id="imgMsg" role="status" hidden></div>
       <input type="file" id="imgPick" class="filein" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true">
-      <div class="tablewrap"><table class="t-prod"><thead><tr><th>Image</th><th>Product code</th><th>Name</th><th>Category</th><th>Size</th><th>Colour</th><th class="n">Unit price</th><th class="n">VAT rate</th><th>Image options</th></tr></thead><tbody id="pBody"></tbody></table></div>
+      <div class="tablewrap"><table class="t-prod"><thead><tr><th>Image</th><th>Product code</th><th>Name</th><th>Category</th><th>Size</th><th>Colour</th><th class="n">Unit price</th><th class="n">VAT rate</th><th>Image</th></tr></thead><tbody id="pBody"></tbody></table></div>
       <p class="kfline" id="pLine" hidden><span id="pCount"></span><button type="button" class="linkbtn sepdot" id="pMore" hidden>Show all</button><button type="button" class="linkbtn sepdot" id="pClear" hidden>Clear</button></p>
       </div>
     </div>
   </section>
 
   <section class="panel" id="p-parties" role="tabpanel" aria-labelledby="t-parties" hidden>
-    <h1>Maintain contacts</h1>
+    <h1>Maintain customers</h1>
     <div class="kpiwrap" id="cNeedsP"></div>
     <div class="sec">
-      <div class="sechead"><h2 id="cliH">Clients</h2><span id="cliAddWrap"></span></div>
+      <div class="sechead"><h2 id="cliH">Customers</h2><span id="cliAddWrap"></span></div>
       <div class="kfslot" id="kfs-clients"></div>
       <div id="cList"></div>
       <p id="partyStatus" class="status" role="status"></p>
     </div>
+  </section>
+
+  <section class="panel" id="p-suppliers" role="tabpanel" aria-labelledby="t-suppliers" hidden>
+    <h1>Maintain suppliers</h1>
+    <div class="kpiwrap" id="sNeedsP"></div>
     <div class="sec">
-      <details id="supDet"><summary id="supSum">Suppliers</summary>
-        <div class="sechead"><span></span><span id="supAddWrap"></span></div>
-        <div id="sList"></div>
-        <p id="suppStatus" class="status" role="status"></p>
-      </details>
+      <div class="sechead"><h2 id="supH">Suppliers</h2><span id="supAddWrap"></span></div>
+      <div id="sList"></div>
+      <p id="suppStatus" class="status" role="status"></p>
     </div>
   </section>
 
@@ -1060,7 +1062,7 @@ a.kpi .kl{margin-top:0;text-align:center}
           <div class="btnrow"><button type="button" class="primary" id="stSaveLimit">Save changes</button><button type="button" data-sclose="lim">Cancel</button></div>
           <div id="limStatus" class="status" role="status"></div>
         </div></div>
-      <div class="arow" id="cdRow"><div class="ahead"><div class="atext"><span class="atitle">Cash discount</span><span class="afacts" id="cdVal"></span></div><div class="aact"><button type="button" class="small" data-sopen="cd" aria-expanded="false">Edit</button></div></div>
+      <div class="arow" id="cdRow"><div class="ahead"><div class="atext"><span class="atitle">Early payment discount</span><span class="afacts" id="cdVal"></span></div><div class="aact"><button type="button" class="small" data-sopen="cd" aria-expanded="false">Edit</button></div></div>
         <div class="epanel" id="cdPanel" hidden>
           <p class="reqline">All fields are needed unless marked optional.</p>
           <p class="hint">Leave both boxes empty to offer none. Nothing prints on the invoice unless you set it here.</p>
@@ -1074,14 +1076,12 @@ a.kpi .kl{margin-top:0;text-align:center}
     <details class="sec acc" id="ruleSec">
       <summary id="ruleH">Discount rules</summary>
       <div class="sechead addbar"><span id="ruleAddWrap"></span></div>
-      <p class="hint">These are the only automatic discounts. The invoice shows a Discount line with the percentage and the reason. If two rules fit, the larger one applies.</p>
       <div id="ruleList"></div>
       <div id="ruleStatus" class="status" role="status"></div>
     </details>
     <details class="sec acc" id="costSec">
       <summary id="costH">Expected sales and regular costs</summary>
       <div class="sechead addbar"><span id="costAddWrap"></span></div>
-      <p class="hint">These feed Other receipts and Other payments in the Cash flow forecast. Each line keeps its source label. VAT payments come from the VAT summary, due one month and seven days after each quarter.</p>
       <div id="costList"></div>
       <div id="costStatus" class="status" role="status"></div>
     </details>
@@ -1093,8 +1093,7 @@ a.kpi .kl{margin-top:0;text-align:center}
     <div class="kpiwrap" id="lNeeds"></div>
     <div class="sec" id="apprSec">
       <h2 id="apprH">Waiting for approval</h2>
-      <p class="hint">Invoices over the limit wait here for the owner. They are left out of every report until approved.</p>
-      <div class="tablewrap"><table class="t-appr"><thead><tr><th>Item</th><th>Client</th><th class="n">Total incl. VAT</th><th>Asked by</th><th>Why it waits</th><th>Action</th></tr></thead><tbody id="apprBody"></tbody></table></div>
+      <div class="tablewrap"><table class="t-appr"><thead><tr><th>Item</th><th>Customer</th><th class="n">Total incl. VAT</th><th>Asked by</th><th>Why it waits</th><th>Action</th></tr></thead><tbody id="apprBody"></tbody></table></div>
       <div id="sbForm" class="sbform" hidden>
         <h3 id="sbTitle">Request changes</h3>
         <p class="reqline">The reason is required. The clerk sees it.</p>
@@ -1114,11 +1113,10 @@ a.kpi .kl{margin-top:0;text-align:center}
   </section>
 
   <section class="panel" id="p-record" role="tabpanel" aria-labelledby="t-record" hidden>
-    <h1>Record a payment</h1>
+    <h1>Payments received</h1>
     <div class="kpiwrap" id="rNeeds"></div>
     <div class="sec" id="payListSec">
       <h2 id="payListH">Unpaid invoices</h2>
-      <p class="hint">Sent, Part paid and Overdue invoices, newest first. Press Record payment on each one your bank statement shows.</p>
       <div id="payList"></div>
       <div id="payStatus" class="status" role="status"></div>
     </div>
@@ -1131,12 +1129,12 @@ a.kpi .kl{margin-top:0;text-align:center}
   </section>
 
   <section class="panel" id="p-overdue" role="tabpanel" aria-labelledby="t-overdue" hidden>
-    <h1>Overdue and reminders</h1>
+    <h1>Credit control</h1>
     <div class="kpiwrap" id="oNeeds"></div>
     <div class="sec">
       <h2>Overdue invoices</h2>
       <div class="kfslot" id="kfs-overdue"></div>
-      <div class="tablewrap"><table class="t-od"><thead><tr><th>Invoice no</th><th>Client</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th class="a"><span class="sr">Reminder</span></th></tr></thead><tbody id="odBody"></tbody></table></div>
+      <div class="tablewrap"><table class="t-od"><thead><tr><th>Invoice no</th><th>Customer</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th class="a"><span class="sr">Reminder</span></th></tr></thead><tbody id="odBody"></tbody></table></div>
       <div class="btnrow two"><button type="button" id="allDrafts" class="primary">Draft all reminders</button></div>
       <p class="hint" id="odWhy"></p>
       <div id="odStatus" class="status" role="status"></div>
@@ -1150,7 +1148,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   </section>
 
   <section class="panel" id="p-ageing" role="tabpanel" aria-labelledby="t-ageing" hidden>
-    <h1>Aged receivables</h1>
+    <h1>Aged debtors</h1>
     <div class="sec" id="ageAtSec">
       <h2>As at</h2>
       <div class="grid2">
@@ -1165,7 +1163,7 @@ a.kpi .kl{margin-top:0;text-align:center}
     <div class="sec">
       <h2>Invoices still owed</h2>
       <details id="ageDet"><summary id="ageSum">Invoices</summary>
-      <div class="tablewrap"><table class="t-age"><thead><tr><th>Invoice no</th><th>Client</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th>Chased</th><th>Action</th></tr></thead><tbody id="ageBody"></tbody></table></div>
+      <div class="tablewrap"><table class="t-age"><thead><tr><th>Invoice no</th><th>Customer</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th>Chased</th><th>Action</th></tr></thead><tbody id="ageBody"></tbody></table></div>
       </details>
     </div>
       <div class="sec" id="chaseSec" hidden>
@@ -1188,7 +1186,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   </section>
 
   <section class="panel" id="p-vat" role="tabpanel" aria-labelledby="t-vat" hidden>
-    <h1>VAT summary</h1>
+    <h1>VAT return</h1>
     <div id="vPerBox"></div>
     <div class="card needs" id="vNeeds" role="status"></div>
     <div class="sec">
@@ -1198,7 +1196,6 @@ a.kpi .kl{margin-top:0;text-align:center}
     <div class="sec">
       <h2>Net VAT due</h2>
       <div class="tablewrap"><table class="t-vat t-vat2"><thead><tr><th>VAT return line</th><th class="n">VAT</th></tr></thead><tbody id="vatNetBody"></tbody></table></div>
-      <p class="small" id="vatNote"></p>
       <div class="btnrow"><button type="button" id="vatToPack">Check it in the month-end pack</button></div>
     </div>
   </section>
@@ -1206,10 +1203,10 @@ a.kpi .kl{margin-top:0;text-align:center}
   <section class="panel" id="p-salesby" role="tabpanel" aria-labelledby="t-salesby" hidden>
     <h1>Sales analysis</h1>
     <div id="sPerBox"></div>
-    <div class="seg" id="saView" role="group" aria-label="Show sales"><button type="button" data-saview="client" aria-checked="true">By client</button><button type="button" data-saview="product" aria-checked="false">By product</button></div>
+    <div class="seg" id="saView" role="group" aria-label="Show sales"><button type="button" data-saview="client" aria-checked="true">By customer</button><button type="button" data-saview="product" aria-checked="false">By product</button></div>
     <div class="card needs" id="sNeeds" role="status"></div>
     <div class="sec" id="saClient">
-      <div class="tablewrap"><table class="t-sc"><thead><tr><th>Client</th><th class="n">Invoices</th><th class="n">Amount excl. VAT</th></tr></thead><tbody id="scBody"></tbody></table></div>
+      <div class="tablewrap"><table class="t-sc"><thead><tr><th>Customer</th><th class="n">Invoices</th><th class="n">Amount excl. VAT</th></tr></thead><tbody id="scBody"></tbody></table></div>
     </div>
     <div class="sec" id="saProduct" hidden>
       <div class="tablewrap"><table class="t-sp"><thead><tr><th>Product code</th><th>Description</th><th class="n">Quantity</th><th class="n">Amount excl. VAT</th></tr></thead><tbody id="spBody"></tbody></table></div>
@@ -1268,7 +1265,6 @@ a.kpi .kl{margin-top:0;text-align:center}
       <h2>Bank balance</h2>
       <div id="balWrap">
       <p id="viewOnly" class="hint" hidden>View only: the owner changes these.</p>
-      <p class="reqline">Both fields are required. Press Update forecast to use new figures.</p>
       <div class="grid2" id="balForm">
         <div class="field"><label for="opening">Opening bank balance (£)</label><input type="text" id="opening" inputmode="decimal" autocomplete="off"></div>
         <div class="field"><label for="minimum">Minimum cash balance (£)</label><input type="text" id="minimum" inputmode="decimal" autocomplete="off" value="500.00"></div>
@@ -1282,7 +1278,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   </section>
 
   <section class="panel" id="p-day" role="tabpanel" aria-labelledby="t-day" hidden>
-    <h1>Day by day: first 2 weeks</h1>
+    <h1>Daily cash flow: first 2 weeks</h1>
     <div class="card needs" id="dNeeds" role="status"></div>
     <div class="sec">
       <h2>Receipts and payments by day</h2>
@@ -1297,7 +1293,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   <details class="tools" id="demo-tools"><summary>Demo tools</summary><div class="toolpanel">
     <p class="hint" id="realToday"></p>
     <p class="hint">InterNova demo build with invented data. Nothing is saved or sent.</p>
-    <div class="field"><label for="today">Pretend today is</label><input type="date" lang="en-GB" id="today"><div id="todayMsg" class="err" role="alert"></div></div>
+    <div class="field"><label for="today">Demo date is</label><input type="date" lang="en-GB" id="today"><div id="todayMsg" class="err" role="alert"></div></div>
     <div class="field"><button type="button" id="sampleErr">Load a price list with errors</button></div>
     <div class="field"><button type="button" id="sampleOk">Load a clean price list</button></div>
     <div class="field"><button type="button" id="resetBtn">Reset data</button></div>
@@ -1370,7 +1366,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   function ctx() {
     return {
       products: S.products,
-      clients: S.parties.filter(function (p) { return p.type === 'Client'; }).map(function (p) { return { id: p.id, name: p.name, email: p.email, terms: p.terms, country: p.country, address: p.address || '' }; }),
+      clients: S.parties.filter(function (p) { return p.type === 'Customer'; }).map(function (p) { return { id: p.id, name: p.name, email: p.email, terms: p.terms, country: p.country, address: p.address || '' }; }),
       today: S.today, settings: S.settings
     };
   }
@@ -1470,12 +1466,12 @@ a.kpi .kl{margin-top:0;text-align:center}
   /* ---------- roles and pages ---------- */
   var ROLES = [
     { id: 'sales', label: 'Sales', tabs: ['quotes', 'orders', 'deliveries', 'log', 'credits'] },
-    { id: 'office', label: 'Admin', tabs: ['product', 'parties', 'settings', 'users'] },
+    { id: 'office', label: 'Admin', tabs: ['product', 'parties', 'suppliers', 'settings', 'users'] },
     { id: 'pay', label: 'Payments', tabs: ['record', 'overdue'] },
     { id: 'reports', label: 'Reports', tabs: ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack'] }
   ];
-  var TABNAME = { quotes: 'Quotes', orders: 'Orders', deliveries: 'Deliveries', log: 'Invoices', credits: 'Credit notes', product: 'Admin', parties: 'Maintain contacts', record: 'Record a payment', overdue: 'Overdue and reminders',
-    cash: 'Cash flow', day: 'Day by day', ageing: 'Aged receivables', vat: 'VAT summary', salesby: 'Sales analysis', pack: 'Month-end pack', settings: 'Maintain settings', users: 'Maintain users' };
+  var TABNAME = { quotes: 'Quotes', orders: 'Orders', deliveries: 'Deliveries', log: 'Invoices', credits: 'Credit notes', product: 'Maintain products', parties: 'Maintain customers', suppliers: 'Maintain suppliers', record: 'Payments received', overdue: 'Credit control',
+    cash: 'Cash flow', day: 'Daily cash flow', ageing: 'Aged debtors', vat: 'VAT return', salesby: 'Sales analysis', pack: 'Month-end pack', settings: 'Maintain settings', users: 'Maintain users' };
   var tabs = Object.keys(TABNAME);
   function roleOf(tab) { return ROLES.filter(function (r) { return r.tabs.indexOf(tab) >= 0; })[0]; }
   $('subNav').innerHTML = tabs.map(function (t) {
@@ -1533,8 +1529,8 @@ a.kpi .kl{margin-top:0;text-align:center}
       btn.hidden = roleOf(t).id !== role.id || !allowed(t); btn.setAttribute('aria-selected', on); btn.tabIndex = on ? 0 : -1; $('p-' + t).hidden = !on;
     });
     var vis = tabs.filter(function (t) { return roleOf(t).id === role.id && allowed(t); });
-    $('subNav').setAttribute('data-n', vis.length);
-    tabs.forEach(function (t) { var k = vis.indexOf(t); $('t-' + t).classList.toggle('odd', vis.length % 2 === 1 && vis.length !== 3 && vis.length !== 5 && t === vis[vis.length - 1]); $('t-' + t).classList.toggle('wide', vis.length === 5 && k >= 3); });
+    var adm = vis.indexOf('suppliers') > -1; $('subNav').setAttribute('data-n', adm ? 'a' : vis.length);
+    tabs.forEach(function (t) { var k = vis.indexOf(t); $('t-' + t).classList.toggle('odd', vis.length % 2 === 1 && (adm || (vis.length !== 3 && vis.length !== 5)) && t === vis[vis.length - 1]); $('t-' + t).classList.toggle('wide', !adm && vis.length === 5 && k >= 3); });
     if (focus) $('t-' + name).focus();
     renderAll();
   }
@@ -1599,6 +1595,8 @@ a.kpi .kl{margin-top:0;text-align:center}
     else f += '<div class="field"><span class="lbl">Product code</span><p class="hint">' + esc(p.sku) + ' cannot be changed, because invoices already use it.</p></div>';
     f += fld('ef-name', 'Name', add ? '' : p.name) + sel('ef-cat', 'Category', catList.map(function (c) { return [c, c]; }), add ? catList[0] : p.category) + fld('ef-size', 'Size', add ? '' : p.size, { opt: true }) + fld('ef-colour', 'Colour', add ? '' : p.colour, { opt: true });
     if (add) f += fld('ef-price', 'Unit price before VAT (£)', '', { mode: 'decimal' }) + fld('ef-vat', 'VAT rate (%)', '20', { mode: 'decimal' });
+    if (!add && p.image) f += '<div class="field"><span class="lbl">Image</span><button type="button" class="small" data-imgrm="' + esc(p.sku) + '" aria-label="Remove image for ' + esc(p.sku) + '">Remove image</button></div>';
+    if (add) f += '';
     else f += '<div class="field"><span class="lbl">Unit price and VAT rate</span><p class="hint">' + money(p.pricePence) + ' and ' + p.vatRate + '%. Locked: prices change only when a price list is imported and approved.</p></div>';
     return f;
   }
@@ -1631,9 +1629,8 @@ a.kpi .kl{margin-top:0;text-align:center}
     });
     var catList = cats.slice(1), addPanel = S.edit === 'addproduct' ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(null, catList), { label: 'Add a product', save: 'Add product' }) + '</td></tr>' : '';
     $('pBody').innerHTML = addPanel + rows.map(function (p) {
-      var pr = '<tr' + (S.edit === 'product|' + p.sku ? ' class="open"' : '') + '><td>' + thumb(p.image) + '</td><td>' + esc(p.sku) + '</td><td>' + esc(p.name) + '<span class="pcard"><span class="pill ' + (p.image ? 'home' : 'check') + '">' + (p.image ? 'Has image' : 'No image') + '</span><span class="pfact">' + esc(p.sku) + ' &middot; ' + money(p.pricePence) + ' &middot; ' + p.vatRate + '%</span></span></td><td>' + esc(p.category) + '</td><td>' + esc(p.size) + '</td><td>' + esc(p.colour) +
-        '</td><td class="n">' + money(p.pricePence) + '</td><td class="n">' + p.vatRate + '%</td><td><div class="imgbtns">' + (can('editProducts') ? editBtn('product|' + p.sku, p.name) : '') + '<button type="button" class="small" data-img="' + esc(p.sku) + '" aria-label="' + (p.image ? 'Change' : 'Add') + ' image for ' + esc(p.sku) + '">' + (p.image ? 'Change' : 'Add image') + '</button>' +
-        (p.image ? '<button type="button" class="small" data-imgrm="' + esc(p.sku) + '" aria-label="Remove image for ' + esc(p.sku) + '">Remove</button>' : '') + '</div></td></tr>' + (S.edit === 'product|' + p.sku ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(p, catList), { label: 'Edit ' + p.name }) + '</td></tr>' : '');
+      var pr = '<tr' + (S.edit === 'product|' + p.sku ? ' class="open"' : '') + '><td>' + thumb(p.image) + '</td><td>' + esc(p.sku) + '</td><td>' + (can('editProducts') ? '<button type="button" class="linkbtn" data-edit="product|' + esc(p.sku) + '" aria-expanded="' + (S.edit === 'product|' + p.sku ? 'true' : 'false') + '" aria-label="Edit ' + esc(p.name) + '">' + esc(p.name) + '</button>' : esc(p.name)) + '<span class="pcard"><span class="pill ' + (p.image ? 'home' : 'check') + '">' + (p.image ? 'Has image' : 'No image') + '</span><span class="pfact">' + esc(p.sku) + ' &middot; ' + money(p.pricePence) + ' &middot; ' + p.vatRate + '%</span></span></td><td>' + esc(p.category) + '</td><td>' + esc(p.size) + '</td><td>' + esc(p.colour) +
+        '</td><td class="n">' + money(p.pricePence) + '</td><td class="n">' + p.vatRate + '%</td><td><div class="imgbtns"><button type="button" class="small" data-img="' + esc(p.sku) + '" aria-label="' + (p.image ? 'Change' : 'Add') + ' image for ' + esc(p.sku) + '">' + (p.image ? 'Change image' : 'Add image') + '</button></div></td></tr>' + (S.edit === 'product|' + p.sku ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(p, catList), { label: 'Edit ' + p.name }) + '</td></tr>' : '');
       return pr;
     }).slice(0, S.showAll || rows.length <= PAGE_N() ? rows.length : PAGE_N()).join('') || '<tr><td colspan="9">Nothing matches. Clear the search or pick "All categories".</td></tr>';
     $('pAddWrap').innerHTML = can('editProducts') ? addBtn('addproduct', 'Add a product') : '';
@@ -1658,23 +1655,30 @@ a.kpi .kl{margin-top:0;text-align:center}
       sel('ef-country', 'Country', [['', 'Not set']].concat(countryList().map(function (c) { return [c, c]; })), p.country) + (add ? fld('ef-address', 'Address', '', { opt: true, hint: 'Separate lines with a comma.' }) : '');
   }
   function partyRows(type) {
-    var add = type === 'Client' ? 'addclient' : 'addsupplier', kind = type === 'Client' ? 'client' : 'supplier';
+    var add = type === 'Customer' ? 'addclient' : 'addsupplier', kind = type === 'Customer' ? 'client' : 'supplier';
     return (S.edit === add ? '<div class="arow open addrow">' + epanel(partyFields({ contact: '', email: '', terms: '30 days', country: '' }, true), { label: 'Add a ' + kind, save: 'Add ' + kind }) + '</div>' : '') +
-      S.parties.filter(function (p) { return p.type === type && !(type === 'Client' && kfOf('parties') === 'nocountry' && p.country); }).map(function (p) {
+      S.parties.filter(function (p) { return p.type === type && !(type === 'Customer' && kfOf('parties') === 'nocountry' && p.country); }).map(function (p) {
         var key = kind + '|' + p.id, warn = !p.country;
         var facts = esc(p.contact) + ', ' + esc(p.email) + '. Pays in ' + esc(p.terms) + '. ' + (warn ? '<span class="warnline">&#9888; No country set. Set it before you invoice them, so we charge the right VAT.</span>' : esc(p.country) + '.') + (p.address ? '<span class="addr">' + p.address.split('|').map(function (x) { return esc(x); }).join(', ') + '</span>' : '');
         return arow(key, '<b class="nm">' + esc(p.name) + '</b>', facts, editBtn(key, p.name), epanel(partyFields(p, false), { label: 'Edit ' + p.name }));
       }).join('');
   }
   function renderParties() {
-    var nc = S.parties.filter(function (p) { return p.type === 'Client'; }), ns = S.parties.length - nc.length, miss = nc.filter(function (p) { return !p.country; });
-    $('cliH').textContent = 'Clients (' + nc.length + ')'; $('supSum').textContent = 'Suppliers (' + ns + ')';
-    $('cliAddWrap').innerHTML = addBtn('addclient', 'Add a client'); $('supAddWrap').innerHTML = addBtn('addsupplier', 'Add a supplier');
-    $('cList').innerHTML = partyRows('Client'); $('sList').innerHTML = partyRows('Supplier');
-    if (/^(supplier|addsupplier)/.test(S.edit)) $('supDet').open = true;
-    kpiRow('cNeedsP', 'Clients summary', [{ tab: 'parties', clear: true, n: nc.length, label: 'Clients' }, { tab: 'parties', filter: 'nocountry', n: miss.length, label: 'No country', attn: true }, { tab: 'parties', sec: 'supDet', n: ns, label: 'Suppliers' }], nc.length + ' clients and ' + ns + ' suppliers, ' + miss.length + (miss.length === 1 ? ' client' : ' clients') + ' with no country.');
-    kfRow('kfs-clients', 'parties', 'clients', miss.length, nc.length);
+    var nc = S.parties.filter(function (p) { return p.type === 'Customer'; }), miss = nc.filter(function (p) { return !p.country; });
+    $('cliH').textContent = 'Customers (' + nc.length + ')';
+    $('cliAddWrap').innerHTML = addBtn('addclient', 'Add a customer');
+    $('cList').innerHTML = partyRows('Customer');
+    kpiRow('cNeedsP', 'Customers summary', [{ tab: 'parties', clear: true, n: nc.length, label: 'Customers' }, { tab: 'parties', filter: 'nocountry', n: miss.length, label: 'No country', attn: true }], nc.length + ' customers, ' + miss.length + (miss.length === 1 ? ' customer' : ' customers') + ' with no country.');
+    kfRow('kfs-clients', 'parties', 'customers', miss.length, nc.length);
     labelCells($('p-parties'));
+  }
+  function renderSuppliers() {
+    var ns = S.parties.filter(function (p) { return p.type === 'Supplier'; });
+    $('supH').textContent = 'Suppliers (' + ns.length + ')';
+    $('supAddWrap').innerHTML = addBtn('addsupplier', 'Add a supplier');
+    $('sList').innerHTML = partyRows('Supplier');
+    kpiRow('sNeedsP', 'Suppliers summary', [{ tab: 'suppliers', clear: true, n: ns.length, label: 'Suppliers' }], ns.length + ' suppliers.');
+    labelCells($('p-suppliers'));
   }
   function partyErrs(p, others) {
     var e = [];
@@ -1686,13 +1690,13 @@ a.kpi .kl{margin-top:0;text-align:center}
   }
   EDIT_SAVE.client = EDIT_SAVE.supplier = EDIT_SAVE.addclient = EDIT_SAVE.addsupplier = function (key) {
     if (!can('editClients')) { showDenied('parties'); return; }
-    var kind = key.split('|')[0], add = /^add/.test(kind), type = /client/.test(kind) ? 'Client' : 'Supplier';
+    var kind = key.split('|')[0], add = /^add/.test(kind), type = /client/.test(kind) ? 'Customer' : 'Supplier';
     var nu = { contact: val('ef-contact'), email: val('ef-email'), terms: val('ef-terms'), country: val('ef-country') };
     if (add) nu.name = val('ef-name');
     var errs = partyErrs(nu); if (errs.length) { showErrs('eChecks', 'e', 'before saving', errs, true); return; }
-    var statusId = type === 'Client' ? 'partyStatus' : 'suppStatus', msg;
+    var statusId = type === 'Customer' ? 'partyStatus' : 'suppStatus', msg;
     if (add) {
-      var pre = type === 'Client' ? 'C' : 'S', n = S.parties.filter(function (x) { return x.type === type; }).length + 1;
+      var pre = type === 'Customer' ? 'C' : 'S', n = S.parties.filter(function (x) { return x.type === type; }).length + 1;
       while (S.parties.some(function (x) { return x.id === pre + ('0' + n).slice(-2); })) n++;
       var np = { id: pre + ('0' + n).slice(-2), type: type, name: nu.name.trim(), contact: nu.contact.trim(), email: nu.email.trim(), terms: nu.terms, country: nu.country, drive: 'Drive > ' + type + 's > ' + nu.name.trim(), address: val('ef-address').split(',').map(function (x) { return x.trim(); }).filter(Boolean).join('|') };
       S.parties.push(np); msg = np.name + ' added by ' + S.user.name + ' on ' + formatUK(S.today) + ': ' + (np.country || 'no country set') + ', pays in ' + np.terms + '.';
@@ -1716,7 +1720,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   };
   ['q', 'o'].forEach(function (k) {
     var f = function () { return k === 'q' ? S.qform : S.oform; };
-    SSK[k + 'client'] = { ph: 'Select a client', opts: function () { return ctx().clients.map(function (c) { return { v: c.id, a: c.name, b: '' }; }); }, text: function () { return clientName0(f().clientId); }, pick: function (inp, v) { f().clientId = v; } };
+    SSK[k + 'client'] = { ph: 'Select a customer', opts: function () { return ctx().clients.map(function (c) { return { v: c.id, a: c.name, b: '' }; }); }, text: function () { return clientName0(f().clientId); }, pick: function (inp, v) { f().clientId = v; } };
     SSK[k + 'product'] = { ph: 'Select a product', opts: function () { return S.products.map(function (p) { return { v: p.sku, a: p.sku, b: productName(p) }; }); }, text: function (inp) { return (f().lines[+inp.getAttribute('data-qi')] || {}).sku || ''; },
       pick: function (inp, v) { var i = inp.getAttribute('data-qi'); f().lines[+i].sku = v; var d = $(k + 'd' + i), pr = productFor(v); if (d) d.textContent = pr ? productName(pr) : ''; var q = $(k + 'q' + i); if (q) q.focus(); } };
   });
@@ -2096,7 +2100,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   function forecastItems() {
     var all = cashItems(), v = vatQuarterItem(repInv(), S.today, S.bills, S.payments);
     expandAssumptions(S.settings.assumptions, S.today, FORECAST_WEEKS).forEach(function (a) { all.push(a); });
-    if (v) all.push({ src: 'VAT summary: Output VAT less Input VAT for the quarter, due ' + formatUK(v.due), id: v.id, kind: 'out', cat: 'vat', label: v.label, due: v.due, amountPence: v.amountPence, paid: !!S.vatPaid });
+    if (v) all.push({ src: 'VAT return: Output VAT less Input VAT for the quarter, due ' + formatUK(v.due), id: v.id, kind: 'out', cat: 'vat', label: v.label, due: v.due, amountPence: v.amountPence, paid: !!S.vatPaid });
     return all;
   }
   function renderCash() {
@@ -2109,7 +2113,6 @@ a.kpi .kl{margin-top:0;text-align:center}
     var paid = all.filter(function (x) { return x.paid && x.cat !== 'other'; }), checks = S.bills.filter(function (b) { return b.check && !b.paid; });
     function det(key, label, open, body) { return '<details data-sec="' + key + '"' + (open ? ' open' : '') + '><summary>' + label + '</summary>' + body + '</details>'; }
     var below = r.below, five = !!below;
-    if (!$('cashMsg').innerHTML) $('cashMsg').textContent = 'The forecast starts today, ' + formatUK(r.today, true) + ', and runs 13 weeks to ' + formatUK(r.endDate) + '.';
     out.push('<div class="stats' + (five ? ' five' : '') + '">' +
       statHtml('', 'Opening bank balance', poundsK(r.openingPence), 'Entered ' + formatUK(r.today)) +
       statHtml('', 'Total receipts', poundsK(r.totalReceiptsPence), 'Next 13 weeks') +
@@ -2118,7 +2121,7 @@ a.kpi .kl{margin-top:0;text-align:center}
       (five ? statHtml('warn', 'Weeks below minimum cash balance', String(r.weeks.filter(function (w) { return w.closing < r.minimumPence; }).length), '&#9888; Week ending ' + formatUK(below.end) + ', ' + money(below.shortfallPence) + ' below') : '') + '</div>');
     var wholeP = function (p) { return p % 100 === 0 ? '£' + (p / 100).toLocaleString('en-GB') : money(p); };
     var chkWhy = function (b) { var n = String(b.note || '').trim().replace(/\.$/, ''); return 'Check: ' + (n ? n.charAt(0).toLowerCase() + n.slice(1) : 'look at this invoice before paying'); };
-    var odLine = r.overdueInCount ? '<p class="overdueline"><span class="wnote">&#9888; ' + money(r.overdueInPence) + ' is overdue from customers</span> <button type="button" class="linkbtn" data-goto="ageing">See Aged receivables</button></p>' : '';
+    var odLine = r.overdueInCount ? '<p class="overdueline"><span class="wnote">&#9888; ' + money(r.overdueInPence) + ' is overdue from customers</span> <button type="button" class="linkbtn" data-goto="ageing">See Aged debtors</button></p>' : '';
     var att = [], li = function (cls, pill, text) { return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + pill + '<span class="tx">' + text + '</span></li>'; };
     if (below) {
       att.push(li('bad', '<span class="wnote">&#9888; Below your ' + wholeP(r.minimumPence) + ' minimum by ' + money(below.shortfallPence) + '</span>', 'Week ending ' + formatUK(below.end) + ' closes at <span class="nb">' + money(below.closingPence) + '</span>.'));
@@ -2139,7 +2142,7 @@ a.kpi .kl{margin-top:0;text-align:center}
       grp('Receipts') + row('Cash from customers', function (w) { return pounds(w.customers); }) + row('Other receipts', function (w) { return pounds(w.otherIn); }) + row('Total receipts', function (w) { return pounds(w.receipts); }, 'tot') +
       grp('Payments') + row('Payments to suppliers', function (w) { return pounds(w.suppliers); }) + row('Overdue supplier bills', function (w) { return pounds(w.overdueOut); }) + row('VAT', function (w) { return pounds(w.vat); }) + row('Other payments', function (w) { return pounds(w.otherOut); }) + row('Total payments', function (w) { return pounds(w.payments); }, 'tot') +
       row('Net cash flow', function (w) { return pounds(w.net); }, 'net', 'net') + row('Opening bank balance', function (w) { return pounds(w.opening); }) + row('Closing bank balance', function (w) { return pounds(w.closing); }, 'close', 'closing') +
-      '</tbody></table></div><p class="small wk-note">Shown to the nearest pound. VAT is Net VAT due (Output VAT less Input VAT). Overdue supplier bills are paid in week 1. Overdue customer invoices are not counted: see Aged receivables. Other receipts and Other payments are the expected sales and regular costs set in Settings, such as rent and wages.</p>';
+      '</tbody></table></div>';
     out.push(t);
     var cards = W.map(function (w) {
       var lines = [['Cash from customers', w.customers], ['Other receipts', w.otherIn], ['Total receipts', w.receipts], ['Payments to suppliers', w.suppliers], ['Overdue supplier bills', w.overdueOut], ['VAT', w.vat], ['Other payments', w.otherOut], ['Total payments', w.payments], ['Net cash flow', w.net], ['Opening bank balance', w.opening], ['Closing bank balance', w.closing]];
@@ -2147,12 +2150,8 @@ a.kpi .kl{margin-top:0;text-align:center}
     }).join('');
     out.push('<div class="wk-cards">' + det('weeks', 'Week by week (13)', !!S.open.weeks, cards) + '</div>');
     var rowName = function (t) { return t.cat === 'customers' ? 'Cash from customers' : t.cat === 'suppliers' ? 'Payments to suppliers' : t.cat === 'overdue' ? 'Overdue supplier bills' : t.cat === 'vat' ? 'VAT' : t.kind === 'in' ? 'Other receipts' : 'Other payments'; };
-    var tr = r.traces.slice().sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : a.label < b.label ? -1 : 1; });
-    out.push(det('src', 'Where the figures come from (' + tr.length + ' lines)', !!S.open.src, '<p class="small">Every figure in the forecast is one of these lines. Other receipts and Other payments come from the owner settings. Change them in Settings.</p><div class="tablewrap"><table class="t-src"><thead><tr><th>Forecast row</th><th>Item</th><th class="n">Week</th><th>Date</th><th class="n">Amount</th><th>Source</th></tr></thead><tbody>' + tr.map(function (t) {
-      return '<tr><td>' + rowName(t) + '</td><td>' + esc(t.label) + '</td><td class="n">' + (t.week + 1) + '</td><td>' + formatUK(t.due) + '</td><td class="n">' + (t.kind === 'in' ? '' : '-') + money(t.amountPence) + '</td><td>' + esc(t.src || '') + '</td></tr>';
-    }).join('') + '</tbody></table></div>'));
     // supplier invoices
-    var sb = '<p class="small">Check means the reader was unsure. The amount still counts.</p><div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+    var sb = '<div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody>';
     S.bills.forEach(function (b) {
       sb += '<tr><td>' + esc(b.supplier) + '</td><td>' + esc(b.ref) + '</td><td class="n">' + money(b.amountPence) + '</td><td>' + formatUK(b.due) + '</td><td>' +
         (b.paid ? '<span class="pill home">Paid</span>' : b.check ? '<span class="wnote">&#9888; ' + esc(chkWhy(b)) + '</span>' : '<span class="muted small">Looks fine</span>') + '</td><td>' +
@@ -2169,7 +2168,7 @@ a.kpi .kl{margin-top:0;text-align:center}
       '<div class="field"><label for="bDue">Due date</label><input type="date" lang="en-GB" id="bDue" value="' + esc(d.due) + '"></div></div>' +
       '<div class="btnrow two"><button type="submit" class="primary">Add supplier invoice</button></div></form>';
     out.push(det('sup', 'Supplier invoices (' + S.bills.length + (checks.length ? ', ' + checks.length + ' to check' : '') + ')', !!S.open.sup || S.billErr.length > 0, sb));
-    out.push(det('paid', 'Marked as paid (' + paid.length + ')', !!S.open.paid, '<p class="small">Untick to put an item back.</p><div class="paidlist">' + (paid.map(function (x) { return itemHtml(x); }).join('') || '<p class="small muted">None yet.</p>') + '</div>'));
+    out.push(det('paid', 'Marked as paid (' + paid.length + ')', !!S.open.paid, '<div class="paidlist">' + (paid.map(function (x) { return itemHtml(x); }).join('') || '<p class="small muted">None yet.</p>') + '</div>'));
     $('cashBody').innerHTML = out.join('');
     showErrs('billChecks', 'bill', 'before adding the supplier invoice', S.billErr.map(function (t) { return { text: t, field: mapField([[/reference/i, 'bRef'], [/VAT/, 'bVat'], [/total|amount/i, 'bAmt'], [/due date/i, 'bDue'], [/invoice date/i, 'bDate']], t, 'bRef') }; }));
     labelCells($('cashBody'));
@@ -2183,7 +2182,7 @@ a.kpi .kl{margin-top:0;text-align:center}
     var belowDays = r.days.filter(function (d) { return d.closingPence < minP; });
     $('dNeeds').className = 'card needs';
     $('dNeeds').innerHTML = '<p class="sumline">' + (belowDays.length ? belowDays.length + (belowDays.length === 1 ? ' day is' : ' days are') + ' below your ' + money(minP) + ' minimum: first ' + formatUK(belowDays[0].date, true) + ', closing at ' + money(belowDays[0].closingPence) + '.' : 'No day is below your ' + money(minP) + ' minimum.') + '</p>';
-    var t = ['<div class="tablewrap"><table class="t-day"><caption class="sr">Day by day for 14 days</caption><thead><tr><th>Date</th><th class="n">Cash in</th><th class="n">Cash out</th><th class="n">Closing balance</th><th>Flags</th></tr></thead><tbody>'];
+    var t = ['<div class="tablewrap"><table class="t-day"><caption class="sr">Daily cash flow for 14 days</caption><thead><tr><th>Date</th><th class="n">Cash in</th><th class="n">Cash out</th><th class="n">Closing balance</th><th>Flags</th></tr></thead><tbody>'];
     r.days.forEach(function (d, i) {
       var ins = d.items.filter(function (x) { return x.kind === 'in'; }), outs = d.items.filter(function (x) { return x.kind === 'out' && !x.overdueBill; }), ods = d.items.filter(function (x) { return x.overdueBill; }), neg = d.closingPence < 0;
       var chkIt = d.items.filter(function (x) { return x.check; })[0], chkBill = chkIt && S.bills.filter(function (b) { return b.id === chkIt.id; })[0];
@@ -2193,7 +2192,7 @@ a.kpi .kl{margin-top:0;text-align:center}
         (ods.length ? '<div class="odgroup"><div class="odlabel">Overdue supplier bills</div>' + ods.map(function (x) { return itemHtml(Object.assign({ paid: false }, x, { label: labelFor(x) })); }).join('') + '</div>' : '') + outs.map(function (x) { return itemHtml(Object.assign({ paid: false }, x, { label: labelFor(x) })); }).join('') + '</td><td class="n' + (neg ? ' neg' : '') + '">' + money(d.closingPence) + '</td><td><div class="flags">' + flags + '</div></td></tr>');
     });
     t.push('</tbody></table></div>');
-    $('dayBody').innerHTML = (can('editCash') ? '' : '<p id="viewOnlyDay" class="hint">View only: the owner changes these.</p>') + '<details data-sec="day"' + (S.open.day === false ? '' : ' open') + '><summary>Day by day (14 days)</summary>' + t.join('') + '</details>';
+    $('dayBody').innerHTML = (can('editCash') ? '' : '<p id="viewOnlyDay" class="hint">View only: the owner changes these.</p>') + '<details data-sec="day"' + (S.open.day === false ? '' : ' open') + '><summary>Daily cash flow (14 days)</summary>' + t.join('') + '</details>';
     labelCells($('dayBody'));
   }
   function labelFor(x) {
@@ -2444,14 +2443,14 @@ a.kpi .kl{margin-top:0;text-align:center}
   function quoteTotal(q) { try { return buildInvoice({ clientId: q.clientId, issueDate: q.date, lines: q.lines }, ctx(), q.id).totals.gross; } catch (x) { return 0; } }
   var QPILL = { Draft: 'low', Sent: 'low', Accepted: 'home', Declined: 'low', Expired: 'check' };
   var OPILL = { 'Open': 'low', 'Part delivered': 'check', 'Delivered': 'check', 'Invoiced': 'home', 'Cancelled': 'low' };
-  var DPILL = { 'Ready to send': 'low', 'Delivered': 'home' };
+  var DPILL = { 'Ready to despatch': 'low', 'Delivered': 'home' };
   function newDocForm() { return { clientId: '', lines: [{ sku: '', qty: '' }, { sku: '', qty: '' }] }; }
   function docForm(k) { return k === 'q' ? (S.qform || (S.qform = newDocForm())) : (S.oform || (S.oform = newDocForm())); }
   /* one form for a new quote and a new order: client, product lines (price comes from the product list, so it is never typed) */
   function docFormHtml(k) {
     var f = docForm(k), nm = k === 'q' ? 'quote' : 'order';
     return '<div class="epanel qform" role="group" aria-label="New ' + nm + '"><p class="reqline">All fields are needed unless marked optional.</p><div class="box errbox" id="' + k + 'Checks" aria-live="polite" hidden></div>' +
-      '<div class="field"><label for="' + k + 'c">Client</label>' + ssHtml(k + 'c', k + 'client', 'Select a client', clientName(f.clientId)) + '</div>' +
+      '<div class="field"><label for="' + k + 'c">Customer</label>' + ssHtml(k + 'c', k + 'client', 'Select a customer', clientName(f.clientId)) + '</div>' +
       f.lines.map(function (l, i) {
         var pr = productFor(l.sku);
         return '<div class="qline"><div class="field"><label for="' + k + 's' + i + '">Product code, line ' + (i + 1) + '</label>' + ssHtml(k + 's' + i, k + 'product', 'Select a product', l.sku, ' data-qi="' + i + '"') + '<span class="sdesc" id="' + k + 'd' + i + '">' + (pr ? esc(productName(pr)) : '') + '</span></div>' +
@@ -2609,7 +2608,7 @@ a.kpi .kl{margin-top:0;text-align:center}
       var input = { lines: orderRemaining(o, S.deliveries).filter(function (r) { return r.remaining > 0; }).map(function (r, i) { return { sku: r.sku, qty: $('dq' + i).value }; }) }, errs = checkDelivery(o, S.deliveries, input);
       if (errs.length) { var rems = orderRemaining(o, S.deliveries).filter(function (r) { return r.remaining > 0; }); showErrs('dnChecks', 'dn', 'before creating the delivery note', errs.map(function (x) { var k = rems.map(function (r) { return r.sku; }).indexOf(x.sku); return { text: x.text, field: k >= 0 ? 'dq' + k : 'dq0' }; }), true); return; }
       var d = buildDelivery(o, input, nextDocNumber('DN', +S.today.slice(0, 4), S.deliveries.map(function (x) { return x.number; })), S.today); S.deliveries.push(d); S.oPanel = null;
-      jumpTo('deliveries', d.number, okMsg('Delivery note ' + esc(d.number) + ' created for order ' + esc(o.number) + '. It is Ready to send.')); return;
+      jumpTo('deliveries', d.number, okMsg('Delivery note ' + esc(d.number) + ' created for order ' + esc(o.number) + '. It is Ready to despatch.')); return;
     }
     if (a === 'cancelsave') {
       var why = $('oWhy').value.trim(); if (!why) { showErrs('ocChecks', 'oc', 'before cancelling', [{ text: 'Say why the order is being cancelled.', field: 'oWhy' }], true); return; }
@@ -2645,9 +2644,9 @@ a.kpi .kl{margin-top:0;text-align:center}
       var body = '<p class="meta lmeta">' + meta + '</p>' + chainHtml('delivery', d) + tbl + (d.invoice ? '<p class="small stnote">Invoiced on ' + jumpBtn('log', d.invoice) + '.</p>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + panel + histHtml(ev);
       rows[del ? 'delivered' : 'ready'].push(wrow(d.number, ' data-dn="' + esc(d.number) + '"' + (open ? ' open' : ''), d.number, formatUK(d.date), d.client.name, items + (items === 1 ? ' item' : ' items'), '<span class="pill ' + DPILL[d.status] + '">' + d.status + '</span>', body));
     });
-    kpiRow('delNeeds', 'Deliveries summary', [{ tab: 'deliveries', sec: 'sec-d-ready', n: rows.ready.length, label: 'Ready to send', attn: true }, { tab: 'deliveries', sec: 'sec-d-delivered', n: rows.delivered.length, label: 'Delivered' }],
+    kpiRow('delNeeds', 'Deliveries summary', [{ tab: 'deliveries', sec: 'sec-d-ready', n: rows.ready.length, label: 'Ready to despatch', attn: true }, { tab: 'deliveries', sec: 'sec-d-delivered', n: rows.delivered.length, label: 'Delivered' }],
       wait ? wait + (wait === 1 ? ' delivered note is' : ' delivered notes are') + ' waiting to be invoiced. Open one and press Generate invoice.' : 'Every delivered note in this period has been invoiced.');
-    $('dList').innerHTML = secList('d', [{ key: 'ready', label: 'Ready to send', rows: rows.ready, empty: 'No delivery notes are ready to send in this period.' }, { key: 'delivered', label: 'Delivered', rows: rows.delivered, empty: 'No delivered notes in this period.' }]);
+    $('dList').innerHTML = secList('d', [{ key: 'ready', label: 'Ready to despatch', rows: rows.ready, empty: 'No delivery notes are ready to send in this period.' }, { key: 'delivered', label: 'Delivered', rows: rows.delivered, empty: 'No delivered notes in this period.' }]);
     $('dstBody').innerHTML = DELIVERY_STATUSES.map(function (x) { return '<tr><td><span class="pill ' + DPILL[x.name] + '">' + x.name + '</span></td><td>' + esc(x.means) + '</td><td>' + esc(x.buttons) + '</td></tr>'; }).join('');
     labelCells($('p-deliveries')); updateDateWords();
   }
@@ -2696,7 +2695,6 @@ a.kpi .kl{margin-top:0;text-align:center}
       if (st === 'Changes requested' && can('creditNote')) act = '<button type="button" class="small primary" data-ca="resub" data-c="' + esc(c.id) + '">Edit and resubmit</button><button type="button" class="small" data-ca="wdcn" data-c="' + esc(c.id) + '">Withdraw</button>';
       if (st === 'Changes requested') note = '<p class="small stnote">Changes requested: ' + esc(c.approval.reason) + ' (' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + ')</p>';
       if (st === 'Approved' && c.approval && c.approval.by) note = '<p class="small stnote">Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + '. It reduces what is owed on ' + esc(c.invoice) + '.</p>';
-      if (st === 'Waiting for approval') note = '<p class="small stnote">Credit notes always need the owner. Until then it does not reduce what is owed.</p>';
     } else note = '<p class="small stnote">' + esc(c.status) + ' by ' + esc(c.by) + ', ' + formatUK(c.date) + '. Reason: ' + esc(c.why) + '</p>';
     var body = '<p class="meta lmeta">' + money(c.netPence || 0) + ' excl. VAT &middot; ' + money(c.vatPence || 0) + ' VAT &middot; ' + money(c.amountPence) + ' incl. VAT</p><p class="small">Credits invoice ' + jumpBtn('log', c.invoice) + '. Reason: ' + esc(c.reason || '') + (c.by ? ' Asked by ' + esc(c.by) + ' on ' + formatUK(c.date) + '.' : '') + '</p>' + (inv ? chainHtml('credit', c) : '') + note + (inv && !c.closed ? '<div class="preview">' + renderCreditNoteHtml(c, inv) + '</div>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + histHtml(cnEvents(c));
     return { st: st, row: wrow(c.id, ' data-cn="' + esc(c.id) + '"', c.id, formatUK(c.date), inv ? inv.client.name : '', money(c.amountPence), '<span class="pill ' + CPILL[st] + '">' + (st === 'Waiting for approval' || st === 'Changes requested' ? '&#9888; ' : '') + st + '</span>', body) };
@@ -2731,11 +2729,11 @@ a.kpi .kl{margin-top:0;text-align:center}
   });
 
   /* ---------- settings (owner) ---------- */
-  function ruleWho(r) { return r.kind === 'trade' ? r.clientIds.map(clientName).join(', ') : 'Any client, from quantity ' + r.minQty; }
+  function ruleWho(r) { return r.kind === 'trade' ? r.clientIds.map(clientName).join(', ') : 'Any customer, from quantity ' + r.minQty; }
   function ruleFields(r, add) {
-    var clients = S.parties.filter(function (p) { return p.type === 'Client'; });
+    var clients = S.parties.filter(function (p) { return p.type === 'Customer'; });
     return fld('ef-label', 'Rule name', r.label) +
-      (add ? sel('ef-kind', 'Type', [['trade', 'Trade customer'], ['volume', 'Volume break']], r.kind) : '') +
+      (add ? sel('ef-kind', 'Type', [['trade', 'Trade discount'], ['volume', 'Volume discount']], r.kind) : '') +
       fld('ef-pct', 'Percent off', r.pct, { mode: 'decimal' }) + fld('ef-reason', 'Reason on the invoice', r.reason) +
       '<div class="field" id="ef-minQtyF"' + (r.kind === 'trade' ? ' hidden' : '') + '>' + fld('ef-minQty', 'From quantity', r.minQty, { mode: 'numeric' }).replace('<div class="field">', '<div>') + '</div>' +
       '<div class="field" id="ef-clientsF"' + (r.kind === 'trade' ? '' : ' hidden') + '><label id="ef-clientsL">Applies to</label><fieldset class="rolebox" aria-labelledby="ef-clientsL">' + clients.map(function (c) { return '<label class="chk"><input type="checkbox" data-eclient value="' + c.id + '"' + ((r.clientIds || []).indexOf(c.id) >= 0 ? ' checked' : '') + '> ' + esc(c.name) + '</label>'; }).join('') + '</fieldset></div>';
@@ -2747,7 +2745,7 @@ a.kpi .kl{margin-top:0;text-align:center}
   }
   function renderSettings() {
     var st = S.settings, nR = st.discountRules.length, nA = st.assumptions.length, own = can('settings');
-    $('stNeeds').innerHTML = '<div class="card needs"><p class="sumline">Approval limit ' + money(st.approvalThresholdPence).replace('.00', '') + ', ' + nR + ' discount rules, ' + nA + ' forecast lines, ' + (st.cashDiscount ? st.cashDiscount.pct + '% cash discount.' : 'no cash discount.') + '</p></div>';
+    $('stNeeds').innerHTML = '<div class="card needs"><p class="sumline">Approval limit ' + money(st.approvalThresholdPence).replace('.00', '') + ', ' + nR + ' discount rules, ' + nA + ' forecast lines, ' + (st.cashDiscount ? st.cashDiscount.pct + '% early payment discount.' : 'no early payment discount.') + '</p></div>';
     if (S.edit) S.setOpen = '';
     ['lim', 'cd'].forEach(function (k) { var o = S.setOpen === k && own; $(k + 'Panel').hidden = !o; $(k + 'Row').classList.toggle('open', o); $(k + 'Row').querySelector('[data-sopen]').setAttribute('aria-expanded', o ? 'true' : 'false'); $(k + 'Row').querySelector('[data-sopen]').hidden = !own; });
     $('limVal').textContent = 'Invoices over ' + money(st.approvalThresholdPence).replace('.00', '') + ' wait for the owner.';
@@ -2772,7 +2770,7 @@ a.kpi .kl{margin-top:0;text-align:center}
       }).join('') || '<p class="hint">No lines yet. Add rent, wages or expected sales.</p>';
     labelCells($('p-settings'));
   }
-  var SET_FIELDS = [[/approval limit/i, 'stLimit'], [/cash discount/i, 'stCdPct'], [/quantity/i, 'ef-minQty'], [/reason|say why/i, 'ef-reason'], [/percentage/i, 'ef-pct'], [/name the/i, 'ef-label'], [/amount/i, 'ef-amount'], [/date/i, 'ef-start'], [/how often/i, 'ef-freq']];
+  var SET_FIELDS = [[/approval limit/i, 'stLimit'], [/early payment discount/i, 'stCdPct'], [/quantity/i, 'ef-minQty'], [/reason|say why/i, 'ef-reason'], [/percentage/i, 'ef-pct'], [/name the/i, 'ef-label'], [/amount/i, 'ef-amount'], [/date/i, 'ef-start'], [/how often/i, 'ef-freq']];
   function settingsSaved(msg, statusId) { S.setOpen = ''; renderAll(); $(statusId).innerHTML = '<span style="color:var(--good)">&#10003; ' + msg + ' New invoices and the Cash flow forecast use these settings now.</span>'; }
   function saveSettingsPart(cand, boxId, key, verb) {
     var errs = newErrs(cand, S.settings, checkSettings);
@@ -2796,7 +2794,7 @@ a.kpi .kl{margin-top:0;text-align:center}
     var st = cloneSettings(S.settings), cp = parseFloat($('stCdPct').value), cd = parseInt($('stCdDays').value, 10), was = S.settings.cashDiscount;
     st.cashDiscount = String($('stCdPct').value).trim() === '' && String($('stCdDays').value).trim() === '' ? null : { pct: isNaN(cp) ? 0 : cp, days: isNaN(cd) ? 0 : cd };
     if (!saveSettingsPart(st, 'cdChecks', 'cd', 'before saving')) return;
-    S.settings = st; settingsSaved('Cash discount saved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + ': ' + (st.cashDiscount ? st.cashDiscount.pct + '% if paid within ' + st.cashDiscount.days + ' days' : 'none offered') + (JSON.stringify(was) === JSON.stringify(st.cashDiscount) ? ', unchanged.' : '.'), 'cdStatus');
+    S.settings = st; settingsSaved('Early payment discount saved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + ': ' + (st.cashDiscount ? st.cashDiscount.pct + '% if paid within ' + st.cashDiscount.days + ' days' : 'none offered') + (JSON.stringify(was) === JSON.stringify(st.cashDiscount) ? ', unchanged.' : '.'), 'cdStatus');
   });
   function readRule(key, add) {
     var st = cloneSettings(S.settings), r;
@@ -2806,7 +2804,7 @@ a.kpi .kl{margin-top:0;text-align:center}
     if (r.kind === 'volume') r.minQty = parseFloat(val('ef-minQty')) || 0; else r.clientIds = [].slice.call(document.querySelectorAll('.epanel [data-eclient]:checked')).map(function (c) { return c.value; });
     return { st: st, r: r };
   }
-  function ruleErrors(x) { var e = []; if (!x.r.label) e.push('Name the rule, for example Trade customer.'); if (x.r.kind === 'trade' && !x.r.clientIds.length) e.push('Pick at least one client for this trade rule.'); return e; }
+  function ruleErrors(x) { var e = []; if (!x.r.label) e.push('Name the rule, for example Trade discount.'); if (x.r.kind === 'trade' && !x.r.clientIds.length) e.push('Pick at least one customer for this trade rule.'); return e; }
   EDIT_SAVE.rule = EDIT_SAVE.addrule = function (key) {
     if (!can('settings')) { showDenied('settings'); return; }
     var add = key === 'addrule', x = readRule(key, add), pre = ruleErrors(x);
@@ -3005,7 +3003,6 @@ a.kpi .kl{margin-top:0;text-align:center}
     $('vatBody').innerHTML = rows;
     $('vatNetBody').innerHTML = '<tr><td>Output VAT (charged on sales)</td><td class="n">' + money(v.outputVatPence) + '</td></tr><tr><td>Input VAT (on supplier bills)</td><td class="n">' + money(v.inputVatPence) + '</td></tr><tr class="total"><td>Net VAT due</td><td class="n">' + money(v.netVatDuePence) + '</td></tr>';
     $('vNeeds').innerHTML = '<p class="sumline">Net VAT due, ' + pl + ': ' + money(v.netVatDuePence) + ' (output ' + money(v.outputVatPence) + ' less input ' + money(v.inputVatPence) + ', ' + v.invoiceCount + (v.invoiceCount === 1 ? ' invoice' : ' invoices') + ').</p>';
-    $('vatNote').textContent = 'Output VAT is from invoices generated in the period, at the rates in the Product list, less approved credit notes dated in the period. Input VAT is from supplier bills dated in the period. The cash flow forecast pays Net VAT due.';
     labelCells($('p-vat'));
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-saview]'); if (b) { S.saView = b.getAttribute('data-saview'); renderSalesBy(); b.focus(); } });
@@ -3164,6 +3161,7 @@ a.kpi .kl{margin-top:0;text-align:center}
     if (!$('p-pack').hidden) renderPack();
     if (!$('p-product').hidden) { renderProducts(); renderImport(); }
     if (!$('p-parties').hidden) renderParties();
+    if (!$('p-suppliers').hidden) renderSuppliers();
     if (!$('p-orders').hidden) renderOrders();
     if (!$('p-deliveries').hidden) renderDeliveries();
     if (!$('p-credits').hidden) renderCredits();

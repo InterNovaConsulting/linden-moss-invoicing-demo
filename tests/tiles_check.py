@@ -11,10 +11,10 @@ def check(c, m):
     if not c: print('FAIL ' + m); problems.append(m)
     else: print('PASS ' + m)
 OWNER, CLERK, ACCT = 'hannah.linden@example.com', 'sam.moss@example.com', 'r.patel@example.com'
-ROLE = {'quotes': 'sales', 'orders': 'sales', 'deliveries': 'sales', 'log': 'sales', 'credits': 'sales', 'product': 'office', 'parties': 'office', 'record': 'pay', 'overdue': 'pay', 'pack': 'reports'}
-HOST = {'quotes': 'qNeeds', 'orders': 'ordNeeds', 'deliveries': 'delNeeds', 'log': 'lNeeds', 'credits': 'nNeeds', 'product': 'pNeeds', 'parties': 'cNeedsP', 'record': 'rNeeds', 'overdue': 'oNeeds', 'pack': 'kNeeds'}
-NAME = {'quotes': 'Quotes', 'orders': 'Orders', 'deliveries': 'Deliveries', 'log': 'Invoices', 'credits': 'Credit notes', 'product': 'Admin > Products and prices', 'parties': 'Admin > Maintain contacts', 'record': 'Payments > Record a payment', 'overdue': 'Payments > Overdue and reminders', 'pack': 'Reports > Month-end pack'}
-WHO = [(OWNER, list(ROLE)), (CLERK, ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue']), (ACCT, ['pack'])]
+ROLE = {'quotes': 'sales', 'orders': 'sales', 'deliveries': 'sales', 'log': 'sales', 'credits': 'sales', 'product': 'office', 'parties': 'office', 'suppliers': 'office', 'record': 'pay', 'overdue': 'pay', 'pack': 'reports'}
+HOST = {'quotes': 'qNeeds', 'orders': 'ordNeeds', 'deliveries': 'delNeeds', 'log': 'lNeeds', 'credits': 'nNeeds', 'product': 'pNeeds', 'parties': 'cNeedsP', 'suppliers': 'sNeedsP', 'record': 'rNeeds', 'overdue': 'oNeeds', 'pack': 'kNeeds'}
+NAME = {'quotes': 'Quotes', 'orders': 'Orders', 'deliveries': 'Deliveries', 'log': 'Invoices', 'credits': 'Credit notes', 'product': 'Admin > Products and prices', 'parties': 'Admin > Maintain customers', 'suppliers': 'Admin > Maintain suppliers', 'record': 'Payments > Payments received', 'overdue': 'Payments > Credit control', 'pack': 'Reports > Month-end pack'}
+WHO = [(OWNER, list(ROLE)), (CLERK, ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue']), (ACCT, ['pack'])]
 LISTS = {'quotes': 'qList', 'orders': 'oList', 'deliveries': 'dList', 'log': 'logBody', 'credits': 'nList'}
 JS = """(a) => { const h = document.getElementById(a.host), k = h.querySelector('.kpis'), c = h.querySelector('.card.needs');
   if (!c || !k) return { gap: -1, after: false, inside: false, list: null, rows: null, why: a.host + ' kpis:' + !!k + ' card:' + !!c };

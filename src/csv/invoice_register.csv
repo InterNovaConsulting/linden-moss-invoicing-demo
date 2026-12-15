@@ -1,4 +1,4 @@
-Invoice no,Document type,Issue date,Due date,Client ID,Client,Total excl. VAT,Total VAT,Total incl. VAT,Paid,PDF link
+Invoice no,Document type,Issue date,Due date,Customer ID,Customer,Total excl. VAT,Total VAT,Total incl. VAT,Paid,PDF link
 INV-2026-0001,Export invoice,2026-08-19,2026-10-03,C06,Pacific Parcel Studio,2412.00,0.00,2412.00,FALSE,
 INV-2026-0002,VAT invoice,2026-10-04,2026-11-03,C04,Tern Hill Stationers,1059.00,211.80,1270.80,FALSE,
 INV-2026-0003,Export invoice,2026-11-07,2026-12-22,C06,Pacific Parcel Studio,2808.00,0.00,2808.00,FALSE,

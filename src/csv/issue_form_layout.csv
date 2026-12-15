@@ -1,5 +1,5 @@
 Cell,What goes there
-B2,Client name (drop-down from Clients and suppliers)
+B2,Customer name (drop-down from Customers and suppliers)
 B3,Invoice date
 E2,Reason for the price change (needed if any price differs from the list price)
 A5:C5,"Headings: Product code, Quantity, Price (leave blank to use the list price)"

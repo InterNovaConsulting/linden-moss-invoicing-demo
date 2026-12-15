@@ -37,7 +37,7 @@ test('issue: five in a row, no gaps, no repeats', () => {
   same(h.app.findNumberProblems(nums), []); assert.equal(h.log.released, 5);
 });
 
-test('issue: export invoice for an EU client has no VAT', () => {
+test('issue: export invoice for an EU customer has no VAT', () => {
   const h = loadApp(); const ctx = h.app.getContext_();
   fillForm(h, 'Hartley and Finch Papeterie', D, [['BX-GIFT-M-BLK', 10, '']]);
   const inv = h.app.issueInvoice_(h.app.readIssueForm_(ctx), ctx);
@@ -106,7 +106,7 @@ test('Gmail draft: makes a DRAFT with the PDF attached and never sends', () => {
   assert.equal(d.o.attachments.length, 1); assert.equal(d.o.attachments[0].type, 'application/pdf'); assert.match(d.body, /£1,200\.60/); assert.match(d.body, /due on 8 Dec 2026/);
 });
 test('Gmail draft: no email address means no draft', () => {
-  const h = loadApp(); h.sheets['Clients and suppliers'].values.forEach(r => { if (r[0] === 'C01') r[4] = ''; });
+  const h = loadApp(); h.sheets['Customers and suppliers'].values.forEach(r => { if (r[0] === 'C01') r[4] = ''; });
   assert.throws(() => h.app.createInvoiceDraft_('INV-2026-0004'), /Add an email address/); assert.equal(h.log.drafts.length, 0);
 });
 
@@ -143,7 +143,7 @@ test('CSV layouts match what the code reads', () => {
 });
 
 /* ---------- payments, reminders, price import, reports (mock Google services only) ---------- */
-const payForm = (h, inv, date, amount, method) => { const sh = h.sheets['Record a payment']; sh.getRange('B2').setValue(inv); sh.getRange('B3').setValue(date); sh.getRange('B4').setValue(amount); sh.getRange('B5').setValue(method); };
+const payForm = (h, inv, date, amount, method) => { const sh = h.sheets['Payments received']; sh.getRange('B2').setValue(inv); sh.getRange('B3').setValue(date); sh.getRange('B4').setValue(amount); sh.getRange('B5').setValue(method); };
 test('record a payment: part payment is kept, Payment ID is sequential, register not marked paid', () => {
   const h = loadApp(); const n = h.sheets['Payments'].values.length;
   payForm(h, 'INV-2026-0003', new Date(2026, 11, 14), 200, 'Bank transfer');
@@ -169,8 +169,8 @@ test('record a payment: bad forms are refused and write nothing', () => {
   assert.match(m, /Select the invoice/); assert.match(m, /Pick a real payment date/); assert.match(m, /Select how the money was paid/);
   assert.equal(h.sheets['Payments'].values.length, n); assert.equal(h.log.locks.length, 0);
 });
-test('reminder drafts: only drafts, one per late invoice, none for clients without an email', () => {
-  const h = loadApp(); h.sheets['Clients and suppliers'].values.forEach(r => { if (r[0] === 'C06') r[4] = ''; });
+test('reminder drafts: only drafts, one per late invoice, none for customers without an email', () => {
+  const h = loadApp(); h.sheets['Customers and suppliers'].values.forEach(r => { if (r[0] === 'C06') r[4] = ''; });
   const r = h.app.createReminderDrafts_();
   assert.equal(h.log.sent, 0); assert.equal(h.log.drafts.length, r.made.length);
   assert.deepEqual(JSON.parse(JSON.stringify(r.made.sort())), ['INV-2026-0002', 'INV-2026-0004']);
@@ -190,13 +190,13 @@ test('price import: a bad list changes nothing, a good list updates the Product 
   const rows = h.sheets['Product list'].values; assert.equal(rows.find(x => x[0] === 'BX-KRAFT-S-NAT')[5], 0.7); assert.equal(rows.find(x => x[0] === 'BX-NEW')[1], 'New box');
   assert.equal(rows.find(x => x[0] === 'BX-NEW')[7], '', 'columns the import does not have stay empty');
 });
-test('reports: ageing, VAT summary, sales and month-end sheets are built from the data', () => {
+test('reports: ageing, VAT return, sales and month-end sheets are built from the data', () => {
   const h = loadApp(); const r = h.app.buildReports_('2026-12');
   assert.equal(r.ageing.bands['61-90'].count + r.ageing.bands['90+'].count, 1); assert.equal(r.ageing.bands['31-60'].pence, 77080);
-  const ag = h.sheets['Aged receivables'].values; assert.equal(ag[0][0], 'Invoice no'); assert.equal(ag[1][0], 'INV-2026-0001'); assert.equal(ag[1][5], '61-90 days overdue');
+  const ag = h.sheets['Aged debtors'].values; assert.equal(ag[0][0], 'Invoice no'); assert.equal(ag[1][0], 'INV-2026-0001'); assert.equal(ag[1][5], '61-90 days overdue');
   const pack = h.sheets['Month-end pack'].values; assert.equal(pack[0][3], 'Status'); assert.equal(pack.length, 9);
-  assert.equal(pack.find(x => x[0] === 'Aged receivables')[3], 'Needs a fix');
-  assert.equal(h.sheets['VAT summary'].values[0][1], '2026-12'); assert.equal(h.sheets['VAT summary'].values.slice(-1)[0][0], 'Net VAT due'); assert.ok(h.sheets['VAT summary'].values.some(v => v[0] === 'Output VAT') && h.sheets['VAT summary'].values.some(v => v[0] === 'Input VAT'));
+  assert.equal(pack.find(x => x[0] === 'Aged debtors')[3], 'Needs a fix');
+  assert.equal(h.sheets['VAT return'].values[0][1], '2026-12'); assert.equal(h.sheets['VAT return'].values.slice(-1)[0][0], 'Net VAT due'); assert.ok(h.sheets['VAT return'].values.some(v => v[0] === 'Output VAT') && h.sheets['VAT return'].values.some(v => v[0] === 'Input VAT'));
   h.app.menuBuildReports(); assert.match(h.log.alerts.pop(), /Month-end pack: \d of 8 items are ready/);
   assert.equal(h.log.sent, 0);
 });

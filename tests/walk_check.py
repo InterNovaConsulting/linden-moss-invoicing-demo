@@ -10,7 +10,7 @@ exec(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'ss_shim.p
 root = pathlib.Path(__file__).resolve().parent.parent
 url = (root / 'docs' / 'index.html').as_uri()
 OWNER, CLERK, ACCT, BOTH = 'hannah.linden@example.com', 'sam.moss@example.com', 'r.patel@example.com', 'priya.nair@example.com'
-ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'day': 'reports', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports', 'users': 'office', 'settings': 'office', 'product': 'office', 'parties': 'office'}
+ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'day': 'reports', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports', 'users': 'office', 'settings': 'office', 'product': 'office', 'parties': 'office', 'suppliers': 'office'}
 problems = []
 def check(c, m):
     print(('PASS ' if c else 'FAIL ') + m)
@@ -81,8 +81,8 @@ def run(width, touch, label):
         sign(OWNER); go('log')
         hit('#apprBody [data-sb^="inv|"]'); hit('#sbGo')
         step('needs a reason' in text('#sbChecks'), 'Request changes without a reason shows an error summary')
-        pg.fill('#sbWhy', 'Check the quantity with the client'); hit('#sbGo')
-        step('Changes requested' in text('#apprStatus') and 'Check the quantity with the client' in text('#apprStatus'), 'Request changes confirms with the reason')
+        pg.fill('#sbWhy', 'Check the quantity with the customer'); hit('#sbGo')
+        step('Changes requested' in text('#apprStatus') and 'Check the quantity with the customer' in text('#apprStatus'), 'Request changes confirms with the reason')
         # ---- 4. clerk resubmits (the invoice copies its delivery note, so the clerk answers rather than retypes)
         sign(CLERK); go('log'); open_row('INV-2026-0011')
         step('Changes requested: Check the quantity' in text('#logBody') and row('INV-2026-0011').locator('[data-resub]').count() == 1, 'clerk sees the reason and Resubmit')
@@ -101,7 +101,7 @@ def run(width, touch, label):
         step(float(pg.input_value('#pAmt').replace(',', '')) > 0, 'Record payment opens under the invoice row, prefilled with what is owed')
         pg.fill('#pAmt', '1000'); hit('#payBtn')
         step('INV-2026-0011' in text('#logStatus') and '£1,000.00' in text('#logStatus') and 'Part paid' in text('#logStatus'), 'part payment from Invoices confirms invoice, amount and balance')
-        go('record'); step(pg.locator('#pInv').count() == 0 and pg.locator('#payList [data-payopen="INV-2026-0011"]').count() == 1, 'Record a payment is a list of unpaid invoices with no picker')
+        go('record'); step(pg.locator('#pInv').count() == 0 and pg.locator('#payList [data-payopen="INV-2026-0011"]').count() == 1, 'Payments received is a list of unpaid invoices with no picker')
         pg.evaluate("document.querySelectorAll('#payList details').forEach(d => d.open = true)"); hit('#payList [data-payopen="INV-2026-0011"]'); owed = pg.input_value('#pAmt'); pg.fill('#pAmt', '10'); hit('#payList [data-payfull]')
         step(pg.input_value('#pAmt') == owed and float(owed.replace(',', '')) > 0, 'Pay in full fills what is still owed')
         hit('#payBtn')
@@ -113,7 +113,7 @@ def run(width, touch, label):
         step(all(x in ht for x in ['Asked the owner', 'Changes requested by Hannah Linden. Reason: Check the quantity', 'Resubmitted for approval by Sam Moss', 'Approved by Hannah Linden', 'Marked as sent by Sam Moss', 'PAY-2026-0003 of £1,000.00', 'DN-2026-0014', 'ORD-2026-0015']), 'the History log lists the delivery note, order, asked, changes requested, resubmitted, approved, sent and payment numbers: ' + ht[:200])
         step(hl.locator('li').count() >= 1, 'the History log lists its lines')
 
-        # ---- 8. chase (clerk: Overdue and reminders; owner: Aged receivables)
+        # ---- 8. chase (clerk: Credit control; owner: Aged debtors)
         go('overdue'); hit('[data-rem="INV-2026-0002"]')
         step('INV-2026-0002' in text('#remTitle') or 'Tern Hill' in text('#remBox'), 'Reminder draft opens in place')
         hit('#draftRem'); step(text('#remStatus').strip() != '', 'Make reminder draft confirms')
@@ -130,23 +130,23 @@ def run(width, touch, label):
         open_row('INV-2026-0009'); hit('[data-cnopen="INV-2026-0009"]'); pg.fill('#cnAmt', ''); hit('#cnBtn'); step(len(text('#cnChecks').strip()) > 8, 'credit note with nothing filled shows the error summary')
         ask('INV-2026-0009', '20', 'Wrong colour sent')
         step(pg.get_attribute('#t-credits', 'aria-selected') == 'true' and 'CN-2026-0001' in text('#nStatus') and 'waiting for the owner' in text('#nStatus'), 'the request lands on the credit note and says it waits for the owner')
-        ask('INV-2026-0008', '30', 'Client no longer wants it'); ask('INV-2026-0007', '15', 'Damaged corner')
+        ask('INV-2026-0008', '30', 'Customer no longer wants it'); ask('INV-2026-0007', '15', 'Damaged corner')
         open_all('credits')
         step(pg.locator('#nList [data-ca="wdcn"]').count() == 3, 'clerk can Withdraw each credit note that is waiting')
         hit('#nList [data-c="CN-2026-0002"][data-ca="wdcn"]'); hit('#sbGo'); step('needs a reason' in text('#sbChecks'), 'Withdraw needs a reason')
         pg.fill('#sbWhy', 'Asked by mistake'); hit('#sbGo'); step('withdrawn by Sam Moss' in text('#nStatus'), 'Withdraw confirms')
         sign(OWNER); go('credits'); open_all('credits')
-        hit('#nList [data-c="CN-2026-0003"][data-ca="decn"]'); pg.fill('#sbWhy', 'Not agreed with the client'); hit('#sbGo')
+        hit('#nList [data-c="CN-2026-0003"][data-ca="decn"]'); pg.fill('#sbWhy', 'Not agreed with the customer'); hit('#sbGo')
         step('declined by Hannah Linden' in text('#nStatus'), 'owner can Decline a credit note with a reason')
         open_all('credits'); hit('#nList [data-c="CN-2026-0001"][data-ca="approve"]'); step('Credit note CN-2026-0001 approved by Hannah Linden' in text('#nStatus'), 'Approve credit note confirms')
         open_all('credits'); t = text('#nList')
-        step('Withdrawn' in t and 'Declined' in t and 'Approved' in t and 'Not agreed with the client' in t, 'Credit notes shows approved, declined and withdrawn with reasons')
+        step('Withdrawn' in t and 'Declined' in t and 'Approved' in t and 'Not agreed with the customer' in t, 'Credit notes shows approved, declined and withdrawn with reasons')
         step(state("S.payments.filter(isCreditNote).length") == 1, 'only the approved credit note reduces what is owed')
         step(sorted(state("S.cnClosed.map(c => c.id)")) == ['CN-2026-0002', 'CN-2026-0003'], 'declined and withdrawn credit notes keep their numbers')
 
         # ---- 10. void, then a way forward
         go('log'); open_row('INV-2026-0010'); hit('[data-voidopen="INV-2026-0010"]'); hit('#vBtn'); step('Say why' in text('#vChecks'), 'Void needs a reason')
-        pg.fill('#vWhy', 'Raised for the wrong client'); hit('#vBtn')
+        pg.fill('#vWhy', 'Raised for the wrong customer'); hit('#vBtn')
         step('INV-2026-0010 is void' in text('#logStatus'), 'Void confirms with the reason')
         sign(CLERK); go('log'); open_row('INV-2026-0010')
         step(row('INV-2026-0010').locator('[data-copy]').count() == 0 and 'Void' in text('#logBody'), 'a void invoice shows Void and has no Copy button')
@@ -157,11 +157,11 @@ def run(width, touch, label):
         make_invoice('Aldwick Gifts', 'BX-KRAFT-L-NAT', '5000')
         step('INV-2026-0013' in text('#logStatus') and 'waiting' in text('#logStatus'), 'a second large invoice waits for the owner')
         go('log'); hit('#apprBody [data-sb="wd|INV-2026-0013"]'); hit('#sbGo'); step('needs a reason' in text('#sbChecks'), 'Withdraw an invoice needs a reason')
-        pg.fill('#sbWhy', 'Client changed the order'); hit('#sbGo')
+        pg.fill('#sbWhy', 'Customer changed the order'); hit('#sbGo')
         step('withdrawn by Sam Moss' in text('#apprStatus') and 'accounted for' in text('#apprStatus'), 'Withdraw confirms and says the number is kept')
         step('INV-2026-0013' not in text('#apprBody'), 'a withdrawn invoice leaves the approval list')
         open_row('INV-2026-0013')
-        step('Withdrawn' in text('#logBody') and 'Client changed the order' in text('#logBody') and 'Void' not in row('INV-2026-0013').locator(':scope > summary').inner_text(), 'the invoice shows Withdrawn (not Void) with reason, who and when')
+        step('Withdrawn' in text('#logBody') and 'Customer changed the order' in text('#logBody') and 'Void' not in row('INV-2026-0013').locator(':scope > summary').inner_text(), 'the invoice shows Withdrawn (not Void) with reason, who and when')
         step(state("S.invoices.filter(i => i.number === 'INV-2026-0013').length") == 1 and 'Check the invoice numbers' not in text('#lNeeds') and 'excl. VAT across' in text('#lNeeds'), 'the number stays on the list with no gap in the sequence')
         # ---- 11. owner forecast
         sign(OWNER); go('cash')
@@ -171,7 +171,7 @@ def run(width, touch, label):
         if pg.locator('[data-delay]').count():
             hit('[data-delay]'); step('is now due' in text('#cashMsg'), 'Pay a week later says the new due date')
         go('day'); box = pg.locator('#dayBody input[type=checkbox]').first
-        if box.count(): hit('#dayBody input[type=checkbox]'); step(True, 'Day by day tick works')
+        if box.count(): hit('#dayBody input[type=checkbox]'); step(True, 'Daily cash flow tick works')
         # ---- 12. VAT: a From and a To date, with quick picks
         go('vat'); before = text('#vNeeds'); hit('[data-perkey="vat"][data-quick="lastQuarter"]')
         step(text('#vNeeds') != before and '1 Jul 2026 to 30 Sep 2026' in text('#vNeeds'), 'the Last quarter quick pick fills both dates and the summary names the period')

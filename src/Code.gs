@@ -7,18 +7,18 @@
 
 var SHEET = {
   products: 'Product list',
-  parties: 'Clients and suppliers',
+  parties: 'Customers and suppliers',
   issue: 'Issue an invoice',
   log: 'Sales log',
   register: 'Invoice register',
   supplier: 'Supplier invoices',
   cash: 'Cash flow',
   payments: 'Payments',
-  payForm: 'Record a payment',
+  payForm: 'Payments received',
   importSheet: 'Price list import',
-  ageing: 'Aged receivables',
-  vat: 'VAT summary',
-  sales: 'Sales by client',
+  ageing: 'Aged debtors',
+  vat: 'VAT return',
+  sales: 'Sales by customer',
   pack: 'Month-end pack',
   users: 'Users',
   reviews: 'Month-end reviews',
@@ -27,12 +27,12 @@ var SHEET = {
 var PAYMENTS_HEADER = ['Payment ID', 'Invoice no', 'Payment date', 'Amount', 'Method', 'Reason'];
 var REVIEWS_HEADER = ['Month', 'Reviewed by', 'Date', 'Note', 'Closed early', 'Snapshot'];
 var ADJUSTMENTS_HEADER = ['Month', 'Amount', 'Reason', 'By', 'Date'];
-// "Record a payment" sheet: B2 Invoice no, B3 Payment date, B4 Amount, B5 Method (drop-down)
+// "Payments received" sheet: B2 Invoice no, B3 Payment date, B4 Amount, B5 Method (drop-down)
 var PAYFORM = { invoiceCell: 'B2', dateCell: 'B3', amountCell: 'B4', methodCell: 'B5' };
 
-var LOG_HEADER = ['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Product code', 'Description',
+var LOG_HEADER = ['Invoice no', 'Document type', 'Issue date', 'Due date', 'Customer ID', 'Customer', 'Product code', 'Description',
   'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT'];
-var REGISTER_HEADER = ['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Total excl. VAT', 'Total VAT', 'Total incl. VAT', 'Paid', 'PDF link'];
+var REGISTER_HEADER = ['Invoice no', 'Document type', 'Issue date', 'Due date', 'Customer ID', 'Customer', 'Total excl. VAT', 'Total VAT', 'Total incl. VAT', 'Paid', 'PDF link'];
 
 // Issue form layout on the "Issue an invoice" sheet
 var FORM = { clientCell: 'B2', dateCell: 'B3', firstLineRow: 6, lineCount: 15 }; // columns A=Product code, B=Quantity (the price comes from the Product list)
@@ -166,7 +166,7 @@ function getContext_() {
   var products = readTable_(ss.getSheetByName(SHEET.products)).map(function (r) {
     return { sku: String(r['Product code']), name: r['Name'], pricePence: toPence(r['Unit price']) || 0, vatRate: typeof r['VAT rate %'] === 'number' ? r['VAT rate %'] : NaN };
   });
-  var clients = readTable_(ss.getSheetByName(SHEET.parties)).filter(function (r) { return r['Type'] === 'Client'; }).map(function (r) {
+  var clients = readTable_(ss.getSheetByName(SHEET.parties)).filter(function (r) { return r['Type'] === 'Customer'; }).map(function (r) {
     return { id: String(r['ID']), name: r['Name'], email: r['Email'], terms: r['Payment terms'], country: r['Country'], address: r['Address'] ? String(r['Address']) : '' };
   });
   return { products: products, clients: clients, today: todayIso_() };
@@ -270,7 +270,7 @@ function invoiceFromLog_(number) {
   if (!rows.length) return null;
   var first = rows[0];
   var ctx = getContext_();
-  var client = findByKey(ctx.clients, 'id', first['Client ID']) || { id: first['Client ID'], name: first['Client'], email: '', terms: '', country: '' };
+  var client = findByKey(ctx.clients, 'id', first['Customer ID']) || { id: first['Customer ID'], name: first['Customer'], email: '', terms: '', country: '' };
   var totals = { net: 0, vat: 0, gross: 0 }, byRate = {};
   var lines = rows.map(function (r) {
     var l = { sku: r['Product code'], description: r['Description'], qty: r['Quantity'], unitPence: toPence(r['Unit price']), ratePct: r['VAT rate %'],
@@ -331,7 +331,7 @@ function menuSavePdf() {
 function createInvoiceDraft_(number) {
   var inv = invoiceFromLog_(number);
   if (!inv) throw new Error('No invoice numbered ' + number + ' in the Sales log.');
-  if (!inv.client.email) throw new Error('Add an email address for ' + inv.client.name + ' in Maintain contacts.');
+  if (!inv.client.email) throw new Error('Add an email address for ' + inv.client.name + ' in Maintain customers.');
   var body = 'Hello,\n\nPlease find attached ' + inv.docType.toLowerCase() + ' ' + inv.number + ' for ' + formatMoney(inv.totals.gross) +
     '.\nPayment is due on ' + formatUK(inv.dueDate) + '.\n\nKind regards\n' + COMPANY.name;
   return GmailApp.createDraft(inv.client.email, COMPANY.name + ': ' + inv.docType + ' ' + inv.number, body, { attachments: [makePdfBlob_(inv)] });
@@ -586,7 +586,7 @@ function menuReminderDrafts() {
   var r = createReminderDrafts_();
   ui.alert(r.made.length ? 'Reminder drafts made' : 'No reminders needed',
     (r.made.length ? r.made.length + ' draft(s) are in Gmail > Drafts. Read each one and press Send yourself. Nothing has been sent.\n' + r.made.join(', ') : 'Nothing is overdue.') +
-    (r.skipped.length ? '\nNo email address for: ' + r.skipped.join(', ') + '. Add one on the Maintain contacts tab.' : ''), ui.ButtonSet.OK);
+    (r.skipped.length ? '\nNo email address for: ' + r.skipped.join(', ') + '. Add one on the Maintain customers tab.' : ''), ui.ButtonSet.OK);
   return r;
 }
 
@@ -662,7 +662,7 @@ function buildReports_(month) {
   var today = todayIso_(); month = month || monthOf(today);
   var invoices = readInvoices_(), payments = readPayments_();
   var ag = buildAgeing(invoices, payments, today);
-  putSheet_(SHEET.ageing, [['Invoice no', 'Client', 'Due date', 'Days overdue', 'Amount due', 'Band']].concat(ag.rows.map(function (r) {
+  putSheet_(SHEET.ageing, [['Invoice no', 'Customer', 'Due date', 'Days overdue', 'Amount due', 'Band']].concat(ag.rows.map(function (r) {
     return [r.number, r.client, isoToSheetDate_(r.due), r.daysLate < 0 ? 0 : r.daysLate, r.owedPence / 100, AGEING_BANDS.filter(function (b) { return b.key === r.band; })[0].label];
   })));
   var vs = buildVatSummary(invoices, month, readTable_(SpreadsheetApp.getActive().getSheetByName(SHEET.supplier)).map(function (r) { return { date: cellDateIso_(r['Invoice date']) || '', vatPence: toPence(r['VAT']) || 0 }; }));
@@ -671,14 +671,14 @@ function buildReports_(month) {
   vrows.push(['Overseas sales (no VAT charged)', vs.overseasNetPence / 100, 0], ['Total', vs.totalNetPence / 100, vs.totalVatPence / 100], ['', '', ''], ['Output VAT', '', vs.outputVatPence / 100], ['Input VAT', '', vs.inputVatPence / 100], ['Net VAT due', '', vs.netVatDuePence / 100]);
   putSheet_(SHEET.vat, vrows);
   var sb = buildSalesBy(invoices, month);
-  var srows = [['Client', 'Invoices', 'Amount excl. VAT']];
+  var srows = [['Customer', 'Invoices', 'Amount excl. VAT']];
   sb.byClient.forEach(function (c) { srows.push([c.name, c.invoices, c.netPence / 100]); });
   srows.push(['', '', ''], ['Product code', 'Quantity', 'Amount excl. VAT']);
   sb.byProduct.forEach(function (p) { srows.push([p.sku, p.qty, p.netPence / 100]); });
   putSheet_(SHEET.sales, srows);
   var ss = SpreadsheetApp.getActive();
   var bills = readTable_(ss.getSheetByName(SHEET.supplier)).map(function (r) { return { due: cellDateIso_(r['Due date']), check: r['Check'] === 'Check', date: cellDateIso_(r['Invoice date']) || '', vatPence: toPence(r['VAT']) || 0 }; });
-  var clients = readTable_(ss.getSheetByName(SHEET.parties)).filter(function (r) { return r['Type'] === 'Client'; }).map(function (r) { return { name: r['Name'], country: r['Country'] }; });
+  var clients = readTable_(ss.getSheetByName(SHEET.parties)).filter(function (r) { return r['Type'] === 'Customer'; }).map(function (r) { return { name: r['Name'], country: r['Country'] }; });
   var me = buildMonthEnd({ month: month, today: today, invoices: invoices, payments: payments, bills: bills, clients: clients, adjustments: readAdjustments_() });
   putSheet_(SHEET.pack, [['Item', 'Where it comes from', 'What is in it', 'Status', 'Note']].concat(me.rows.map(function (r) { return [r.item, r.source, r.detail, r.status, r.note]; })));
   return { ageing: ag, vat: vs, sales: sb, pack: me };
@@ -704,7 +704,7 @@ function menuDraftPackEmail() {
   }
   var to = PropertiesService.getScriptProperties().getProperty('ACCOUNTANT_EMAIL');
   if (!to) throw new Error('Add ACCOUNTANT_EMAIL under Project settings > Script properties.');
-  GmailApp.createDraft(to, COMPANY.name + ': month-end pack', 'Hello,\n\nThe month-end pack is ready. All ' + r.pack.total + ' items have been checked. The VAT summary, aged receivables and sales reports are in the spreadsheet.\n\nThank you,\n' + COMPANY.name);
+  GmailApp.createDraft(to, COMPANY.name + ': month-end pack', 'Hello,\n\nThe month-end pack is ready. All ' + r.pack.total + ' items have been checked. The VAT return, aged debtors and sales reports are in the spreadsheet.\n\nThank you,\n' + COMPANY.name);
   ui.alert('Draft created', 'A draft is in Gmail > Drafts. Read it and press Send yourself. Nothing has been sent.', ui.ButtonSet.OK);
   return to;
 }

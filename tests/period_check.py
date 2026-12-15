@@ -1,4 +1,4 @@
-# Changing From and To changes every number on Sales analysis, VAT summary and the Month-end pack, and a period that has ended shows final results.
+# Changing From and To changes every number on Sales analysis, VAT return and the Month-end pack, and a period that has ended shows final results.
 import sys, pathlib, re
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent

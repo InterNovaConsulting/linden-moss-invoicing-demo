@@ -150,7 +150,7 @@ test('checks: a product with no price on the Product list is refused', () => {
   const z = good(); z.lines[0].sku = 'ZZ-0'; assert.match(texts(C.checkInvoice(z, ctx)), /in Admin/);
   const ok = good(); ok.lines[0].price = '0.01'; same(C.checkInvoice(ok, ctx), []); // a typed price is ignored
 });
-test('tax invoice for a local client: VAT per line, summed', () => {
+test('tax invoice for a local customer: VAT per line, summed', () => {
   const i = { clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }, { sku: 'CC-3', qty: '7', price: '' }, { sku: 'DD-4', qty: '2', price: '' }] };
   const inv = C.buildInvoice(i, ctx, 'INV-2026-0100');
   assert.equal(inv.docType, 'VAT invoice'); assert.equal(inv.dueDate, '2027-01-13');
@@ -237,14 +237,14 @@ test('line amount (excl. VAT) and VAT rate match the invoice, never a wrong numb
     });
   });
   const ln = { sku: 'AA-1', qty: '10', price: '' };
-  assert.equal(C.lineVatRatePct('AA-1', ctx, ''), 20, 'no client: the product rate');
+  assert.equal(C.lineVatRatePct('AA-1', ctx, ''), 20, 'no customer: the product rate');
   assert.equal(C.lineVatRatePct('NOPE', ctx, 'C1'), null, 'unknown product');
   assert.equal(C.lineAmountPence({ sku: 'NOPE', qty: '1', price: '' }, ctx), null, 'unknown product');
   assert.equal(C.lineAmountPence({ sku: 'AA-1', qty: '', price: '' }, ctx), null, 'no quantity');
   assert.ok(C.lineAmountPence(ln, ctx) > 0);
 });
 
-/* ---------- payments, ageing, VAT summary, sales, month end, price import ---------- */
+/* ---------- payments, ageing, VAT return, sales, month end, price import ---------- */
 const mk = (clientId, issue, lines, no) => C.buildInvoice({ clientId, issueDate: issue, lines }, ctx, no);
 // C1 UK 30 days, C2 Germany 14 days, C3 USA on receipt
 const invA = mk('C1', '2026-10-01', [{ sku: 'AA-1', qty: '1000', price: '' }], 'INV-2026-0001');           // net 620.00 VAT 124.00 gross 744.00 due 2026-10-31
@@ -312,7 +312,7 @@ test('ageing: edges of the bands, paid invoices left out', () => {
   assert.equal(C.buildAgeing(set, paid, '2026-12-14').rows.some(r => r.number === 'X61'), false, 'paid in full is not listed');
   assert.equal(C.buildAgeing([], [], '2026-12-14').totalPence, 0);
 });
-test('VAT summary: VAT on sales by rate for the month, overseas sales apart', () => {
+test('VAT return: VAT on sales by rate for the month, overseas sales apart', () => {
   const nov = C.buildVatSummary(allInv, '2026-11');
   assert.equal(nov.invoiceCount, 1);
   same(nov.byRate.map(r => [r.ratePct, r.net, r.vat]), [[20, 28500, 5700], [5, 12000, 600]]);
@@ -324,13 +324,13 @@ test('VAT summary: VAT on sales by rate for the month, overseas sales apart', ()
   assert.equal(oct.totalNetPence, 62000); assert.equal(oct.totalVatPence, 12400);
   assert.equal(C.buildVatSummary(allInv, '2027-01').invoiceCount, 0);
 });
-test('VAT summary: matches the sum of the invoice VAT lines (rounding done per line)', () => {
+test('VAT return: matches the sum of the invoice VAT lines (rounding done per line)', () => {
   const x = mk('C1', '2026-12-05', [{ sku: 'AA-1', qty: '1', price: '' }], 'INV-2026-0009');
   // 62p at 20% is 12p (half up), so VAT is rounded on each line, then added
   const v = C.buildVatSummary([x, x], '2026-12');
   assert.equal(v.totalVatPence, 2 * x.totals.vat); assert.equal(v.byRate[0].vat, 24);
 });
-test('sales by client and by product', () => {
+test('sales by customer and by product', () => {
   const s = C.buildSalesBy(allInv, '2026-12');
   same(s.byClient.map(c => [c.id, c.netPence]), [['C3', 700], ['C2', 620]]);
   same(s.byProduct.map(p => [p.sku, p.qty, p.netPence]), [['DD-4', 2, 700], ['AA-1', 10, 620]]);
@@ -344,13 +344,13 @@ test('month-end pack: ready or check for each item', () => {
   assert.equal(row('Sales invoices generated').status, 'Ready'); assert.match(row('Sales invoices generated').detail, /2 invoices/);
   assert.equal(row('Supplier invoices').status, 'Needs a fix'); assert.match(row('Supplier invoices').detail, /2 invoices due this month/);
   assert.match(row('Supplier invoices').note, /^/);
-  assert.equal(row('Client details').status, 'Needs a fix'); assert.match(row('Client details').note, /Blank Co/);
-  assert.equal(row('Aged receivables').status, 'Ready');
+  assert.equal(row('Customer details').status, 'Needs a fix'); assert.match(row('Customer details').note, /Blank Co/);
+  assert.equal(row('Aged debtors').status, 'Ready');
   assert.equal(me.total, 8); assert.equal(me.ready, me.rows.filter(r => r.status === 'Ready').length);
   const old = mk('C1', '2026-08-01', [{ sku: 'AA-1', qty: '10', price: '' }], 'INV-2026-0000');
   const me2 = C.buildMonthEnd({ month: '2026-12', today: '2026-12-14', invoices: allInv.concat([old]), payments: [], bills: [], clients: clients.slice(0, 3) });
-  assert.equal(me2.rows.find(r => r.item === 'Aged receivables').status, 'Needs a fix'); assert.match(me2.rows.find(r => r.item === 'Aged receivables').note, /over 60 days overdue/);
-  assert.equal(me2.rows.find(r => r.item === 'Client details').status, 'Ready');
+  assert.equal(me2.rows.find(r => r.item === 'Aged debtors').status, 'Needs a fix'); assert.match(me2.rows.find(r => r.item === 'Aged debtors').note, /over 60 days overdue/);
+  assert.equal(me2.rows.find(r => r.item === 'Customer details').status, 'Ready');
 });
 test('reminder text is a plain draft, firmer after 30 days', () => {
   const soft = C.reminderText(invD, 700, '2026-12-14', 'Linden and Moss Supplies');
@@ -449,7 +449,7 @@ const USERS = [
 test('access: each role sees only its own tabs', () => {
   const ALL = Array.from(C.ALL_TABS).concat(['users', 'settings']); const tabsFor = e => ALL.filter(t => C.authorise(USERS, e, { tab: t }).ok);
   same(tabsFor('hannah.linden@example.com'), ALL);
-  same(tabsFor('sam.moss@example.com'), ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue']);
+  same(tabsFor('sam.moss@example.com'), ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue']);
   same(tabsFor('r.patel@example.com'), ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack']);
 });
 test('access: the accountant is read only; the clerk has no reports', () => {
@@ -605,7 +605,7 @@ test('periods: VAT quarters are the current and three before, and totals follow 
   assert.equal(C.buildSalesBy(allInv, { from: '2026-11-01', to: '2026-12-01' }).totalNetPence, C.buildSalesBy(allInv, '2026-11').totalNetPence);
   assert.equal(C.buildSalesBy(allInv, { from: '2026-12-10', to: '2026-12-10' }).byClient.length, 1, 'both end dates count');
 });
-test('aged receivables: "as at" ignores later invoices and later payments', () => {
+test('aged debtors: "as at" ignores later invoices and later payments', () => {
   const pay = [{ id: 'P1', invoice: invA.number, date: '2026-12-01', amountPence: invA.totals.gross, method: 'Cash' }];
   assert.equal(C.buildAgeing(allInv, pay, '2026-12-14').rows.some(r => r.number === invA.number), false);
   assert.equal(C.buildAgeing(allInv, pay, '2026-11-30').rows.some(r => r.number === invA.number), true, 'not yet paid on 30 Nov');
@@ -664,7 +664,7 @@ test('address on the invoice page, and no tax point', () => {
   const ctx2 = Object.assign({}, ctx, { clients: ctx.clients.map(c => Object.assign({}, c, { address: '1 Test Row|Testville|TT1 1TT' })) });
   const base = { clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }] };
   const html = C.renderInvoiceHtml(C.buildInvoice(base, ctx2, 'INV-2026-0100'));
-  assert.match(html, /1 Test Row<br>Testville<br>TT1 1TT/); assert.match(html, /Date of issue: 14 Dec 2026/); assert.doesNotMatch(html, /Tax point|United Kingdom: Local|Cash discount/);
+  assert.match(html, /1 Test Row<br>Testville<br>TT1 1TT/); assert.match(html, /Date of issue: 14 Dec 2026/); assert.doesNotMatch(html, /Tax point|United Kingdom: Local|Early payment discount/);
 });
 test('review: only on or after the last day of the month, or closed early with a reason', () => {
   const me = { total: 7, ready: 7 };
@@ -681,8 +681,8 @@ test('discount rules: best single rule, shown as a Discount line with percent an
   const c2 = Object.assign({}, ctx, { settings: st, clients: ctx.clients.concat([{ id: 'C02', name: 'Marlow', email: '', terms: '14 days', country: 'United Kingdom', address: '' }]) });
   const inv = C.buildInvoice({ clientId: 'C02', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '1000', price: '' }] }, c2, 'INV-2026-0200');
   const l = inv.lines[0];
-  assert.equal(l.discountPct, 10); assert.equal(l.discountReason, 'Trade customer rate'); assert.equal(l.listNet, 62000); assert.equal(l.net, 56000); assert.equal(l.discountPence, 6000);
-  const html = C.renderInvoiceHtml(inv); assert.match(html, /Discount 10%: Trade customer rate/); assert.match(html, /-£60\.00/);
+  assert.equal(l.discountPct, 10); assert.equal(l.discountReason, 'Trade discount'); assert.equal(l.listNet, 62000); assert.equal(l.net, 56000); assert.equal(l.discountPence, 6000);
+  const html = C.renderInvoiceHtml(inv); assert.match(html, /Discount 10%: Trade discount/); assert.match(html, /-£60\.00/);
   const plain = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }] }, c2, 'X');
   assert.equal(plain.lines[0].discountPence, undefined);
   const vol = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '500', price: '' }] }, c2, 'X');
@@ -700,7 +700,7 @@ test('void: owner reason required, no payments, left out of reports', () => {
   const inv = C.buildInvoice(good(), ctx, 'INV-2026-0300');
   assert.match(C.voidInvoice(inv, [], ' ', 'H', '2026-12-14').problems.join(' '), /Say why/);
   assert.match(C.voidInvoice(inv, [{ invoice: inv.number, amountPence: 100, method: 'Cash' }], 'x', 'H', '2026-12-14').problems.join(' '), /credit note instead/);
-  const v = C.voidInvoice(inv, [], 'Wrong client', 'Hannah', '2026-12-14'); assert.equal(v.ok, true);
+  const v = C.voidInvoice(inv, [], 'Wrong customer', 'Hannah', '2026-12-14'); assert.equal(v.ok, true);
   const voided = Object.assign({}, inv, { void: v.void }); assert.equal(C.invoiceStatus(voided, [], '2026-12-14'), 'Void'); assert.equal(C.reportInvoices([voided]).length, 0);
 });
 test('quotes: Sent expires after the valid-until date; numbers run on', () => {
@@ -720,10 +720,10 @@ test('forecast: owner-set expected sales and regular costs become dated, labelle
 });
 test('month-end pack: December Net VAT says December only', () => {
   const me = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: allInv, payments: [], bills: [], clients });
-  assert.match(me.rows.find(r => r.item === 'VAT summary').detail, /^December only: /);
+  assert.match(me.rows.find(r => r.item === 'VAT return').detail, /^December only: /);
 });
 
-test('credit notes: an approved credit note lowers VAT summary, pack VAT, sales by client and the forecast VAT payment', () => {
+test('credit notes: an approved credit note lowers VAT return, pack VAT, sales by customer and the forecast VAT payment', () => {
   const inv = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-10', lines: [{ sku: 'AA-1', qty: '10000', price: '' }] }, ctx, 'INV-2026-0900'); // 62.00 per hundred: net 6200.00
   const cn = C.makeCreditNote({ invoices: [inv], payments: [], invoice: inv.number, date: '2026-12-12', amount: '120.00', reason: 'Returned', by: 'H', approved: true }).credit;
   assert.equal(cn.netPence, 10000); assert.equal(cn.vatPence, 2000);
@@ -737,7 +737,7 @@ test('credit notes: an approved credit note lowers VAT summary, pack VAT, sales 
   const va = C.vatQuarterItem([inv], '2026-12-14', [], []), vb = C.vatQuarterItem([inv], '2026-12-14', [], [cn]);
   assert.equal(va.amountPence - vb.amountPence, 2000);
   const pa = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: [inv], payments: [], bills: [], clients }), pb = C.buildMonthEnd({ month: '2026-12', today: '2026-12-31', invoices: [inv], payments: [cn], bills: [], clients });
-  const vat = r => r.rows.find(x => x.item === 'VAT summary').detail;
+  const vat = r => r.rows.find(x => x.item === 'VAT return').detail;
   assert.notEqual(vat(pa), vat(pb)); assert.match(vat(pb), /^December only: Output VAT £1,240.00 less|Output VAT £1,/);
 });
 
@@ -818,7 +818,7 @@ test('orders: lines copy the product name with its colour, status follows the de
   assert.equal(o.lines.length, 1); assert.equal(o.lines[0].description, 'Gift box with lid, small, White'); assert.equal(o.number, 'ORD-2026-0001');
   assert.equal(C.orderStatus(o, [], []), 'Open');
   const d1 = C.buildDelivery(o, { lines: [{ sku: 'AA-1', qty: '300' }] }, 'DN-2026-0001', '2026-12-14');
-  assert.equal(d1.status, 'Ready to send'); assert.equal(C.orderStatus(o, [d1], []), 'Open', 'not delivered yet');
+  assert.equal(d1.status, 'Ready to despatch'); assert.equal(C.orderStatus(o, [d1], []), 'Open', 'not delivered yet');
   d1.status = 'Delivered'; assert.equal(C.orderStatus(o, [d1], []), 'Part delivered');
   same(C.orderRemaining(o, [d1]).map(r => r.remaining), [300]);
   const d2 = C.buildDelivery(o, { lines: [{ sku: 'AA-1', qty: '300' }] }, 'DN-2026-0002', '2026-12-14'); d2.status = 'Delivered';
@@ -841,7 +841,7 @@ test('delivery notes: quantities are checked against what is still to deliver, a
   assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-20' }, '2026-12-14')), /today or an earlier day/);
   assert.equal(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-14' }, '2026-12-14').length, 0);
 });
-test('invoices are never typed: the input copies the delivery note client and lines', () => {
+test('invoices are never typed: the input copies the delivery note customer and lines', () => {
   const o = C.buildOrder({ clientId: 'C1', lines: [{ sku: 'AA-1', qty: '100' }] }, ctx, 'ORD-2026-0001');
   const d = C.buildDelivery(o, { lines: [{ sku: 'AA-1', qty: '40' }] }, 'DN-2026-0001', '2026-12-14');
   const input = C.invoiceInputFromDelivery(d, '2026-12-14'); same(input, { clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '40' }] });

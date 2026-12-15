@@ -48,9 +48,9 @@ function buildChain(invoices, pctx) {
   const d1 = { date: '2026-12-10', clientId: 'C03', client: cl('C03'), lines: [mk('LB-ROUND-30-GLD', 60)], status: 'Delivered', deliveredDate: '2026-12-11', receivedBy: 'Ruth Penhale', invoice: '', hist: [], o: o1 };
   const o2 = { date: '2026-12-09', clientId: 'C01', client: cl('C01'), quote: '', lines: [mk('BG-PAPER-M-WHT', 600)], cancelled: null, hist: [] };
   const d2 = { date: '2026-12-12', clientId: 'C01', client: cl('C01'), lines: [mk('BG-PAPER-M-WHT', 300)], status: 'Delivered', deliveredDate: '2026-12-12', receivedBy: 'Mina Harlow', invoice: '', hist: [], o: o2 };
-  const d3 = { date: '2026-12-14', clientId: 'C01', client: cl('C01'), lines: [mk('BG-PAPER-M-WHT', 100)], status: 'Ready to send', deliveredDate: '', receivedBy: '', invoice: '', hist: [], o: o2 };
+  const d3 = { date: '2026-12-14', clientId: 'C01', client: cl('C01'), lines: [mk('BG-PAPER-M-WHT', 100)], status: 'Ready to despatch', deliveredDate: '', receivedBy: '', invoice: '', hist: [], o: o2 };
   const o3 = { date: '2026-12-12', clientId: 'C04', client: cl('C04'), quote: '', lines: [mk('TP-TISSUE-50-SAG', 120)], cancelled: null, hist: [] };
-  const o4 = { date: '2026-11-30', clientId: 'C05', client: cl('C05'), quote: '', lines: [mk('BG-COTTON-M-NAT', 100)], cancelled: { date: '2026-12-02', by: 'Sam Moss', reason: 'Client changed their mind' }, hist: [] };
+  const o4 = { date: '2026-11-30', clientId: 'C05', client: cl('C05'), quote: '', lines: [mk('BG-COTTON-M-NAT', 100)], cancelled: { date: '2026-12-02', by: 'Sam Moss', reason: 'Customer changed their mind' }, hist: [] };
   orders.push(o1, o2, o3, o4); dns.push(d1, d2, d3);
   // 3. Numbers, by date.
   const sentQ = quotes.filter(q => q.sentAt);
@@ -67,7 +67,7 @@ function buildChain(invoices, pctx) {
 function build() {
   const pctx = {
     products: seed.products.map(p => ({ sku: p.sku, name: p.name, colour: p.colour, pricePence: C.toPence(p.price), vatRate: p.vatRate })),
-    clients: seed.parties.filter(p => p.type === 'Client').map(p => ({ id: p.id, name: p.name, email: p.email, terms: p.terms, country: p.country, address: p.address }))
+    clients: seed.parties.filter(p => p.type === 'Customer').map(p => ({ id: p.id, name: p.name, email: p.email, terms: p.terms, country: p.country, address: p.address }))
   };
   const withIssue = seed.invoiceSeeds.map(s => {
     const cl = pctx.clients.find(c => c.id === s.client);
@@ -122,13 +122,13 @@ function writeCsv(S) {
       l.qty, num(l.unitPence), num(l.net), l.ratePct, num(l.vat), num(l.gross)]));
     regRows.push([inv.number, inv.docType, inv.issueDate, inv.dueDate, inv.client.id, inv.client.name, num(inv.totals.net), num(inv.totals.vat), num(inv.totals.gross), C.outstandingPence(inv, S.payments) <= 0 ? 'TRUE' : 'FALSE', '']);
   });
-  w('sales_log.csv', [['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Product code', 'Description', 'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT']].concat(logRows));
-  w('invoice_register.csv', [['Invoice no', 'Document type', 'Issue date', 'Due date', 'Client ID', 'Client', 'Total excl. VAT', 'Total VAT', 'Total incl. VAT', 'Paid', 'PDF link']].concat(regRows));
+  w('sales_log.csv', [['Invoice no', 'Document type', 'Issue date', 'Due date', 'Customer ID', 'Customer', 'Product code', 'Description', 'Quantity', 'Unit price', 'Amount excl. VAT', 'VAT rate %', 'VAT', 'Total incl. VAT']].concat(logRows));
+  w('invoice_register.csv', [['Invoice no', 'Document type', 'Issue date', 'Due date', 'Customer ID', 'Customer', 'Total excl. VAT', 'Total VAT', 'Total incl. VAT', 'Paid', 'PDF link']].concat(regRows));
   w('payments.csv', [['Payment ID', 'Invoice no', 'Payment date', 'Amount', 'Method']].concat(S.payments.map(p => [p.id, p.invoice, p.date, num(p.amountPence), p.method])));
   w('supplier_invoices.csv', [['Supplier', 'Invoice no', 'Amount due', 'Due date', 'Check', 'Paid', 'Note', 'Invoice date', 'VAT']]
     .concat(S.bills.map(b => [b.supplier, b.ref, num(b.amountPence), b.due, b.check ? 'Check' : '', b.paid ? 'TRUE' : 'FALSE', b.note, b.date, num(b.vatPence)])));
   w('users.csv', [['Name', 'Email', 'Role', 'Status', 'Last active']].concat(seed.users.map(u => [u.name, u.email, u.role, u.status, u.lastActive])));
-  w('issue_form_layout.csv', [['Cell', 'What goes there'], ['B2', 'Client name (drop-down from Clients and suppliers)'], ['B3', 'Invoice date'],
+  w('issue_form_layout.csv', [['Cell', 'What goes there'], ['B2', 'Customer name (drop-down from Customers and suppliers)'], ['B3', 'Invoice date'],
     ['E2', 'Reason for the price change (needed if any price differs from the list price)'], ['A5:C5', 'Headings: Product code, Quantity, Price (leave blank to use the list price)'], ['A6:C20', 'Up to 15 product lines']]);
   w('cash_flow_layout.csv', [['Cell', 'What goes there'], ['B1', 'Opening balance, typed by you'], ['B2', '=TODAY()'], ['B3', '13'],
     ['A5:F5', 'Date, Cash in, Cash out, Net cash flow, Closing balance, Flag'], ['A6:F18', 'One row per day, made by "Set up the Cash flow tab"'], ['A21 onwards', 'Overdue lists (formulas)']]);

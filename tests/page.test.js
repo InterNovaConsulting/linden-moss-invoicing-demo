@@ -21,7 +21,7 @@ test('seed: invoice numbers are in order with no gaps or repeats, and match the 
 test('seed: has what the demo needs to show', () => {
   const { build } = require('../build/build.js'); const S = build();
   assert.ok(S.invoices.some(i => i.docType === 'Export invoice') && S.invoices.some(i => i.docType === 'VAT invoice'));
-  assert.ok(S.bills.some(b => b.check) && S.bills.some(b => b.paid)); assert.ok(S.parties.some(p => p.type === 'Client' && !p.country));
+  assert.ok(S.bills.some(b => b.check) && S.bills.some(b => b.paid)); assert.ok(S.parties.some(p => p.type === 'Customer' && !p.country));
   const items = S.invoices.map(i => { const owed = C.outstandingPence(i, S.payments); return { id: i.number, kind: 'in', due: i.dueDate, amountPence: owed > 0 ? owed : i.totals.gross, paid: owed <= 0 }; }).concat(S.bills.map(b => ({ id: b.id, kind: 'out', due: b.due, amountPence: b.amountPence, paid: b.paid })));
   assert.ok(S.payments.length >= 2 && S.payments.some(p => p.amountPence < S.invoices.find(i => i.number === p.invoice).totals.gross), 'seed has a part payment');
   const r = C.buildCashflow({ today: S.demoToday, opening: S.opening / 100, items });
@@ -29,8 +29,8 @@ test('seed: has what the demo needs to show', () => {
 });
 test('page text rules: no banned words, no em dashes, no demo wording in the app, disclosure outside it', () => {
   const body = html.replace(/<script>[\s\S]*?<\/script>/g, '').replace(/<footer[\s\S]*?<\/footer>/, '');
-  assert.ok(/InterNova demo build \(invented data, no real client\)/.test(html), 'title disclosure');
-  assert.ok(/InterNova demo build with invented data and no real client/.test(html), 'Demo tools disclosure');
+  assert.ok(/InterNova demo build \(invented data, no real customer\)/.test(html), 'title disclosure');
+  assert.ok(/InterNova demo build with invented data and no real customer/.test(html), 'Demo tools disclosure');
   ['Simulated', 'simulated', 'Demo build', 'Not tax advice', 'Not a real', 'example rate', 'made-up'].forEach(w => assert.ok(!body.includes(w) && !html.replace(/<script>[\s\S]*?<\/script>/g, '').replace(/<footer[\s\S]*?<\/footer>/, '').includes(w), w));
   const js = html.slice(html.indexOf('(function () {')); ['Simulated', 'simulated'].forEach(w => assert.ok(!js.includes(w), 'js ' + w));
   assert.ok(!/\u2014/.test(html), 'em dash found');

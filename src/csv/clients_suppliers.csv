@@ -1,11 +1,11 @@
 ID,Type,Name,Contact,Email,Payment terms,Country,Invoice folder,Address
-C01,Client,Aldwick Gifts,Mina Harlow,mina.harlow@example.com,30 days,United Kingdom,Drive > Clients > Aldwick Gifts,12 Harbour Row|Westmere|WM4 2LP
-C02,Client,Marlow Craft Co,Joss Tarn,joss.tarn@example.com,14 days,United Kingdom,Drive > Clients > Marlow Craft Co,"Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT"
-C03,Client,Quayside Studio,Ruth Penhale,ruth.penhale@example.com,14 days,United Kingdom,Drive > Clients > Quayside Studio,5 Quayside Walk|Stanmouth|SM1 3DE
-C04,Client,Tern Hill Stationers,Abel Crane,abel.crane@example.com,30 days,United Kingdom,Drive > Clients > Tern Hill Stationers,28 High Street|Tern Hill|TH2 6QA
-C05,Client,Hartley and Finch Papeterie,Ilse Brandt,ilse.brandt@example.com,30 days,Germany,Drive > Clients > Hartley and Finch Papeterie,Lindenstrasse 14|20459 Hartburg
-C06,Client,Pacific Parcel Studio,Noor Vance,noor.vance@example.com,45 days,United States,Drive > Clients > Pacific Parcel Studio,"400 Cedar Wharf Road|Port Harlow, CA 90000"
-C07,Client,Birchwell Gifts,Tamsin Rook,tamsin.rook@example.com,30 days,,Drive > Clients > Birchwell Gifts,2 Birchwell Court|Ashby Green|AG5 1ZZ
+C01,Customer,Aldwick Gifts,Mina Harlow,mina.harlow@example.com,30 days,United Kingdom,Drive > Customers > Aldwick Gifts,12 Harbour Row|Westmere|WM4 2LP
+C02,Customer,Marlow Craft Co,Joss Tarn,joss.tarn@example.com,14 days,United Kingdom,Drive > Customers > Marlow Craft Co,"Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT"
+C03,Customer,Quayside Studio,Ruth Penhale,ruth.penhale@example.com,14 days,United Kingdom,Drive > Customers > Quayside Studio,5 Quayside Walk|Stanmouth|SM1 3DE
+C04,Customer,Tern Hill Stationers,Abel Crane,abel.crane@example.com,30 days,United Kingdom,Drive > Customers > Tern Hill Stationers,28 High Street|Tern Hill|TH2 6QA
+C05,Customer,Hartley and Finch Papeterie,Ilse Brandt,ilse.brandt@example.com,30 days,Germany,Drive > Customers > Hartley and Finch Papeterie,Lindenstrasse 14|20459 Hartburg
+C06,Customer,Pacific Parcel Studio,Noor Vance,noor.vance@example.com,45 days,United States,Drive > Customers > Pacific Parcel Studio,"400 Cedar Wharf Road|Port Harlow, CA 90000"
+C07,Customer,Birchwell Gifts,Tamsin Rook,tamsin.rook@example.com,30 days,,Drive > Customers > Birchwell Gifts,2 Birchwell Court|Ashby Green|AG5 1ZZ
 S01,Supplier,Pennine Board Mills,Orla Finch,accounts@pennine-board.example.com,30 days,United Kingdom,Drive > Suppliers > Pennine Board Mills,Board Mill Lane|Pennine Vale|PV2 8XE
 S02,Supplier,Corrie Ribbon Works,Davy Lowe,accounts@corrie-ribbon.example.com,30 days,United Kingdom,Drive > Suppliers > Corrie Ribbon Works,4 Rope Walk|Corrie Bridge|CB1 4NN
 S03,Supplier,Harbour Print and Label,Sunil Ward,accounts@harbour-print.example.com,14 days,United Kingdom,Drive > Suppliers > Harbour Print and Label,"Unit 9, Harbour Estate|Hexford|HX6 2FD"

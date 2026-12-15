@@ -12,7 +12,7 @@ problems = []
 def check(c, m):
     if not c: print('FAIL ' + m); problems.append(m)
     else: print('PASS ' + m)
-ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'ageing': 'reports', 'pack': 'reports', 'users': 'office', 'settings': 'office', 'product': 'office', 'parties': 'office'}
+ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'ageing': 'reports', 'pack': 'reports', 'users': 'office', 'settings': 'office', 'product': 'office', 'parties': 'office', 'suppliers': 'office'}
 OWNER, CLERK, ACCT = 'hannah.linden@example.com', 'sam.moss@example.com', 'r.patel@example.com'
 SCREENS = [(OWNER, 'log'), (CLERK, 'log'), (OWNER, 'quotes'), (OWNER, 'orders'), (CLERK, 'deliveries'), (OWNER, 'credits'), (OWNER, 'parties'), (CLERK, 'product'), (CLERK, 'overdue'), (CLERK, 'record'), (ACCT, 'pack'), (OWNER, 'pack')]
 HOST = {'log': 'kpiwrap#lNeeds', 'quotes': '#qNeeds', 'orders': '#ordNeeds', 'deliveries': '#delNeeds', 'credits': '#nNeeds', 'parties': '#cNeedsP', 'product': '#pNeeds', 'overdue': '#oNeeds', 'record': '#rNeeds', 'pack': '#kNeeds'}
@@ -27,7 +27,7 @@ def items(tab, f, sec):
     if sec == 'payListSec': return '#payList details.lrow'
     if sec == 'payDet': return '#payBody tr'
     if sec == 'limSec': return None
-    return {'log': '#logBody .lrow', 'quotes': '#qBody tr:not(.hrow)', 'parties': '#cList .arow', 'product': '#pBody tr', 'overdue': '#odBody tr', 'pack': '#packBody tr'}.get(tab)
+    return {'log': '#logBody .lrow', 'quotes': '#qBody tr:not(.hrow)', 'parties': '#cList .arow', 'suppliers': '#sList .arow', 'product': '#pBody tr', 'overdue': '#odBody tr', 'pack': '#packBody tr'}.get(tab)
 TILE_JS = """(host) => [...document.querySelector(host).querySelectorAll('a.kpi')].map(a => ({tab: a.dataset.ktab, f: a.dataset.kfilter || '', sec: a.dataset.ksec || '', clear: a.hasAttribute('data-kclear'), n: +a.dataset.kn, label: a.querySelector('.kl').textContent, text: a.querySelector('.kv').textContent}))"""
 LOOK_JS = """(host) => { const out = []; document.querySelectorAll(host + ' a.kpi').forEach(a => {
   const box = a.querySelector('.kbox'), v = a.querySelector('.kv'), l = a.querySelector('.kl'), cs = getComputedStyle(v), b = box.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(v); const t = r.getBoundingClientRect(), lr = l.getBoundingClientRect();

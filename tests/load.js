@@ -60,14 +60,14 @@ function loadApp(opts) {
   const log = { locks: [], released: 0, props: {}, alerts: [], drafts: [], sent: 0, files: [] };
   const sheets = {
     'Product list': new MockSheet('Product list', csvValues('product_list.csv')),
-    'Clients and suppliers': new MockSheet('Clients and suppliers', csvValues('clients_suppliers.csv')),
+    'Customers and suppliers': new MockSheet('Customers and suppliers', csvValues('clients_suppliers.csv')),
     'Sales log': new MockSheet('Sales log', csvValues('sales_log.csv'), opts.logHooks),
     'Invoice register': new MockSheet('Invoice register', csvValues('invoice_register.csv'), opts.regHooks),
     'Supplier invoices': new MockSheet('Supplier invoices', csvValues('supplier_invoices.csv')),
     'Payments': new MockSheet('Payments', csvValues('payments.csv')),
-    'Record a payment': new MockSheet('Record a payment', [['', ''], ['Invoice no', ''], ['Payment date', ''], ['Amount', ''], ['Method', '']]),
+    'Payments received': new MockSheet('Payments received', [['', ''], ['Invoice no', ''], ['Payment date', ''], ['Amount', ''], ['Method', '']]),
     'Price list import': new MockSheet('Price list import', []),
-    'Issue an invoice': new MockSheet('Issue an invoice', [['', ''], ['Client', ''], ['Date', ''], [], ['Product code', 'Quantity', 'Unit price']]),
+    'Issue an invoice': new MockSheet('Issue an invoice', [['', ''], ['Customer', ''], ['Date', ''], [], ['Product code', 'Quantity', 'Unit price']]),
     'Users': new MockSheet('Users', csvValues('users.csv')),
     'Cash flow': new MockSheet('Cash flow', [])
   };

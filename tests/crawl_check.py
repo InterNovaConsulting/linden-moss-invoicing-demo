@@ -4,8 +4,8 @@ import sys, pathlib
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
 url = (root / 'docs' / 'index.html').as_uri()
-WHO = {'owner': ('hannah', ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings']),
-       'clerk': ('sam', ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'record', 'overdue']),
+WHO = {'owner': ('hannah', ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings']),
+       'clerk': ('sam', ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue']),
        'accountant': ('r.patel', ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack'])}
 role = sys.argv[1]; who, tabs = WHO[role]
 if len(sys.argv) > 2: tabs = sys.argv[2].split(',')

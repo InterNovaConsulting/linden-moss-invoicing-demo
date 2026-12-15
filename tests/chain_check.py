@@ -54,9 +54,9 @@ with sync_playwright() as p:
     check(pg.is_visible('#oFrom') and pg.is_visible('#oTo') and '1 Jan 2026' in pg.inner_text('#oPer'), 'the From and To dates are always visible')
     pg.click('#oNew'); pg.click('#oList [data-secall]') if False else None
     pg.click('[data-qsave]'); txt = pg.inner_text('#oChecks')
-    check('Select a client.' in txt and 'Add a product on line 1' in txt, f'empty order is refused in one plain sentence each ({txt!r})')
+    check('Select a customer.' in txt and 'Add a product on line 1' in txt, f'empty order is refused in one plain sentence each ({txt!r})')
     pg.select_option('#oc', label='Birchwell Gifts'); pg.fill('#os0', 'BX-KRAFT-S-NAT'); pg.fill('#oq0', '100'); pg.click('[data-qsave]')
-    check('Set a country for Birchwell Gifts' in pg.inner_text('#oChecks'), 'a client with no country is refused')
+    check('Set a country for Birchwell Gifts' in pg.inner_text('#oChecks'), 'a customer with no country is refused')
     pg.select_option('#oc', label='Aldwick Gifts'); pg.click('#os0'); pg.fill('#os0', 'bx-kraft-s'); check('BX-KRAFT-S-NAT' in pg.inner_text('#os0-list') and 'Postal box, kraft, small, Natural' in pg.inner_text('#os0-list'), 'order lines use the product search with colour in the description'); pg.keyboard.press('Escape')
     pg.fill('#os0', 'BX-KRAFT-S-NAT'); pg.fill('#oq0', '100'); pg.fill('#os1', 'RB-SATIN-10-RED'); pg.fill('#oq1', '20'); pg.click('[data-qsave]')
     check(pg.locator('#oStatus').inner_text().startswith('✓ Order ORD-2026-0015 created'), f'toast says Order ORD-2026-0015 created ({pg.inner_text("#oStatus")})')
@@ -67,7 +67,7 @@ with sync_playwright() as p:
     pg.fill('#dq0', '101'); pg.click('[data-oa=dnsave]'); check('100 or less for BX-KRAFT-S-NAT' in pg.inner_text('#dnChecks'), 'more than is left is refused')
     pg.fill('#dq0', '60'); pg.fill('#dq1', '0'); pg.click('[data-oa=dnsave]')
     check(pg.get_attribute('#t-deliveries', 'aria-selected') == 'true' and 'Delivery note DN-2026-0014 created' in pg.inner_text('#dStatus'), 'creating it jumps to the new record in Deliveries')
-    drow = pg.locator('[data-wk="DN-2026-0014"]'); check(drow.get_attribute('open') is not None and 'Ready to send' in drow.inner_text(), 'the delivery note is open in Ready to send')
+    drow = pg.locator('[data-wk="DN-2026-0014"]'); check(drow.get_attribute('open') is not None and 'Ready to despatch' in drow.inner_text(), 'the delivery note is open in Ready to despatch')
     check('£' not in drow.inner_text() and 'price' not in drow.inner_text().lower(), 'delivery notes show no prices')
     check('Order ORD-2026-0015' in drow.inner_text(), 'the delivery note lists the order before it')
     drow.locator('[data-da=open]').click(); pg.click('[data-da=save]'); check('name of the person who received' in pg.inner_text('#dnbChecks'), 'delivered needs a Received by name')
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     # ---- cancel the rest ----
     go(pg, 'orders'); expand(pg, 'o'); o = pg.locator('[data-wk="ORD-2026-0015"]'); check(o.locator('[data-oa=cancel]').inner_text() == 'Cancel the rest', 'a part delivered order can only cancel the rest')
     o.locator('[data-oa=cancel]').click(); pg.click('[data-oa=cancelsave]'); check('Say why' in pg.inner_text('#ocChecks'), 'cancelling needs a reason')
-    pg.fill('#oWhy', 'Client wants the rest next month'); pg.click('[data-oa=cancelsave]')
+    pg.fill('#oWhy', 'Customer wants the rest next month'); pg.click('[data-oa=cancelsave]')
     expand(pg, 'o'); check('Invoiced' in pg.locator('[data-wk="ORD-2026-0015"]').inner_text() or 'Delivered' in pg.locator('[data-wk="ORD-2026-0015"]').inner_text(), 'cancelling the rest leaves what was delivered')
     # ---- cancel an open order, number kept ----
     go(pg, 'orders'); expand(pg, 'o'); op(pg, 'ORD-2026-0014'); o = pg.locator('[data-wk="ORD-2026-0014"]'); check(o.locator('[data-oa=cancel]').inner_text() == 'Cancel order', 'an Open order offers Cancel order')
