@@ -1086,8 +1086,6 @@ a.kpi .kl{margin-top:0;text-align:center}
     <h1>Invoices</h1>
     <div id="logPeriod"></div>
     <div class="kpiwrap" id="lNeeds"></div>
-    <div id="logBody"></div>
-    <p id="logStatus" class="status" role="status"></p>
     <div class="sec" id="apprSec">
       <h2 id="apprH">Waiting for approval</h2>
       <p class="hint">Invoices over the limit wait here for the owner. They are left out of every report until approved.</p>
@@ -1100,6 +1098,8 @@ a.kpi .kl{margin-top:0;text-align:center}
       </div>
       <div id="apprStatus" class="status" role="status"></div>
     </div>
+    <div id="logBody"></div>
+    <p id="logStatus" class="status" role="status"></p>
     <div class="sec">
       <h2>Invoice statuses</h2>
       <details id="stDet"><summary>What each status means</summary>
@@ -3242,7 +3242,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var tw = $('apprBody').closest('.tablewrap'); tw.hidden = !rows.length;
     if (!$('apprNone')) { var pn = document.createElement('p'); pn.id = 'apprNone'; tw.parentNode.insertBefore(pn, tw); }
     $('apprNone').hidden = !!rows.length; $('apprNone').textContent = 'Nothing is waiting for approval.';
-    labelCells($('apprSec'));
+    $('apprSec').hidden = !rows.length; labelCells($('apprSec'));
   }
   onRows(function (e) {
     var b = e.target.closest('[data-sent],[data-appr],[data-sb],[data-resub],[data-voidopen],[data-withdraw],[data-copy]'); if (!b) return;
