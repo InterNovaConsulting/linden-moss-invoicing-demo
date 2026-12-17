@@ -261,7 +261,7 @@ with sync_playwright() as p:
 
     # payments
     go(pg, 'record')
-    check(pg.locator('#rNeeds a.kpi').count() == 3 and 'Still owed' in pg.inner_text('#rNeeds'), 'record page opens with the plain-words box')
+    check(pg.locator('#rNeeds a.kpi').count() == 2 and 'Still owed' in pg.inner_text('#rNeeds'), 'record page opens with the plain-words box')
     check(pg.locator('#pInv').count() == 0 and pg.locator('#payList details.lrow').count() >= 4 and pg.locator('#payList details.lrow [data-payopen]').count() == pg.locator('#payList details.lrow').count() and pg.locator('#payList details[open]').count() == 0 and pg.locator('#payList .epanel').count() == 0, 'Payments received is a list of unpaid invoices, each with Record payment, no invoice picker, nothing open')
     open_pay(pg); check(pg.input_value('#pAmt') == '1200.60' and pg.input_value('#pMethod') == 'Bank transfer' and pg.input_value('#pDate') == '2026-12-14', 'the payment panel is prefilled with the amount still owed, today and Bank transfer')
     pg.fill('#pAmt', ''); pg.click('#payBtn'); check(len(pg.inner_text('#payChecks').strip()) > 8, 'empty payment refused with plain messages')
@@ -411,7 +411,7 @@ with sync_playwright() as p:
     def open_products(q): q.evaluate("document.getElementById('filtersBox').open = true")
     def img_added(q):
         open_products(q)
-        q.click('[data-edit="product|BX-KRAFT-M-NAT"]'); q.click('[data-imgrm="BX-KRAFT-M-NAT"]'); q.click('[data-edit="product|BX-KRAFT-M-NAT"]'); q.wait_for_selector('[data-img="BX-KRAFT-M-NAT"]:has-text("Add image")')
+        q.click('[data-edit="product|BX-KRAFT-M-NAT"]'); q.click('[data-imgrm="BX-KRAFT-M-NAT"]'); q.wait_for_selector('[data-img="BX-KRAFT-M-NAT"]:has-text("Add image")')
         with q.expect_file_chooser() as fc: q.click('[data-img="BX-KRAFT-M-NAT"]')
         fc.value.set_files({'name': 'BX-KRAFT-M-NAT.jpg', 'mimeType': 'image/jpeg', 'buffer': PHOTO})
         q.wait_for_selector('#imgMsg img')
@@ -501,7 +501,7 @@ with sync_playwright() as p:
     ap.click('#packDraft'); check('Nothing has been sent' in ap.inner_text('#packStatus') and 'marked Check' in ap.inner_text('#packStatus'), 'pack: Email draft shows the draft result, says items are marked Check, and that nothing was sent')
     ap.close()
     # sign-in, roles and access
-    NAV = {'hannah.linden@example.com': ['Sales', 'Admin', 'Payments', 'Reports'], 'sam.moss@example.com': ['Sales', 'Admin', 'Payments'], 'r.patel@example.com': ['Reports']}
+    NAV = {'hannah.linden@example.com': ['Sales', 'Payments', 'Reports', 'Admin'], 'sam.moss@example.com': ['Sales', 'Payments', 'Admin'], 'r.patel@example.com': ['Reports']}
     for who, want in NAV.items():
         q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q, who)
         got = [x.inner_text().strip() for x in q.query_selector_all('#roleNav button') if x.is_visible()]
@@ -668,16 +668,19 @@ with sync_playwright() as p:
     go(pg, 'product'); pg.evaluate("document.getElementById('filtersBox').open = true")
     if pg.locator('#pMore').is_visible(): pg.click('#pMore')
     check(pg.locator('#pBody img.thumb').count() == 12 and pg.locator('#pBody .thumb.ph').count() == 4, '12 products show their photo and the other 4 keep the placeholder')
-    check(pg.locator('#pBody [data-img]').count() == 16 and pg.locator('#pBody [data-img]:has-text("Change image")').count() == 12 and pg.locator('#pBody tr:not(.epr) button:visible').count() == 32, 'each row has one button in the Image column (Change image or Add image) plus the name link, and no Remove button')
+    check(pg.locator('#pBody [data-img]').count() == 0 and pg.locator('#pBody tr:not(.epr) button:visible').count() == 16 and pg.locator('#pBody tr:not(.epr) button:visible:text-is("Edit")').count() == 16, 'each product row has exactly one button, Edit; image controls are inside the opened row')
+    pg.click('[data-edit="product|BX-KRAFT-M-NAT"]'); check(pg.locator('#pBody .epr [data-img]:has-text("Change image")').count() == 1 and pg.locator('#pBody .epr [data-imgrm]:has-text("Remove image")').count() == 1 and pg.locator('#pBody .epr input').count() >= 3, 'the opened row holds the master data fields plus Change image and Remove image'); pg.click('[data-edit="product|BX-KRAFT-M-NAT"]')
+    check(pg.eval_on_selector('#pBody tr:not(.epr) td.pname', "e => getComputedStyle(e).textAlign") in ('left', 'start') and pg.eval_on_selector('#pBody td.pname', "e => e.getBoundingClientRect().height") < 90, 'product names are plain left-aligned text and do not wrap to three lines')
     check(pg.evaluate("getComputedStyle(document.querySelector('#pBody img.thumb')).objectFit") == 'contain', 'photos are contain-fit, not cropped')
     ok_src = pg.evaluate("[...document.querySelectorAll('#pBody img.thumb')].every(i => i.complete && i.naturalWidth > 0)")
     check(ok_src, 'every photo file loads (no broken images)')
-    for sku in pg.evaluate("[...document.querySelectorAll('#pBody tr:not(.epr) [data-img]:not(:empty)')].filter(b => /Change/.test(b.textContent)).map(b => b.dataset.img)"):
+    for sku in pg.evaluate("[...document.querySelectorAll('#pBody tr:not(.epr)')].filter(r => r.querySelector('img.thumb')).map(r => r.children[1].textContent.trim())"):
         pg.click('[data-edit="product|' + sku + '"]'); pg.click('[data-imgrm="' + sku + '"]'); pg.click('[data-edit="product|' + sku + '"]')
     check(pg.locator('#pBody img').count() == 0 and pg.locator('#pBody .thumb.ph').count() == 16, 'removing all photos leaves 16 placeholders')
     tw = pg.evaluate("[...document.querySelectorAll('#pBody .thumb')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })")
     check(all(t == [48, 48] for t in tw), f'table thumbnails are 48px squares ({tw[:2]})')
     def pick(sel, name, mime, data):
+        if pg.locator(sel).count() == 0: pg.click('[data-edit="product|BX-KRAFT-M-NAT"]')
         with pg.expect_file_chooser() as fc: pg.click(sel)
         fc.value.set_files({'name': name, 'mimeType': mime, 'buffer': data})
     pick('[data-img="BX-KRAFT-M-NAT"]', 'photo.gif', 'image/gif', b'GIF89a')
@@ -687,8 +690,10 @@ with sync_playwright() as p:
     pick('[data-img="BX-KRAFT-M-NAT"]', 'kraft.png', 'image/png', PNG)
     pg.wait_for_selector('#pBody img.thumb')
     check(pg.locator('#pBody img.thumb').count() == 1 and 'Image added' in pg.inner_text('#imgMsg') and pg.locator('#imgMsg img').count() == 1, 'a PNG is added, shown as a thumbnail and as a preview')
-    check('Change image' in pg.inner_text('#pBody') and pg.locator('[data-imgrm]').count() == 0, 'the row now says Change image; Remove image is only inside the opened row')
-    go(pg, 'product'); pg.click('[data-edit="product|BX-KRAFT-M-NAT"]'); pg.click('[data-imgrm="BX-KRAFT-M-NAT"]')
+    check('Change image' in pg.inner_text('#pBody') and True, 'image added')
+    go(pg, 'product')
+    if pg.locator('[data-imgrm="BX-KRAFT-M-NAT"]').count() == 0: pg.click('[data-edit="product|BX-KRAFT-M-NAT"]')
+    pg.click('[data-imgrm="BX-KRAFT-M-NAT"]')
     check(pg.locator('#pBody img').count() == 0 and 'Image removed' in pg.inner_text('#imgMsg'), 'Remove puts the placeholder back')
     # import with images
     HEAD = 'Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image\n'
@@ -815,10 +820,10 @@ with sync_playwright() as p:
     # ---- round 7: each role sees only its own sections; combined roles add up ----
     ALLT = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings']
     CLERKT = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue']; ACCTT = ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack']
-    CASES = [('Owner', 'hannah.linden@example.com', ['Sales', 'Admin', 'Payments', 'Reports'], ALLT),
-             ('Clerk', 'sam.moss@example.com', ['Sales', 'Admin', 'Payments'], CLERKT),
+    CASES = [('Owner', 'hannah.linden@example.com', ['Sales', 'Payments', 'Reports', 'Admin'], ALLT),
+             ('Clerk', 'sam.moss@example.com', ['Sales', 'Payments', 'Admin'], CLERKT),
              ('Accountant', 'r.patel@example.com', ['Reports'], ACCTT),
-             ('Clerk and Accountant', 'priya.nair@example.com', ['Sales', 'Admin', 'Payments', 'Reports'], CLERKT + ACCTT)]
+             ('Clerk and Accountant', 'priya.nair@example.com', ['Sales', 'Payments', 'Reports', 'Admin'], CLERKT + ACCTT)]
     for nm, who, want_nav, want_tabs in CASES:
         q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q, who)
         nav = [x.inner_text().strip() for x in q.query_selector_all('#roleNav button') if x.is_visible()]

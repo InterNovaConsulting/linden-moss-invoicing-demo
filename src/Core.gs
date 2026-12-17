@@ -1240,7 +1240,7 @@ var ROLE_DEFS = {
     sees: 'Everything, including Users and access and Settings.',
     does: 'Approves work, sets the rules and runs the reports.',
     tabs: ALL_TABS.concat(['users', 'settings']),
-    actions: ['issueInvoice', 'recordPayment', 'editProducts', 'editClients', 'sendReminders', 'editCash', 'markCall', 'viewReports', 'downloadPack', 'emailPack', 'reviewPack', 'adjustPack', 'creditNote', 'manageUsers', 'approve', 'voidInvoice', 'markSent', 'quotes', 'settings']
+    actions: ['issueInvoice', 'recordPayment', 'editProducts', 'editPrices', 'editClients', 'sendReminders', 'editCash', 'markCall', 'viewReports', 'downloadPack', 'emailPack', 'reviewPack', 'adjustPack', 'creditNote', 'manageUsers', 'approve', 'voidInvoice', 'markSent', 'quotes', 'settings']
   },
   clerk: {
     label: 'Accounts clerk',

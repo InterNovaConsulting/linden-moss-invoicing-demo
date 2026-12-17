@@ -138,7 +138,7 @@ tr.low td{background:#E0F9F8}
 :root{--w-qty:80px;--w-money:112px;--w-code:190px;--w-med:160px;--w-status:152px;--w-action:160px;--w-num:168px}
 th,.tablewrap th{white-space:normal;line-height:1.3;vertical-align:middle}
 th,td{padding-left:12px;padding-right:12px}
-.t-prod{min-width:1040px}.t-prod th:nth-child(1){width:72px}.t-prod th:nth-child(2){width:160px}.t-prod th:nth-child(9){width:184px}.t-prod th:nth-child(3){width:136px}.t-prod th:nth-child(4){width:88px}.t-prod th:nth-child(5){width:122px}.t-prod th:nth-child(6){width:104px}.t-prod td:nth-child(6){white-space:nowrap}.t-prod th:nth-child(7){width:104px}.t-prod th:nth-child(8){width:100px}.t-prod th:nth-child(9){width:196px}.t-prod td:nth-child(5){white-space:nowrap}.t-prod td:nth-child(9){padding-right:12px}
+.t-prod{min-width:1040px}.t-prod th:nth-child(1){width:72px}.t-prod th:nth-child(2){width:160px}.t-prod th:nth-child(9){width:96px}.t-prod th:nth-child(3){width:260px}.t-prod th:nth-child(4){width:88px}.t-prod th:nth-child(5){width:122px}.t-prod th:nth-child(6){width:104px}.t-prod td:nth-child(6){white-space:nowrap}.t-prod th:nth-child(7){width:104px}.t-prod th:nth-child(8){width:100px}.t-prod th:nth-child(9){width:196px}.t-prod td:nth-child(5){white-space:nowrap}.t-prod td:nth-child(9){padding-right:12px}
 .t-party{min-width:1040px}.t-party th:nth-child(1){width:200px}.t-party th:nth-child(2){width:130px}.t-party th:nth-child(4){width:150px}.t-party th:nth-child(3){width:230px}.t-party td:nth-child(3),.t-prod td:nth-child(2){white-space:nowrap}.vswrap{position:relative;display:inline-block}.vswrap .wi{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#9B2335;font-weight:700;pointer-events:none}.vs.none{border-color:#9B2335;color:#9B2335;padding-left:30px}.t-party th:nth-child(5){width:210px}
 .t-party select{width:100%}.vswrap{width:100%}
 .t-lines{table-layout:fixed;min-width:1040px}
@@ -549,7 +549,7 @@ h1,h2,h3,.brand,.slogan{font-variant-numeric:lining-nums}
 .t-log{min-width:0;width:100%}.t-log th,.t-log td{padding-left:8px;padding-right:8px}.t-log th:nth-child(1){width:122px}.t-log th:nth-child(2){width:112px}.t-log th:nth-child(3){width:auto}.t-log th:nth-child(4){width:156px}.t-log th:nth-child(5){width:96px}.t-log th:nth-child(6){width:136px}.t-log th:nth-child(7){width:212px}.t-log th:nth-child(8){width:116px}
 .t-log td:nth-child(7){white-space:normal}.t-log td:nth-child(8) summary{white-space:nowrap}.t-log td:nth-child(4),.t-log td:nth-child(5),.t-log td:nth-child(6){white-space:nowrap}
 .t-log .pill{max-width:100%;white-space:normal;height:auto;min-height:28px;line-height:1.3;padding:2px 8px}
-.t-prod{min-width:1040px}.t-prod th:nth-child(5){width:138px}.t-prod th:nth-child(2){width:160px}.t-prod th:nth-child(9){width:184px}
+.t-prod{min-width:1040px}.t-prod th:nth-child(5){width:138px}.t-prod th:nth-child(2){width:160px}.t-prod th:nth-child(9){width:96px}
 .t-party{min-width:1080px}.t-party th{white-space:nowrap}.t-party th:nth-child(1){width:172px}.t-party th:nth-child(2){width:116px}.t-party th:nth-child(3){width:316px}.t-party th:nth-child(4){width:146px}.t-party th:nth-child(5){width:212px}
 .t-quote{min-width:0}.t-quote th:nth-child(1){width:128px}.t-quote th:nth-child(2){width:166px}.t-quote th:nth-child(3){width:134px}.t-quote th:nth-child(4){width:134px}.t-quote th:nth-child(5){width:128px}.t-quote th:nth-child(6){width:196px}.t-quote th:nth-child(7){width:206px}.t-quote .pill{white-space:normal;height:auto;min-height:28px;line-height:1.3;padding:2px 8px}
 .t-quote .imgbtns,.t-draft .imgbtns{flex-wrap:wrap}.t-quote .imgbtns button{white-space:normal}
@@ -902,6 +902,8 @@ a.kpi .kl{margin-top:0;text-align:center}
 .tablewrap thead th a,.tablewrap thead th button{color:#fff}
 .cnt{font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-weight:600;font-size:.85em;margin-left:.4em}
 #ageAtSec{margin-top:8px}@media(max-width:720px){#ageAtSec{margin-top:0}}
+.tablewrap table thead th,.tablewrap table.t-prod thead th,.tablewrap table.t-party thead th,.tablewrap table.t-users thead th,.ltab thead th,.t-week thead th{background:#111D36!important;color:#fff!important;font-weight:700;border-bottom:0}
+.t-prod td.pname{white-space:normal;text-align:left;font-weight:400;text-decoration:none;min-width:220px}
 </style>
 </head>
 <body>
@@ -913,9 +915,9 @@ a.kpi .kl{margin-top:0;text-align:center}
   <p class="sub">Invoices and cash flow</p>
   <nav class="tabs roles" role="tablist" aria-label="Roles" id="roleNav">
    <button role="tab" id="r-sales" aria-selected="true">Sales</button>
-   <button role="tab" id="r-office" aria-selected="false" tabindex="-1">Admin</button>
    <button role="tab" id="r-pay" aria-selected="false" tabindex="-1">Payments</button>
    <button role="tab" id="r-reports" aria-selected="false" tabindex="-1">Reports</button>
+   <button role="tab" id="r-office" aria-selected="false" tabindex="-1">Admin</button>
   </nav>
   <div class="who" id="who" hidden><span id="whoName"></span><button type="button" id="switchRole" class="whobtn">Switch role</button></div>
  </div>
@@ -977,7 +979,7 @@ a.kpi .kl{margin-top:0;text-align:center}
       <div id="filtersBox"><span id="pSum" class="sr"></span>
       <div class="box" id="imgMsg" role="status" hidden></div>
       <input type="file" id="imgPick" class="filein" accept="image/jpeg,image/png" tabindex="-1" aria-hidden="true">
-      <div class="tablewrap"><table class="t-prod"><thead><tr><th>Image</th><th>Product code</th><th>Name</th><th>Category</th><th>Size</th><th>Colour</th><th class="n">Unit price</th><th class="n">VAT rate</th><th>Image</th></tr></thead><tbody id="pBody"></tbody></table></div>
+      <div class="tablewrap"><table class="t-prod"><thead><tr><th>Image</th><th>Product code</th><th>Name</th><th>Category</th><th>Size</th><th>Colour</th><th class="n">Unit price</th><th class="n">VAT rate</th><th>Action</th></tr></thead><tbody id="pBody"></tbody></table></div>
       <p class="kfline" id="pLine" hidden><span id="pCount"></span><button type="button" class="linkbtn sepdot" id="pMore" hidden>Show all</button><button type="button" class="linkbtn sepdot" id="pClear" hidden>Clear</button></p>
       </div>
     </div>
@@ -1114,6 +1116,7 @@ a.kpi .kl{margin-top:0;text-align:center}
 
   <section class="panel" id="p-record" role="tabpanel" aria-labelledby="t-record" hidden>
     <h1>Payments received</h1>
+    <div id="payPer"></div>
     <div class="kpiwrap" id="rNeeds"></div>
     <div class="sec" id="payListSec">
       <h2 id="payListH">Unpaid invoices</h2>
@@ -2543,7 +2546,7 @@ var ROLE_DEFS = {
     sees: 'Everything, including Users and access and Settings.',
     does: 'Approves work, sets the rules and runs the reports.',
     tabs: ALL_TABS.concat(['users', 'settings']),
-    actions: ['issueInvoice', 'recordPayment', 'editProducts', 'editClients', 'sendReminders', 'editCash', 'markCall', 'viewReports', 'downloadPack', 'emailPack', 'reviewPack', 'adjustPack', 'creditNote', 'manageUsers', 'approve', 'voidInvoice', 'markSent', 'quotes', 'settings']
+    actions: ['issueInvoice', 'recordPayment', 'editProducts', 'editPrices', 'editClients', 'sendReminders', 'editCash', 'markCall', 'viewReports', 'downloadPack', 'emailPack', 'reviewPack', 'adjustPack', 'creditNote', 'manageUsers', 'approve', 'voidInvoice', 'markSent', 'quotes', 'settings']
   },
   clerk: {
     label: 'Accounts clerk',
@@ -2644,9 +2647,9 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   /* ---------- period picker: From and To are always visible; quick picks only fill them in ---------- */
   function newPers(today) {
     var m = periodRange('thisMonth', today), y = periodRange('thisYear', today), q = vatQuarters(today)[0];
-    return { log: { from: y.from, to: y.to }, q: { from: y.from, to: y.to }, o: { from: y.from, to: y.to }, d: { from: y.from, to: y.to }, cn: { from: y.from, to: y.to }, sales: { from: m.from, to: m.to }, vat: { from: q.from, to: q.to }, pack: { from: m.from, to: m.to, month: today.slice(0, 7) } };
+    return { log: { from: y.from, to: y.to }, q: { from: y.from, to: y.to }, o: { from: y.from, to: y.to }, d: { from: y.from, to: y.to }, cn: { from: y.from, to: y.to }, pay: { from: y.from, to: y.to }, sales: { from: m.from, to: m.to }, vat: { from: q.from, to: q.to }, pack: { from: m.from, to: m.to, month: today.slice(0, 7) } };
   }
-  var PER_BOX = { q: ['qPer', 'Quotes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], o: ['oPer', 'Orders dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], d: ['dPer', 'Delivery notes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], cn: ['nPer', 'Credit notes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], log: ['logPeriod', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], sales: ['sPerBox', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], vat: ['vPerBox', 'Invoices generated between', ['thisQuarter', 'lastQuarter', 'thisMonth', 'lastMonth', 'thisYear']], pack: ['mPerBox', 'Month-end pack covers', ['thisMonth', 'lastMonth']] };
+  var PER_BOX = { pay: ['payPer', 'Payments dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], q: ['qPer', 'Quotes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], o: ['oPer', 'Orders dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], d: ['dPer', 'Delivery notes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], cn: ['nPer', 'Credit notes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], log: ['logPeriod', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], sales: ['sPerBox', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], vat: ['vPerBox', 'Invoices generated between', ['thisQuarter', 'lastQuarter', 'thisMonth', 'lastMonth', 'thisYear']], pack: ['mPerBox', 'Month-end pack covers', ['thisMonth', 'lastMonth']] };
   var QUICK_LABEL = { thisMonth: 'This month', lastMonth: 'Last month', thisQuarter: 'This quarter', lastQuarter: 'Last quarter', thisYear: 'This year' };
   function perRange(k) {
     var per = S.per[k], f = normaliseDate(per.from), t = normaliseDate(per.to), bad = [];
@@ -2795,9 +2798,9 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   /* ---------- roles and pages ---------- */
   var ROLES = [
     { id: 'sales', label: 'Sales', tabs: ['quotes', 'orders', 'deliveries', 'log', 'credits'] },
-    { id: 'office', label: 'Admin', tabs: ['product', 'parties', 'suppliers', 'settings', 'users'] },
     { id: 'pay', label: 'Payments', tabs: ['record', 'overdue'] },
-    { id: 'reports', label: 'Reports', tabs: ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack'] }
+    { id: 'reports', label: 'Reports', tabs: ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack'] },
+    { id: 'office', label: 'Admin', tabs: ['product', 'parties', 'suppliers', 'settings', 'users'] }
   ];
   var TABNAME = { quotes: 'Quotes', orders: 'Orders', deliveries: 'Deliveries', log: 'Invoices', credits: 'Credit notes', product: 'Maintain products', parties: 'Maintain customers', suppliers: 'Maintain suppliers', record: 'Payments received', overdue: 'Credit control',
     cash: 'Cash flow', day: 'Daily cash flow', ageing: 'Aged debtors', vat: 'VAT return', salesby: 'Sales analysis', pack: 'Month-end pack', settings: 'Maintain settings', users: 'Maintain users' };
@@ -2924,9 +2927,10 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     else f += '<div class="field"><span class="lbl">Product code</span><p class="hint">' + esc(p.sku) + ' cannot be changed, because invoices already use it.</p></div>';
     f += fld('ef-name', 'Name', add ? '' : p.name) + sel('ef-cat', 'Category', catList.map(function (c) { return [c, c]; }), add ? catList[0] : p.category) + fld('ef-size', 'Size', add ? '' : p.size, { opt: true }) + fld('ef-colour', 'Colour', add ? '' : p.colour, { opt: true });
     if (add) f += fld('ef-price', 'Unit price before VAT (£)', '', { mode: 'decimal' }) + fld('ef-vat', 'VAT rate (%)', '20', { mode: 'decimal' });
-    if (!add && p.image) f += '<div class="field"><span class="lbl">Image</span><button type="button" class="small" data-imgrm="' + esc(p.sku) + '" aria-label="Remove image for ' + esc(p.sku) + '">Remove image</button></div>';
-    if (add) f += '';
-    else f += '<div class="field"><span class="lbl">Unit price and VAT rate</span><p class="hint">' + money(p.pricePence) + ' and ' + p.vatRate + '%. Locked: prices change only when a price list is imported and approved.</p></div>';
+    if (!add) f += '<div class="field"><span class="lbl">Image</span><span class="imgbtns"><button type="button" class="small" data-img="' + esc(p.sku) + '" aria-label="' + (p.image ? 'Change' : 'Add') + ' image for ' + esc(p.sku) + '">' + (p.image ? 'Change image' : 'Add image') + '</button>' + (p.image ? '<button type="button" class="small" data-imgrm="' + esc(p.sku) + '" aria-label="Remove image for ' + esc(p.sku) + '">Remove image</button>' : '') + '</span></div>';
+    if (!add && can('editPrices')) f += fld('ef-price', 'Unit price before VAT (£)', (p.pricePence / 100).toFixed(2), { mode: 'decimal' }) + fld('ef-vat', 'VAT rate (%)', String(p.vatRate), { mode: 'decimal' }) + '<p class="hint">A new price applies to new quotes and orders only, never to documents already created.</p>';
+    else if (!add) f += '<div class="field"><span class="lbl">Unit price and VAT rate</span><p class="hint">' + money(p.pricePence) + ' and ' + p.vatRate + '%. Only the owner can change prices.</p></div>';
+    if (!add) f += histHtml((p.history || []).map(function (h) { return { date: h.date, text: h.text }; }), 'prodHist');
     return f;
   }
   var PROD_FIELDS = [[/code/i, 'ef-sku'], [/name/i, 'ef-name'], [/unit price|price/i, 'ef-price'], [/VAT/, 'ef-vat']];
@@ -2939,13 +2943,13 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       else if (S.products.some(function (x) { return x.sku.toLowerCase() === d.sku.toLowerCase(); })) errs.push('Use a different product code, because ' + d.sku + ' is already on the Product list.');
     }
     if (!d.name) errs.push('Type a name for the product, for example Kraft mailer box.');
-    var pp = add ? toPence(d.price) : 1, vr = add ? parseFloat(d.vat) : 20;
-    if (add && (pp === null || pp <= 0)) errs.push('Type a unit price above zero, like 4.50.');
-    if (add && (isNaN(vr) || vr < 0 || vr > 100)) errs.push('Type a VAT rate from 0 to 100, like 20, 5 or 0.');
+    var chg = !add && can('editPrices'), pp = (add || chg) ? toPence(d.price) : 1, vr = (add || chg) ? parseFloat(d.vat) : 20;
+    if ((add || chg) && (pp === null || pp <= 0)) errs.push('Type a unit price above zero, like 4.50.');
+    if ((add || chg) && (isNaN(vr) || vr < 0 || vr > 100)) errs.push('Type a VAT rate from 0 to 100, like 20, 5 or 0.');
     if (errs.length) { showErrs('eChecks', 'e', 'before saving', errs.map(function (t) { return { text: t, field: mapField(PROD_FIELDS, t, 'ef-name') }; }), true); return; }
     var msg;
     if (add) { S.products.push({ sku: d.sku, name: d.name, category: d.category, size: d.size, colour: d.colour, pricePence: pp, vatRate: vr, image: '' }); msg = 'Product ' + d.sku + ' added: ' + d.name + ', ' + money(pp) + ' before VAT at ' + vr + '% VAT.'; }
-    else { var pr = productFor(key.slice(8)); pr.name = d.name; pr.category = d.category; pr.size = d.size; pr.colour = d.colour; msg = 'Changes saved to ' + pr.sku + ': ' + d.name + ', ' + d.category + '.'; }
+    else { var pr = productFor(key.slice(8)); if (chg && (pp !== pr.pricePence || vr !== pr.vatRate)) { (pr.history = pr.history || []).push({ date: S.today, text: 'Price changed by ' + S.user.name + ': ' + money(pr.pricePence) + ' to ' + money(pp) + (vr !== pr.vatRate ? ', VAT rate ' + pr.vatRate + '% to ' + vr + '%' : '') + '. New quotes and orders only.' }); pr.pricePence = pp; pr.vatRate = vr; } pr.name = d.name; pr.category = d.category; pr.size = d.size; pr.colour = d.colour; msg = 'Changes saved to ' + pr.sku + ': ' + d.name + ', ' + d.category + '.'; }
     S.edit = ''; renderAll(); $('prodStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(msg) + '</span>';
   };
   function renderProducts() {
@@ -2958,8 +2962,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     });
     var catList = cats.slice(1), addPanel = S.edit === 'addproduct' ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(null, catList), { label: 'Add a product', save: 'Add product' }) + '</td></tr>' : '';
     $('pBody').innerHTML = addPanel + rows.map(function (p) {
-      var pr = '<tr' + (S.edit === 'product|' + p.sku ? ' class="open"' : '') + '><td>' + thumb(p.image) + '</td><td>' + esc(p.sku) + '</td><td>' + (can('editProducts') ? '<button type="button" class="linkbtn" data-edit="product|' + esc(p.sku) + '" aria-expanded="' + (S.edit === 'product|' + p.sku ? 'true' : 'false') + '" aria-label="Edit ' + esc(p.name) + '">' + esc(p.name) + '</button>' : esc(p.name)) + '<span class="pcard"><span class="pill ' + (p.image ? 'home' : 'check') + '">' + (p.image ? 'Has image' : 'No image') + '</span><span class="pfact">' + esc(p.sku) + ' &middot; ' + money(p.pricePence) + ' &middot; ' + p.vatRate + '%</span></span></td><td>' + esc(p.category) + '</td><td>' + esc(p.size) + '</td><td>' + esc(p.colour) +
-        '</td><td class="n">' + money(p.pricePence) + '</td><td class="n">' + p.vatRate + '%</td><td><div class="imgbtns"><button type="button" class="small" data-img="' + esc(p.sku) + '" aria-label="' + (p.image ? 'Change' : 'Add') + ' image for ' + esc(p.sku) + '">' + (p.image ? 'Change image' : 'Add image') + '</button></div></td></tr>' + (S.edit === 'product|' + p.sku ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(p, catList), { label: 'Edit ' + p.name }) + '</td></tr>' : '');
+      var pr = '<tr' + (S.edit === 'product|' + p.sku ? ' class="open"' : '') + '><td>' + thumb(p.image) + '</td><td>' + esc(p.sku) + '</td><td class="pname">' + esc(p.name) + '<span class="pcard"><span class="pill ' + (p.image ? 'home' : 'check') + '">' + (p.image ? 'Has image' : 'No image') + '</span><span class="pfact">' + esc(p.sku) + ' &middot; ' + money(p.pricePence) + ' &middot; ' + p.vatRate + '%</span></span></td><td>' + esc(p.category) + '</td><td>' + esc(p.size) + '</td><td>' + esc(p.colour) +
+        '</td><td class="n">' + money(p.pricePence) + '</td><td class="n">' + p.vatRate + '%</td><td>' + (can('editProducts') ? editBtn('product|' + p.sku, p.name) : '') + '</td></tr>' + (S.edit === 'product|' + p.sku ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(p, catList), { label: 'Edit ' + p.name }) + '</td></tr>' : '');
       return pr;
     }).slice(0, S.showAll || rows.length <= PAGE_N() ? rows.length : PAGE_N()).join('') || '<tr><td colspan="9">Nothing matches. Clear the search or pick "All categories".</td></tr>';
     $('pAddWrap').innerHTML = can('editProducts') ? addBtn('addproduct', 'Add a product') : '';
@@ -3663,16 +3667,20 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       '<p class="meta lmeta">' + esc(inv.docType) + ' &middot; generated ' + formatUK(inv.issueDate) + ' &middot; due ' + formatUK(inv.dueDate) + ' &middot; ' + money(owed) + ' still owed of ' + money(inv.totals.gross) + '</p><div class="decide btnrow-inline">' + btn + '</div>' + (open ? rowPanelHtml(inv) : '') + '</details>';
   }
   function renderPay() {
-    var open = openInvoices().sort(function (x, y) { return x.issueDate === y.issueDate ? (x.number < y.number ? 1 : -1) : (x.issueDate < y.issueDate ? 1 : -1); });
-    kpiRow('rNeeds', 'Payments summary', [{ tab: 'record', sec: 'payListSec', clear: true, n: open.length, label: 'Still owed' }, { tab: 'overdue', clear: true, n: lateRows().length, label: 'Overdue', attn: true }, { tab: 'record', sec: 'payDet', n: S.payments.filter(function (p) { return !isCreditNote(p); }).length, label: 'Payments' }], money(sumOwed(open)) + ' owed across ' + open.length + (open.length === 1 ? ' unpaid invoice' : ' unpaid invoices') + ': ' + money(sumOwed(open.filter(function (i) { return invoiceStatus(i, S.payments, S.today) !== 'Overdue'; }))) + ' current, ' + money(sumOwed(open.filter(function (i) { return invoiceStatus(i, S.payments, S.today) === 'Overdue'; }))) + ' overdue.');
+    renderPer('pay');
+    var inR = inRange('pay'), open = openInvoices().filter(function (i) { return inR(i.issueDate); }).sort(function (x, y) { return x.issueDate === y.issueDate ? (x.number < y.number ? 1 : -1) : (x.issueDate < y.issueDate ? 1 : -1); });
+    var list = S.payments.filter(function (p) { return !p.pending && inR(p.date); }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    var late = open.filter(function (i) { return invoiceStatus(i, S.payments, S.today) === 'Overdue'; });
+    var pastP = (function () { var r = perRange('pay'); return r.ok && r.to < S.today; })();
+    kpiRow('rNeeds', 'Payments summary', [{ tab: 'record', sec: 'payListSec', clear: true, n: open.length, label: 'Still owed' }, { tab: 'record', sec: 'payDet', n: list.length, label: 'Payments' }],
+      money(sumOwed(open)) + ' owed across ' + open.length + (open.length === 1 ? ' unpaid invoice' : ' unpaid invoices') + (pastP ? ' dated in this period.' : ': ' + money(sumOwed(open.filter(function (i) { return late.indexOf(i) < 0; }))) + ' current, ' + money(sumOwed(late)) + ' overdue.'));
     $('payListH').textContent = 'Unpaid invoices (' + open.length + ')';
-    $('payList').innerHTML = open.map(payRowHtml).join('') || '<p class="hint">Nothing is waiting for a payment.</p>';
-    var list = S.payments.filter(function (p) { return !p.pending; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    $('payList').innerHTML = open.map(payRowHtml).join('') || '<p class="hint">Nothing is waiting for a payment in this period.</p>';
     $('payBody').innerHTML = list.map(function (p) {
       return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.invoice) + '</td><td>' + formatUK(p.date) + '</td><td class="n">' + money(p.amountPence) + '</td><td>' + esc(p.method) + '</td></tr>';
     }).join('');
     $('paySum').textContent = 'Payments (' + list.length + ')';
-    labelCells($('p-record'));
+    labelCells($('p-record')); updateDateWords();
   }
   function openPay(n) {
     if (!can('recordPayment')) { showDenied(S.tab); return; }
