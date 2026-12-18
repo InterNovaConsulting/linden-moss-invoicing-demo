@@ -180,7 +180,8 @@ function skipBankHoliday(iso) { while (iso && BANK_HOLIDAYS.indexOf(iso) >= 0) i
 function dueDate(issueIso, termsText) {
   var days = parseTerms(termsText);
   if (days === null || !parseISODate(issueIso)) return null;
-  return skipBankHoliday(addDays(issueIso, days));
+  /* the due date is the terms date as it falls; only the cash flow forecast moves a receipt to the next working day */
+  return addDays(issueIso, days);
 }
 
 /* ---------- Document numbers: PREFIX-YYYY-NNNN, one sequence per type and year ---------- */
@@ -1231,38 +1232,40 @@ function buildMonthEnd(opts) {
   var when = one ? 'this month' : 'in this period', wordP = one ? monthWord_(m) : opts.period.label;
   var inv = opts.invoices.filter(function (i) { return inPeriod(i.issueDate, P); });
   var nums = inv.map(function (i) { return i.number; });
-  var np = findNumberProblems((opts.numbered || opts.invoices).map(function (i) { return i.number; }));
+  /* only final INV numbers are checked: a draft has no number yet, whatever month it is dated in */
+  var np = findNumberProblems((opts.numbered || opts.invoices).filter(function (i) { return /^INV-/.test(String(i.number)); }).map(function (i) { return i.number; }));
+  var npText = function (x) { return x.type === 'gap' ? x.number + ' is missing' : x.type === 'repeat' ? x.number + ' is used twice' : x.number + ' is not a valid number'; };
   rows.push({ item: 'Sales invoices generated', source: 'Invoices', detail: inv.length + (inv.length === 1 ? ' invoice' : ' invoices'),
-    status: np.length ? 'Check' : 'Ready', note: np.length ? 'Invoice numbers: ' + np[0] : 'Invoice numbers: no gaps' });
+    status: np.length ? 'Check' : 'Ready', note: np.length ? 'Invoice numbers: ' + npText(np[0]) + '.' : 'Invoice numbers: no gaps.' });
   var pay = (opts.payments || []).filter(function (p) { return inPeriod(p.date, P) && !isCreditNote(p) && !p.pending; });
   var payTotal = 0; pay.forEach(function (p) { payTotal += p.amountPence; });
   var orphan = pay.filter(function (p) { return !findByKey(opts.invoices, 'number', p.invoice); });
   rows.push({ item: 'Payments received', source: 'Payments', detail: pay.length + (pay.length === 1 ? ' payment, ' : ' payments, ') + formatMoney(payTotal),
-    status: orphan.length ? 'Check' : 'Ready', note: orphan.length ? 'Payments: ' + orphan.length + ' with no invoice' : 'Payments: all matched' });
+    status: orphan.length ? 'Check' : 'Ready', note: orphan.length ? 'Payments: ' + orphan.length + ' with no invoice.' : 'Payments: all matched.' });
   var vs = buildVatSummary(opts.invoices, P, opts.bills, opts.payments);
-  rows.push({ item: 'VAT return', source: 'Reports', detail: wordP + (one ? ' only' : '') + ': Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: '' });
+  rows.push({ item: 'VAT return', source: 'Reports', detail: wordP + (one ? ' only' : '') + ': Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: 'None.' });
   var ag = buildAgeing(opts.sentOnly ? opts.invoices.filter(function (i) { return !!i.sentAt && i.sentAt <= asAt; }) : opts.invoices, opts.payments, asAt);
   var old = { count: ag.bands['61-90'].count + ag.bands['90+'].count, pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
   rows.push({ item: 'Aged debtors', source: 'Reports', detail: ag.rows.length + ' open, ' + formatMoney(ag.totalPence),
-    status: old.count ? 'Check' : 'Ready', note: old.count ? old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue, ' + formatMoney(old.pence) : 'None over 60 days' });
+    status: old.count ? 'Check' : 'Ready', note: old.count ? old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue, ' + formatMoney(old.pence) + '.' : 'None over 60 days.' });
   var bills = (opts.bills || []).filter(function (b) { return inPeriod(b.due, P); });
   var unsure = past ? [] : bills.filter(function (b) { return b.check; });
   rows.push({ item: 'Supplier invoices', source: 'Cash flow', detail: bills.length + (bills.length === 1 ? ' invoice' : ' invoices') + ' due ' + when,
-    status: unsure.length ? 'Check' : 'Ready', note: unsure.length ? unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' to check' : (past ? '' : 'No amounts to check') });
+    status: unsure.length ? 'Check' : 'Ready', note: unsure.length ? unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' to check.' : (past ? 'None.' : 'No amounts to check.') });
   var noCountry = past ? [] : (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
   rows.push({ item: 'Customer details', source: 'Customers and suppliers', detail: (opts.clients || []).length + ' customers',
-    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'No country set: ' + noCountry.map(function (c) { return c.name; }).join(', ') : (past ? '' : 'All have a country') });
+    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'No country set: ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : (past ? 'None.' : 'All have a country.') });
   var cns = (opts.payments || []).filter(function (p) { return inPeriod(p.date, P) && isCreditNote(p) && !p.pending; }), adj = (opts.adjustments || []).filter(function (a) { return (one ? a.month === m : inPeriod(a.date, P)); });
   var cnTotal = 0; cns.forEach(function (p) { cnTotal += p.amountPence; });
   var adjTotal = 0; adj.forEach(function (a) { adjTotal += a.amountPence; });
   var noReason = cns.concat(adj).filter(function (x) { return !String(x.reason || '').trim(); });
   rows.push({ item: 'Credit notes and adjustments', source: 'Credit notes, Month-end pack', detail: cns.length + (cns.length === 1 ? ' credit note, ' : ' credit notes, ') + formatMoney(cnTotal) + '; ' + adj.length + (adj.length === 1 ? ' adjustment, ' : ' adjustments, ') + formatMoney(adjTotal),
-    status: noReason.length ? 'Check' : 'Ready', note: noReason.length ? noReason.length + (noReason.length === 1 ? ' item' : ' items') + ' with no reason' : (cns.length + adj.length ? 'All have a reason' : 'None') });
+    status: noReason.length ? 'Check' : 'Ready', note: noReason.length ? noReason.length + (noReason.length === 1 ? ' item' : ' items') + ' with no reason.' : (cns.length + adj.length ? 'All have a reason.' : 'None.') });
   var heldInv = (opts.numbered || opts.invoices).filter(function (i) { return isHeld(i) && !i.void && inPeriod(i.issueDate, P); });
   var heldCn = (opts.payments || []).filter(function (p) { return isCreditNote(p) && p.pending && inPeriod(p.date, P); });
   var nHeld = heldInv.length + heldCn.length;
   rows.push({ item: 'Waiting for approval', source: 'Invoices', detail: nHeld + (nHeld === 1 ? ' item' : ' items'),
-    status: nHeld ? 'Check' : 'Ready', note: nHeld ? 'Left out of this pack' : 'None' });
+    status: nHeld ? 'Check' : 'Ready', note: nHeld ? 'Left out of this pack.' : 'None.' });
   var ready = rows.filter(function (r) { return r.status === 'Ready'; }).length;
   return { month: m, rows: rows, ready: ready, total: rows.length };
 }

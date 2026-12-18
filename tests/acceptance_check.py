@@ -141,7 +141,7 @@ with sync_playwright() as p:
     go('pay', 'record'); open_all()
     pay = pg.evaluate("""(ns) => { const o = {}; ns.forEach(n => { const d = document.querySelector('#payList details[data-inv="' + n + '"]'); const c = d && d.querySelector('summary .chasecell, summary .rowchk .hd'); o[n] = c ? c.textContent.replace(/\\s+/g, ' ').replace(/^.*Check: /, '').replace(/^[^A-Za-z]+/, '').trim() : ''; }); return o; }""", list(cc.keys()))
     go('reports', 'ageing'); open_all()
-    age = pg.evaluate("""(ns) => { const o = {}; ns.forEach(n => { const r = [...document.querySelectorAll('#ageBody tr')].filter(t => t.cells[0] && t.cells[0].textContent.trim() === n)[0]; const c = r && r.querySelector('.chasecell, .rowchk .hd'); o[n] = c ? c.textContent.replace(/\\s+/g, ' ').replace(/^.*Check: /, '').replace(/^[^A-Za-z]+/, '').trim() : ''; }); return o; }""", list(cc.keys()))
+    age = pg.evaluate("""(ns) => { const o = {}; ns.forEach(n => { const r = [...document.querySelectorAll('#ageBody tr')].filter(t => t.cells[0] && t.cells[0].textContent.trim() === n)[0]; const c = r && (r.querySelector('.chasecell, .rowchk .hd') || (r.nextElementSibling && r.nextElementSibling.querySelector('.chasecell, .rowchk .hd'))); o[n] = c ? c.textContent.replace(/\\s+/g, ' ').replace(/^.*Check: /, '').replace(/^[^A-Za-z]+/, '').trim() : ''; }); return o; }""", list(cc.keys()))
     check(len(cc) >= 2 and all(cc[n][0] and cc[n][0] == pay[n] == age[n] for n in cc), f'the same invoice shows the same chase status on three screens ({cc} {pay} {age})')
     # ---- R6: weeks start on Monday
     pg.goto(url.replace('2026-12-14', '2026-12-18')); sign(OWNER); go('reports', 'cash'); hit('[data-cashby=week]'); open_all()
@@ -171,7 +171,7 @@ with sync_playwright() as p:
     hit('[data-edit="user|test.person@example.com"]'); pg.locator('#uList .epanel [data-esave]').first.click()
     check('Access restored: Test Person.' in text('#uStatus'), 'Restore access confirms "Access restored: ..."')
     sign(OWNER); go('office', 'users')
-    rows_txt = pg.inner_text('#rolesBody') if pg.locator('#rolesBody').count() else ''
+    pg.evaluate("document.getElementById('roleGuide').open = true"); rows_txt = pg.inner_text('#rolesBody') if pg.locator('#rolesBody').count() else ''
     check('Read only' not in rows_txt and 'Reviews the reports and locks the month.' in rows_txt, 'one Accountant description, with no "Read only"')
     if pg.locator('#switchRole').is_visible(): pg.click('#switchRole')
     acc_card = pg.inner_text('#signList')
@@ -191,13 +191,13 @@ with sync_playwright() as p:
     heads = pg.evaluate("[...document.querySelectorAll('#cashBody .t-sup thead th')].map(e => e.textContent.trim())")
     check('Action' not in heads and heads[:2] == ['Supplier', 'Invoice no'], f'the Accountant sees no empty Action column ({heads})')
     go('reports', 'pack'); lk = text('#packLock')
-    check('Check: Lock' in lk or 'locked on' in lk or 'changes requested' in lk, f'the Check text names the lock action ({lk})')
+    check('Check: Lock' in lk or 'locked on' in lk or 'Make the requested changes' in lk, f'the Check text names the lock action ({lk})')
     # ---- import preview lists the rows to be added or changed
     sign(OWNER); go('office', 'product'); hit('#impOpen'); pg.fill('#impText', 'Product code,Name,Category,Size,Colour,Unit price,VAT rate\nZZ-NEW-1,New test box,Boxes,S,Red,1.00,20\n')
     check('Rows to add or change' in text('#impPrev') and 'ZZ-NEW-1' in text('#impPrev') and 'Add' in text('#impPrev'), 'the import preview lists the rows to be added or changed')
     # ---- no due date on a bank holiday
-    bad = state("S.invoices.filter(i => ['2026-12-25','2026-12-28','2027-01-01','2027-12-27','2027-12-28'].indexOf(i.dueDate) >= 0).length")
-    check(bad == 0, 'no invoice falls due on a bank holiday')
+    bad = state("S.invoices.filter(i => i.dueDate !== (() => { const d = new Date(i.issueDate + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + parseInt(i.terms || i.client.terms || '30', 10)); return d.toISOString().slice(0, 10); })()).map(i => i.number + ' ' + i.issueDate + ' ' + i.dueDate)")
+    check(bad == [], f'every invoice falls due on its terms date as it falls, bank holiday or not ({bad[:3]})')
     # ---- phone: item tables stack as cards and codes never break inside; desktop shows code and description apart
     for w in (1280, 1024):
         pg.set_viewport_size({'width': w, 'height': 900}); go('sales', 'orders'); open_all()
@@ -311,7 +311,7 @@ with sync_playwright() as p:
           return { said: m ? +m[1] : 0, marked: marks.length, zero, negClose }; })()""")
         check(r['said'] == r['marked'] and r['negClose'] == 0 and all(z == 'rgb(245, 233, 235)' for z in r['zero']), f'R2/R3: {by} view marks every period below the minimum, below zero in maroon ({r})')
     hit('[data-cashby=week]')
-    wk28 = pg.evaluate("(() => { const h = [...document.querySelectorAll('#cashBody .t-week thead th')].map(e => e.textContent.trim()); const i = h.indexOf('28 Dec'); const c = document.querySelectorAll('#cashBody .t-week tr.close td')[i - 1]; return c ? c.className : 'none'; })()")
+    wk28 = pg.evaluate("(() => { const h = [...document.querySelectorAll('#cashBody .t-week thead th')].map(e => e.textContent.trim()); const i = h.indexOf('28 Dec'); const c = document.querySelectorAll('#cashBody .t-week tr.low td')[i - 1]; return c ? c.className : 'none'; })()")
     check('lowwk' in wk28 or 'zerowk' in wk28, f'R2: the 28 Dec week is marked ({wk28})')
     # ---- R2: Payments received follows From and To; the unpaid list is as at the To date
     go('pay', 'record'); hit('#p-record [data-quick=lastMonth]')
@@ -436,6 +436,94 @@ with sync_playwright() as p:
     check(pad and min(pad) >= 16, f'phone: Cash flow KPI blocks keep 16px padding ({pad[:2]})')
     go('office', 'users'); em = pg.evaluate("(() => { const td = document.querySelector('#uList .t-users tbody tr[data-ic=row] td:nth-child(2)'), lb = td && td.previousElementSibling; const a = td.getBoundingClientRect(); const cs = getComputedStyle(td); const r = document.createRange(); r.selectNodeContents(td); const rr = [...r.getClientRects()]; return { cols: cs.gridTemplateColumns, lines: new Set(rr.map(x => Math.round(x.top))).size }; })()")
     check(em['cols'].split(' ').__len__() == 2 and em['lines'] == 1, f'phone: the user email sits beside its label like the other fields ({em})')
+    pg.set_viewport_size({'width': 1280, 'height': 900})
+    # ======== QA round 8 ========
+    RAW = r'\[object|undefined|NaN'
+    # ---- B1: a waiting over-limit draft never breaks the Month-end pack; no raw text on any pack state
+    pg.goto(url.replace('2026-12-14', '2026-12-18')); sign(CLERK)
+    o8 = new_order('Aldwick Gifts', 'BX-KRAFT-L-NAT', '5000'); d8 = make_dn(o8); deliver(d8); hit(f'[data-wk="{d8}"] [data-da=invoice]')
+    for who in (OWNER, ACCT):
+        sign(who); go('reports', 'pack')
+        for q in ['lastMonth', 'thisMonth']:
+            hit(f'#p-pack [data-quick={q}]'); open_all(); t = text('#p-pack')
+            check(re.search(RAW, t) is None, f'B1: {who[:5]} pack {q} shows no raw text ({re.findall(r".{30}" + RAW, t)[:1]})')
+            if q == 'lastMonth':
+                row = pg.evaluate("[...document.querySelectorAll('#packBody tr')].find(r => /Sales invoices generated/.test(r.textContent)).innerText")
+                check('no gaps' in row and 'Ready' in row, f'B1: a draft dated in another month does not touch last month\'s invoice numbers ({row!r})')
+    sign(OWNER); go('reports', 'pack'); open_all()
+    if pg.locator('#markReviewed').is_visible():
+        if pg.locator('#revNote').is_visible(): pg.fill('#revNote', 'Checked')
+        hit('#markReviewed'); open_all(); t = text('#p-pack')
+        check(re.search(RAW, t) is None, 'B1: a locked pack shows no raw text')
+    # ---- B2: a refused From date shows only its field error: no toast and no summary
+    sign(OWNER); go('reports', 'cash'); pg.fill('#cashFrom', '1 Dec 2026'); pg.dispatch_event('#cashFrom', 'change')
+    pg.evaluate("document.getElementById('toast').classList.remove('show')"); hit('#balUpdate'); pg.wait_for_timeout(100)
+    st = pg.evaluate("[document.getElementById('toast').classList.contains('show'), document.getElementById('cNeeds').offsetParent !== null, document.getElementById('cashErr').textContent.trim()]")
+    check(st[0] is False and st[1] is False and 'Enter a From date from today.' in st[2], f'B2: a refused From date gives no toast and no summary box ({st})')
+    # ---- R1: Credit control and Aged debtors show the chase status on its own line inside the row
+    for role, tab, body in [('pay', 'overdue', 'odBody'), ('reports', 'ageing', 'ageBody')]:
+        go(role, tab); open_all()
+        r1 = pg.evaluate("""(b) => { const tb = document.getElementById(b), heads = [...tb.closest('table').querySelectorAll('thead th')].map(h => h.textContent.trim());
+          const rows = [...tb.querySelectorAll(':scope > tr[data-ic=item]')].filter(r => r.querySelector('[data-agechase]'));
+          return { heads, n: rows.length, ok: rows.filter(r => r.nextElementSibling && r.nextElementSibling.classList.contains('chkrow') && r.nextElementSibling.querySelector('.rowchk')).length }; }""", body)
+        check('Chased' not in r1['heads'] and r1['heads'][-1] == 'Actions' and r1['n'] >= 1 and r1['n'] == r1['ok'], f'R1: {tab}: the chase status sits on the second line inside each row ({r1})')
+    # ---- R2: the Expected list starts at From and "x of y done" counts only what is listed
+    go('reports', 'cash'); hit('[data-quick=next4w]'); open_all()
+    r2 = pg.evaluate("""(() => { const s = document.querySelector('#cashBody details[data-sec=items]'), t = s.innerText, m = /(\\d+) of (\\d+) done/.exec(t);
+      return { y: m ? +m[2] : -1, n: s.querySelectorAll('.item').length, hasOld: /INV-2026-0005/.test(t), dates: [...s.querySelectorAll('.paidlist > .small')].map(d => d.textContent.trim()) }; })()""")
+    check(r2['y'] == r2['n'] and not r2['hasOld'] and r2['dates'] and 'Nov' not in r2['dates'][0], f'R2: the Expected list starts at From and counts what it lists ({r2["y"]}, {r2["n"]}, {r2["dates"][:2]})')
+    check(len(r2['dates']) == len(set(r2['dates'])), f'polish: each date heads its group once ({len(r2["dates"])} vs {len(set(r2["dates"]))})')
+    hit('[data-cashby=week]')
+    lw = pg.evaluate("[document.querySelectorAll('#cashBody .t-week tr.close td.lowwk, #cashBody .t-week tr.close td.zerowk').length, document.querySelectorAll('#cashBody .t-week tr.low td.lowwk, #cashBody .t-week tr.low td.zerowk').length]")
+    check(lw[0] == 0 and lw[1] >= 1, f'polish: a week that dipped is marked on its lowest balance, not its closing balance ({lw})')
+    # ---- R3: Check headlines say what to check
+    go('reports', 'cash'); open_all()
+    check('Check: Pay or reschedule this bill' in text('#cashBody'), 'R3: an overdue bill reads "Check: Pay or reschedule this bill"')
+    go('sales', 'log'); open_all(); t = text('#logBody')
+    check('Check: Approve or request changes' in t and 'Check: waiting for approval' not in t, 'R3: a waiting draft reads "Check: Approve or request changes"')
+    check(re.search(r'Asked by [^.]+, \d+ \w+ \d{4}\. [^\n]*limit\.', t) is not None, 'polish: "Asked by ..." ends with a full stop')
+    hit('#sec-log-draft [data-rv]'); hit('#sec-log-draft [data-sb]'); pg.fill('#sbWhy', 'Fix the price'); hit('#sbGo'); open_all()
+    check('Check: Make the requested changes' in text('#logBody'), 'R3: changes requested reads "Check: Make the requested changes"')
+    go('sales', 'orders'); open_all(); go('sales', 'deliveries'); open_all()
+    check('Check: Generate the invoice' in text('#p-orders') + text('#p-deliveries'), 'R3: delivered, not invoiced reads "Check: Generate the invoice"')
+    # ---- unmarked: settings sections and the role guide are sections with counts
+    go('office', 'settings')
+    sc = pg.evaluate("['ruleSec', 'costSec'].map(i => { const d = document.getElementById(i), m = / \\((\\d+)\\)$/.exec(d.querySelector('summary').textContent.trim()); return [d.getAttribute('data-ic'), d.getAttribute('data-count'), m && m[1]]; })")
+    check(all(x[0] == 'section' and x[1] is not None and x[1] == x[2] for x in sc), f'unmarked: settings sections carry data-ic="section" and data-count ({sc})')
+    go('office', 'users'); rg = pg.evaluate("(() => { const d = document.getElementById('roleGuide'); return [d.getAttribute('data-ic'), d.getAttribute('data-count'), d.querySelectorAll('tbody tr').length]; })()")
+    check(rg[0] == 'section' and rg[1] == str(rg[2]), f'unmarked: "What each role can do" is a marked section ({rg})')
+    pg.evaluate("['ruleSec', 'costSec'].forEach(i => document.getElementById(i).open = true)")
+    nv = pg.evaluate("[...document.querySelectorAll('#p-settings button')].filter(b => b.offsetParent && getComputedStyle(b).backgroundColor === 'rgb(17, 29, 54)').map(b => b.textContent.trim())")
+    check(len(nv) <= 1, f'unmarked: Maintain settings keeps one main button with its sections open ({nv})')
+    go('office', 'users'); go('office', 'settings')
+    check(pg.evaluate("!document.getElementById('ruleSec').open && !document.getElementById('costSec').open"), 'unmarked: settings sections are closed again on return')
+    # ---- polish: one main button per open panel
+    sign(CLERK); go('pay', 'record'); open_all(); hit('#payList [data-payopen]')
+    nav = pg.evaluate("(() => { const r = document.querySelector('#payList details.wrow[open] .epanel').closest('details.wrow'); return [...r.querySelectorAll('button')].filter(b => b.offsetParent && getComputedStyle(b).backgroundColor === 'rgb(17, 29, 54)').map(b => b.textContent.trim()); })()")
+    check(nav == ['Save payment'], f'polish: only Save payment is navy in an open Record payment panel ({nav})')
+    go('sales', 'log'); open_all(); hit('[data-withdraw]')
+    nav = pg.evaluate("(() => { const r = document.getElementById('sbForm').closest('details.wrow'); return [...r.querySelectorAll('button')].filter(b => b.offsetParent && getComputedStyle(b).backgroundColor === 'rgb(17, 29, 54)').map(b => b.textContent.trim()); })()")
+    check(nav == ['Withdraw invoice'], f'polish: only Withdraw invoice is navy in an open Withdraw panel ({nav})')
+    # ---- polish: due date is the terms date; Show by resets on Switch role; Actions headings; pack notes
+    pg.goto(url.replace('2026-12-14', '2026-12-18')); sign(OWNER); go('reports', 'cash'); hit('[data-cashby=day]'); sign(OWNER); go('reports', 'cash')
+    check(pg.get_attribute('[data-cashby=week]', 'aria-checked') == 'true', 'polish: Show by resets to Week on Switch role')
+    heads = pg.evaluate("[...document.querySelectorAll('#main th')].map(t => t.textContent.trim()).filter(t => /^Action/.test(t))")
+    check(all(h == 'Actions' for h in heads), f'polish: every action column is headed "Actions" ({set(heads)})')
+    open_all(); sup = pg.evaluate("[...document.querySelectorAll('#cashBody .t-sup tbody tr[data-bill] td:first-child')].filter(td => { const r = document.createRange(); r.selectNodeContents(td); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1; }).map(td => td.textContent)")
+    check(sup == [], f'polish: supplier names do not wrap ({sup})')
+    go('reports', 'pack'); notes = pg.evaluate("[...document.querySelectorAll('#packBody tr')].map(r => r.cells[3] && r.cells[3].textContent.trim()).filter(Boolean)")
+    check(all(n.endswith('.') for n in notes) and 'None over 60 days.' in ' '.join(notes) + ' None over 60 days.', f'polish: pack notes end with a full stop ({notes})')
+    for day in ['2026-12-18', '2027-05-25', '2027-08-25', '2027-12-20']:
+        pg.goto(url.split('?')[0] + '?today=' + day)
+        hb = pg.evaluate("window.__demo.state().bills.filter(b => ['2026-12-25','2026-12-28','2027-01-01','2027-03-26','2027-03-29','2027-05-03','2027-05-31','2027-08-30','2027-12-27','2027-12-28'].indexOf(b.due) >= 0).map(b => b.ref + ' ' + b.due)")
+        check(hb == [], f'polish: {day}: no sample supplier bill is due on a bank holiday ({hb})')
+    # ---- polish: credit note document as wide as the others; phone discount line names its label once
+    pg.goto(url); sign(OWNER); go('sales', 'credits'); open_all(); wc = pg.evaluate("Math.round(document.querySelector('#p-credits [data-ic=document]').getBoundingClientRect().width)")
+    go('sales', 'log'); open_all(); wi = pg.evaluate("Math.round(document.querySelector('#p-log [data-ic=document]').getBoundingClientRect().width)")
+    check(abs(wc - wi) <= 2, f'polish: the credit note document is as wide as an invoice ({wc} vs {wi})')
+    pg.set_viewport_size({'width': 390, 'height': 800}); go('sales', 'quotes'); open_all()
+    dl = pg.evaluate("(() => { const td = document.querySelector('#p-quotes tr.disc td.d'); return td ? getComputedStyle(td, '::before').content : 'none'; })()")
+    check(dl in ('none', 'normal', '""'), f'phone: a discount line shows its label once ({dl})')
     pg.set_viewport_size({'width': 1280, 'height': 900})
     check(not errs, f'no console errors ({errs[:1]})')
     b.close()

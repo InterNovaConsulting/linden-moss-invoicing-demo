@@ -925,12 +925,12 @@ test('cash flow weeks run Monday to Sunday, the first one may be short', () => {
   assert.equal(JSON.stringify(r.weeks.map(w => [w.start, w.end])), JSON.stringify([['2026-12-18', '2026-12-20'], ['2026-12-21', '2026-12-27'], ['2026-12-28', '2027-01-03'], ['2027-01-04', '2027-01-10']]));
 });
 
-test('error messages start with Enter or Select, and a due date never lands on a bank holiday', () => {
+test('error messages start with Enter or Select, and a due date is the terms date as it falls', () => {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
   const src = fs.readFileSync(path.join(root, 'src/Core.gs'), 'utf8') + fs.readFileSync(path.join(root, 'build/page.template.html'), 'utf8');
-  assert.equal((src.match(/'(Type|Pick|Tick|Say|Write|Put|Choose|Fill|Copy|Make) [a-z]/g) || []).filter(m => !/Make sure/.test(m)).length, 0);
-  assert.equal(C.dueDate('2026-11-25', '30 days'), '2026-12-26');
-  assert.equal(C.dueDate('2026-11-28', '30 days'), '2026-12-29');
+  assert.equal((src.replace(/'Make the requested changes'/g, '').match(/'(Type|Pick|Tick|Say|Write|Put|Choose|Fill|Copy|Make) [a-z]/g) || []).filter(m => !/Make sure/.test(m)).length, 0);
+  assert.equal(C.dueDate('2026-11-25', '30 days'), '2026-12-25');
+  assert.equal(C.dueDate('2026-12-18', '14 days'), '2027-01-01');
 });
 
 test('weekend and bank holiday settling: VAT, HMRC and wages move back, receipts move forward', () => {

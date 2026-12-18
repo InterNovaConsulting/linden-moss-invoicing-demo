@@ -186,7 +186,7 @@ with sync_playwright() as p:
     r2.click('#r-sales'); r2.click('#t-orders'); r2.evaluate(YEAR, 'orders'); r2.evaluate("document.querySelectorAll('#main details.statsec').forEach(d => d.open = true)")
     wm = r2.evaluate("[...document.querySelectorAll('.pill')].filter(e => /^\\u26a0\\s*(Overdue|Delivered)$/.test(e.textContent.trim())).map(e => e.outerHTML).join(' ')")
     check(wm == '', 'no warning mark on one-word status pills ' + wm[:300])
-    check(r2.locator('#oList .rowchk [data-fixtab=deliveries]').count() >= 1 and 'Check: delivered, not invoiced' in r2.inner_text('#oList'), 'a delivered order shows "Check: delivered, not invoiced" linking to Deliveries')
+    check(r2.locator('#oList .rowchk [data-fixtab=deliveries]').count() >= 1 and 'Check: Generate the invoice' in r2.inner_text('#oList'), 'a delivered order shows "Check: delivered, not invoiced" linking to Deliveries')
     r2.click('#t-log'); r2.evaluate(YEAR, 'log')
     r2.evaluate("document.querySelectorAll('#logBody details.statsec').forEach(d => d.open = true)")
     od = r2.locator('#logBody .rowchk [data-fixtab=overdue]')

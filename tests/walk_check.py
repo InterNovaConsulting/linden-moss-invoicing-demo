@@ -184,7 +184,7 @@ def run(width, touch, label):
         step('Enter a To date on or after the From date.' in text('#vatErr'), 'a To date before the From date gets the exact error')
         hit('[data-perkey="vat"][data-quick="thisQuarter"]'); hit('#vatToPack'); step(not pg.locator('#p-pack').is_hidden(), 'Check it in the month-end pack opens the pack')
         # ---- 13. month-end pack
-        step('Waiting for approval' in text('#packBody') and 'Check' in text('#packBody'), 'pack lists approvals and says Check in words')
+        pt = text('#packBody'); step('Waiting for approval' in pt and ('Check' in pt) == ('Not ready' in pt), 'pack lists approvals and says Check in words only for an item not ready')
         sign(ACCT); go('pack'); hit('[data-perkey=pack][data-quick=thisMonth]')
         hit('#sendBackPack'); step('Enter what the owner' in text('#backChecks'), 'accountant cannot send the pack back without a reason')
         pg.fill('#backWhy', 'Chase the 61-90 day invoice first'); hit('#sendBackPack')
