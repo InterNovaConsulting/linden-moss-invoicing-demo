@@ -318,31 +318,31 @@ function checkInvoice(input, ctx) {
     used++;
     var prod = null;
     if (skuText === '') {
-      add(n, 'Line ' + n + ': select a product code from the list.');
+      add(n, 'Select a product code on line ' + n + '.');
     } else {
       prod = findByKey(ctx.products, 'sku', skuText);
-      if (!prod) add(n, 'Line ' + n + ': select a product code from the Product list instead of "' + skuText + '", or add it in Admin first.');
+      if (!prod) add(n, 'Select a product code from the Product list on line ' + n + ' instead of "' + skuText + '", or add it in Admin first.');
       else {
         var key = prod.sku.toLowerCase();
-        if (seenSku[key]) add(n, 'Line ' + n + ': ' + prod.sku + ' is also on line ' + seenSku[key] + '. Enter it on one line only.');
+        if (seenSku[key]) add(n, 'Enter ' + prod.sku + ' on one line only (it is on lines ' + seenSku[key] + ' and ' + n + ').');
         else seenSku[key] = n;
         if (typeof prod.vatRate !== 'number' || !isFinite(prod.vatRate) || prod.vatRate < 0) {
-          add(n, 'Line ' + n + ': enter a VAT rate for ' + prod.sku + ' in Admin.');
+          add(n, 'Enter a VAT rate in Admin for ' + prod.sku + ' on line ' + n + '.');
         }
       }
     }
     var q = parseQty(qtyText);
     if (!q.ok) {
       var why = {
-        missing: 'enter the quantity, for example 12.',
-        notnumber: 'enter the quantity in digits only, for example 12.',
-        notwhole: 'enter the quantity as a whole number, for example 12.',
-        toosmall: 'enter a quantity of 1 or more.',
-        toobig: 'enter a quantity of ' + MAX_QTY + ' or less.'
+        missing: 'Enter the quantity on line ' + n + ', for example 12.',
+        notnumber: 'Enter the quantity on line ' + n + ' in digits only, for example 12.',
+        notwhole: 'Enter the quantity on line ' + n + ' as a whole number, for example 12.',
+        toosmall: 'Enter a quantity of 1 or more on line ' + n + '.',
+        toobig: 'Enter a quantity of ' + MAX_QTY + ' or less on line ' + n + '.'
       }[q.reason];
-      add(n, 'Line ' + n + ': ' + why);
+      add(n, why);
     }
-    if (prod && !(prod.pricePence > 0)) add(n, 'Line ' + n + ': enter a price for ' + prod.sku + ' in Admin.', 'price');
+    if (prod && !(prod.pricePence > 0)) add(n, 'Enter a price in Admin for ' + prod.sku + ' on line ' + n + '.', 'price');
   });
   if (used === 0) add(0, 'Enter a product on line 1, or remove the line.');
   return errs;
@@ -425,7 +425,7 @@ function buildInvoice(input, ctx, number) {
 function reviseInvoice(inv, edits) {
   var problems = [];
   (edits.prices || []).forEach(function (p, i) {
-    if (p === null || p === undefined || !(p > 0)) problems.push('Line ' + (i + 1) + ': enter the unit price like 12.50.');
+    if (p === null || p === undefined || !(p > 0)) problems.push('Enter the unit price on line ' + (i + 1) + ', like 12.50.');
   });
   var pct = Number(edits.discountPct);
   if (isNaN(pct) || pct < 0 || pct > 100) problems.push('Enter the discount as a percentage from 0 to 100.');
@@ -589,8 +589,8 @@ function buildCashflow(opts) {
     var due = normaliseDate(it.due); if (due && opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount);
     var name = it.label || it.id || 'An item';
-    if (!due) { problems.push(name + ': enter a real due date.'); return; }
-    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
+    if (!due) { problems.push('Enter a real due date for ' + name + '.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push('Enter an amount above zero for ' + name + '.'); return; }
     var copy = { id: it.id, kind: it.kind, label: it.label, due: due, amountPence: amt, check: !!it.check, cat: it.cat, src: it.src };
     var d = daysBetween(today, due);
     if (d < 0 && opts.overdueSuppliers && it.kind === 'out') { copy.overdueBill = true; days[0].items.push(copy); }
@@ -635,8 +635,8 @@ function buildWeekly(opts) {
   (opts.items || []).forEach(function (it) {
     if (it.paid) return;
     var due = normaliseDate(it.due), amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount), name = it.label || it.id || 'An item';
-    if (!due) { problems.push(name + ': enter a real due date.'); return; }
-    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
+    if (!due) { problems.push('Enter a real due date for ' + name + '.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push('Enter an amount above zero for ' + name + '.'); return; }
     if (due && opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var d = daysBetween(today, due);
     if (d < 0) {
@@ -882,14 +882,14 @@ function checkSettings(st) {
   if (!(st.approvalThresholdPence > 0)) p.push('Enter an approval limit above zero, like 5000.');
   if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('Enter both early payment discount boxes, or clear both.');
   (st.discountRules || []).forEach(function (r) {
-    if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': enter a percentage between 0 and 100, such as 10.');
-    if (!String(r.reason || '').trim()) p.push(r.label + ': enter the reason for the discount.');
-    if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': enter the quantity where the discount starts.');
+    if (!(r.pct > 0 && r.pct < 100)) p.push('Enter a percentage between 0 and 100 for ' + r.label + ', such as 10.');
+    if (!String(r.reason || '').trim()) p.push('Enter the reason for ' + r.label + '.');
+    if (r.kind === 'volume' && !(r.minQty > 0)) p.push('Enter the quantity where ' + r.label + ' starts.');
   });
   (st.assumptions || []).forEach(function (a) {
     if (!String(a.label || '').trim()) p.push('Name the forecast line, for example Rent.');
-    if (!(a.amountPence > 0)) p.push((a.label || 'A forecast line') + ': enter an amount above zero, like 850.');
-    if (!normaliseDate(a.start)) p.push((a.label || 'A forecast line') + ': enter a real first date.');
+    if (!(a.amountPence > 0)) p.push('Enter an amount above zero for ' + (a.label || 'the forecast line') + ', like 850.');
+    if (!normaliseDate(a.start)) p.push('Enter a real first date for ' + (a.label || 'the forecast line') + '.');
     if (ASSUMPTION_FREQS.indexOf(a.freq) < 0) p.push((a.label || 'A forecast line') + ': select how often it happens.');
   });
   return p;
@@ -907,18 +907,18 @@ function buildCashPeriods(opts) {
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
   if (min === null || min < 0) return { ok: false, problems: ['Enter an amount like 500 or 500.00.'] };
   var from = normaliseDate(opts.from) || today, to = normaliseDate(opts.to) || addDays(from, 90), by = opts.by === 'day' || opts.by === 'month' ? opts.by : 'week';
-  if (to < from) return { ok: false, problems: ['The To date must be on or after the From date.'] };
+  if (to < from) return { ok: false, problems: ['Enter a To date on or after the From date.'] };
   if (daysBetween(from, to) > 400) return { ok: false, problems: ['Enter dates less than 13 months apart.'] };
   if (from < today) return { ok: false, problems: ['Enter a From date from today.'] };
-  if (to < from) return { ok: false, problems: ['The To date must be today or later, because the forecast looks ahead.'] };
+  if (to < from) return { ok: false, problems: ['Enter a To date from today.'] };
   var nDays = daysBetween(today, to) + 1, days = [], i;
   for (i = 0; i < nDays; i++) days.push({ date: addDays(today, i), customers: 0, otherIn: 0, suppliers: 0, overdueOut: 0, vat: 0, otherOut: 0, checks: 0 });
   var overdueInPence = 0, overdueIn = 0, later = 0, overdueOutPence = 0, traces = [], problems = [];
   (opts.items || []).forEach(function (it) {
     if (it.paid) return;
     var due = normaliseDate(it.due), amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount), name = it.label || it.id || 'An item';
-    if (!due) { problems.push(name + ': enter a real due date.'); return; }
-    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
+    if (!due) { problems.push('Enter a real due date for ' + name + '.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push('Enter an amount above zero for ' + name + '.'); return; }
     if (opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var d = daysBetween(today, due);
     if (d < 0) {
@@ -1015,7 +1015,7 @@ function makeCreditNote(opts) {
 /** Month-end lock. reviews is { '2026-11': { by, date, note } }. */
 function lockProblem(reviews, iso) {
   var m = monthOf(iso), r = reviews && reviews[m];
-  return r ? MONTH_NAMES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) + ' is locked. Enter a date in an open month.' : '';
+  return r ? 'Enter a date in an open month (' + MONTH_NAMES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) + ' is locked).' : '';
 }
 /** A month can be locked from the first day of the next month. */
 function reviewFrom(month) { return addDays(monthRange(+month.slice(0, 4), +month.slice(5, 7)).to, 1); }
@@ -1336,13 +1336,13 @@ function checkPriceList(text, categories, files) {
   function add(line, t, kind) { problems.push({ line: line, text: t, kind: kind || 'format' }); }
   var grid = splitDelimited(text).map(function (r, i) { return { line: i + 1, cells: r }; })
     .filter(function (r) { return r.cells.join('').trim() !== ''; });
-  if (!grid.length) return { rows: [], problems: [{ line: 0, text: 'Paste the price list with its heading row, or choose a file.', kind: 'format' }], ok: false };
+  if (!grid.length) return { rows: [], problems: [{ line: 0, text: 'Enter the price list with its heading row, or select a file.', kind: 'format' }], ok: false };
   var head = grid[0].cells.map(function (c) { return c.trim().toLowerCase().replace(/ %$/, ''); });
   var idx = {};
   PRICE_HEADINGS.forEach(function (h) { idx[h] = head.indexOf(h.toLowerCase()); });
   var missing = PRICE_HEADINGS.filter(function (h) { return idx[h] < 0; });
   if (missing.length) {
-    return { rows: [], problems: [{ line: grid[0].line, text: 'Start the list with this heading row: ' + PRICE_HEADINGS.join(', ') + '.', kind: 'format' }], ok: false };
+    return { rows: [], problems: [{ line: grid[0].line, text: 'Enter this heading row at the top of the list: ' + PRICE_HEADINGS.join(', ') + '.', kind: 'format' }], ok: false };
   }
   var imgIdx = head.indexOf(IMAGE_HEADING.toLowerCase());
   var byName = {}, used = {};
@@ -1354,31 +1354,31 @@ function checkPriceList(text, categories, files) {
     var before = problems.length, imageName = imgIdx >= 0 && r.cells[imgIdx] !== undefined ? String(r.cells[imgIdx]).trim() : '';
     if (imageName) {
       var f = byName[imageName.toLowerCase()];
-      if (!f) add(ln, 'Line ' + ln + ': select the image file ' + imageName + ' with Add product images, or clear the Image cell.', 'image');
-      else { used[imageName.toLowerCase()] = true; checkImageFile(f).forEach(function (m) { add(ln, 'Line ' + ln + ': ' + m, 'image'); }); }
+      if (!f) add(ln, 'Select the image file ' + imageName + ' with Add product images for line ' + ln + ', or clear the Image cell.', 'image');
+      else { used[imageName.toLowerCase()] = true; checkImageFile(f).forEach(function (m) { add(ln, m.replace(/\.$/, ' for line ' + ln + '.'), 'image'); }); }
     }
-    if (!code) add(ln, 'Line ' + ln + ': enter the product code.', 'code');
+    if (!code) add(ln, 'Enter the product code on line ' + ln + '.', 'code');
     else {
-      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': enter a code with letters, numbers and hyphens only, and no spaces.', 'characters');
+      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Enter a code on line ' + ln + ' with letters, numbers and hyphens only, and no spaces.', 'characters');
       var key = code.toUpperCase();
-      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': enter the code ' + code + ' once. It is also on line ' + seen[key] + '.', 'code');
+      if (seen[key] !== undefined) add(ln, 'Enter the code ' + code + ' on one line only (it is on lines ' + seen[key] + ' and ' + ln + ').', 'code');
       else seen[key] = ln;
     }
-    if (!name) add(ln, 'Line ' + ln + ': enter a name for ' + (code || 'this product') + '.', 'name');
+    if (!name) add(ln, 'Enter a name for ' + (code || 'the product') + ' on line ' + ln + '.', 'name');
     [['name', name], ['size', size], ['colour', colour]].forEach(function (p) {
       if (p[1] && !SAFE_TEXT.test(p[1])) {
         var bad = p[1].split('').filter(function (c) { return !SAFE_TEXT.test(c); })[0];
-        add(ln, 'Line ' + ln + ': enter the ' + p[0] + ' without the unsupported character (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
+        add(ln, 'Enter the ' + p[0] + ' on line ' + ln + ' without the unsupported character (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
       }
     });
-    if (categories.indexOf(cat) < 0) add(ln, 'Line ' + ln + ': select a category from ' + categories.join(', ') + '.', 'category');
+    if (categories.indexOf(cat) < 0) add(ln, 'Select a category on line ' + ln + ' from ' + categories.join(', ') + '.', 'category');
     var price = toPence(priceText);
-    if (priceText === '') add(ln, 'Line ' + ln + ': enter the unit price before VAT, like 4.50.', 'price');
-    else if (price === null) add(ln, 'Line ' + ln + ': enter the unit price like 4.50.', 'price');
-    else if (price <= 0) add(ln, 'Line ' + ln + ': enter a unit price above zero.', 'price');
+    if (priceText === '') add(ln, 'Enter the unit price before VAT on line ' + ln + ', like 4.50.', 'price');
+    else if (price === null) add(ln, 'Enter the unit price on line ' + ln + ', like 4.50.', 'price');
+    else if (price <= 0) add(ln, 'Enter a unit price above zero on line ' + ln + '.', 'price');
     var rate = rateText === '' ? null : Number(rateText.replace(/%$/, ''));
-    if (rateText === '') add(ln, 'Line ' + ln + ': enter the VAT rate like 20, 5 or 0.', 'vat');
-    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': enter a VAT rate between 0 and 100, like 20, 5 or 0.', 'vat');
+    if (rateText === '') add(ln, 'Enter the VAT rate on line ' + ln + ', like 20, 5 or 0.', 'vat');
+    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Enter a VAT rate between 0 and 100 on line ' + ln + ', like 20, 5 or 0.', 'vat');
     if (problems.length === before) rows.push({ sku: code.toUpperCase(), name: name, category: cat, size: size, colour: colour, pricePence: price, vatRate: rate, image: imageName });
   });
   if (!grid.slice(1).length) add(0, 'Enter at least one product line to the price list.');

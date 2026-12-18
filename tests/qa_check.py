@@ -88,7 +88,7 @@ with sync_playwright() as p:
     # each alert is clickable and opens its target
     n_alerts = pg.locator('#cAlerts a.sev').count()
     check(n_alerts >= 3, f'alerts are clickable ({n_alerts})')
-    pg.click('#cAlerts a.sev.problem'); check(pg.locator('#cashBody .lowwk.hlcell, #cashBody .wkcard.hlcell').count() >= 1, 'Action needed: Balance goes below zero highlights that week')
+    pg.click('#cAlerts a.sev.problem'); check(pg.locator('#cashBody .lowwk.hlcell, #cashBody .zerowk.hlcell, #cashBody .wkcard.hlcell').count() >= 1, 'Action needed: Balance goes below zero highlights that week')
     pg.evaluate("document.querySelectorAll('#cAlerts a.sev.warn')[1].click()")
     check(pg.locator('#cashBody tr.hlrow').count() == 1, 'a scan Check opens that supplier invoice in place')
     pg.click('#cAlerts [data-alert="goto|overdue"]'); check(pg.get_attribute('#t-overdue', 'aria-selected') == 'true', 'the overdue Check opens Credit control')

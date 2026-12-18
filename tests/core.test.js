@@ -137,13 +137,13 @@ test('checks: every error is one plain sentence', () => {
   C.checkInvoice(bad, ctx).forEach(e => { assert.ok(e.text.length > 10); assert.doesNotMatch(e.text, /Fix:|Problem:/); });
 });
 test('checks: missing quantity', () => {
-  const i = good(); i.lines[0].qty = ''; assert.match(texts(C.checkInvoice(i, ctx)), /Line 1: enter the quantity/);
+  const i = good(); i.lines[0].qty = ''; assert.match(texts(C.checkInvoice(i, ctx)), /Enter the quantity on line 1/);
 });
 test('checks: bad quantities', () => {
   ['0', '-2', '2.5', 'many', '100000'].forEach(q => { const i = good(); i.lines[0].qty = q; assert.equal(C.checkInvoice(i, ctx).length, 1, q); });
 });
 test('checks: unknown product, and case does not matter', () => {
-  const i = good(); i.lines[0].sku = 'XX-9'; assert.match(texts(C.checkInvoice(i, ctx)), /select a product code from the Product list instead of "XX-9"/);
+  const i = good(); i.lines[0].sku = 'XX-9'; assert.match(texts(C.checkInvoice(i, ctx)), /Select a product code from the Product list on line 1 instead of "XX-9"/);
   const j = good(); j.lines[0].sku = ' aa-1 '; same(C.checkInvoice(j, ctx), []);
 });
 test('checks: a product with no price on the Product list is refused', () => {
@@ -371,22 +371,22 @@ test('price import: a clean list passes', () => {
 test('price import: each data check gives a plain message and blocks approval', () => {
   const run = rows => C.checkPriceList(HEAD + rows, cats);
   let r = run('BX-A,Box,Boxes,S,Red,1.00,20\nbx-a,Box again,Boxes,S,Red,1.00,20\n');
-  assert.equal(r.ok, false); assert.match(texts(r.problems), /Line 3: enter the code bx-a once. It is also on line 2/);
-  r = run('BX-B,Box,Boxes,S,Red,1.00,\n'); assert.match(texts(r.problems), /Line 2: enter the VAT rate/);
+  assert.equal(r.ok, false); assert.match(texts(r.problems), /Enter the code bx-a on one line only \(it is on lines 2 and 3\)/);
+  r = run('BX-B,Box,Boxes,S,Red,1.00,\n'); assert.match(texts(r.problems), /Enter the VAT rate on line 2/);
   r = run('BX-C,Box,Boxes,S,Red,0,20\nBX-D,Box,Boxes,S,Red,-1.50,20\nBX-E,Box,Boxes,S,Red,abc,20\nBX-F,Box,Boxes,S,Red,,20\n');
-  assert.match(texts(r.problems), /Line 2: enter a unit price above zero/); assert.match(texts(r.problems), /Line 3: enter a unit price above zero/);
-  assert.match(texts(r.problems), /Line 4: enter the unit price like 4\.50/); assert.match(texts(r.problems), /Line 5: enter the unit price before VAT/);
-  r = run('BX-G,Box,Gadgets,S,Red,1.00,20\n'); assert.match(texts(r.problems), /Line 2: select a category from/);
+  assert.match(texts(r.problems), /Enter a unit price above zero on line 2/); assert.match(texts(r.problems), /Enter a unit price above zero on line 3/);
+  assert.match(texts(r.problems), /Enter the unit price on line 4, like 4\.50/); assert.match(texts(r.problems), /Enter the unit price before VAT on line 5/);
+  r = run('BX-G,Box,Gadgets,S,Red,1.00,20\n'); assert.match(texts(r.problems), /Select a category on line 2 from/);
   r = run('BX-H,Box <b>,Boxes,S,Red,1.00,20\nBX I,Box,Boxes,S,Red,1.00,20\nBX-J,Bo\u0007x,Boxes,S,Red,1.00,20\nBX-K,Box ☃,Boxes,S,Red,1.00,20\n');
-  assert.match(texts(r.problems), /Line 2: enter the name without the unsupported character \("<"\)/);
-  assert.match(texts(r.problems), /Line 3: enter a code with letters, numbers and hyphens only/);
-  assert.match(texts(r.problems), /Line 4: enter the name without the unsupported character \(a hidden control character\)/);
-  assert.match(texts(r.problems), /Line 5: enter the name without the unsupported character \("☃"\)/);
+  assert.match(texts(r.problems), /Enter the name on line 2 without the unsupported character \("<"\)/);
+  assert.match(texts(r.problems), /Enter a code on line 3 with letters, numbers and hyphens only/);
+  assert.match(texts(r.problems), /Enter the name on line 4 without the unsupported character \(a hidden control character\)/);
+  assert.match(texts(r.problems), /Enter the name on line 5 without the unsupported character \("☃"\)/);
   r = run('BX-L,Box,Boxes,S,Red,1.00,150\nBX-M,,Boxes,S,Red,1.00,20\n,Box,Boxes,S,Red,1.00,20\n');
-  assert.match(texts(r.problems), /Line 2: enter a VAT rate between 0 and 100/); assert.match(texts(r.problems), /Line 3: enter a name for/); assert.match(texts(r.problems), /Line 4: enter the product code/);
+  assert.match(texts(r.problems), /Enter a VAT rate between 0 and 100 on line 2/); assert.match(texts(r.problems), /Enter a name for .* on line 3/); assert.match(texts(r.problems), /Enter the product code on line 4/);
   r = run('BX-N,Box,Gadgets,S,Red,0,\n'); assert.equal(r.problems.length, 3, 'every problem on a line is listed'); assert.equal(r.rows.length, 0);
-  assert.match(texts(C.checkPriceList('', cats).problems), /Paste the price list/);
-  assert.match(texts(C.checkPriceList('Code,Name\nA,B\n', cats).problems), /Start the list with this heading row/);
+  assert.match(texts(C.checkPriceList('', cats).problems), /Enter the price list with its heading row/);
+  assert.match(texts(C.checkPriceList('Code,Name\nA,B\n', cats).problems), /Enter this heading row at the top of the list/);
   assert.match(texts(C.checkPriceList(HEAD, cats).problems), /Enter at least one product line/);
 });
 test('price import: bad lines do not reach the products, good lines add and update', () => {
@@ -415,7 +415,7 @@ test('price list images: matched by file name, with checks for missing, wrong ty
   assert.equal(r.ok, true); assert.equal(r.rows[0].image, 'bx-a.JPG'); assert.equal(r.rows[1].image, ''); assert.equal(r.hasImages, true);
   // image named in a row but not added
   r = C.checkPriceList(H + 'BX-A,Box,Boxes,M,Red,1.50,20,BX-A.jpg\n', cats, []);
-  assert.equal(r.ok, false); assert.equal(r.problems[0].kind, 'image'); assert.match(r.problems[0].text, /Line 2: select the image file BX-A\.jpg/);
+  assert.equal(r.ok, false); assert.equal(r.problems[0].kind, 'image'); assert.match(r.problems[0].text, /Select the image file BX-A\.jpg with Add product images for line 2/);
   // wrong type and too big
   r = C.checkPriceList(H + 'BX-A,Box,Boxes,M,Red,1.50,20,BX-A.gif\nBX-B,Box two,Boxes,M,Red,2.00,20,BX-B.jpg\n', cats, [f('BX-A.gif', 'image/gif'), f('BX-B.jpg', 'image/jpeg', 3 * 1024 * 1024)]);
   same(r.problems.map(p => p.kind), ['image', 'image']); assert.match(r.problems[0].text, /as a \.jpg or \.png/); assert.match(r.problems[1].text, /2 MB or smaller/);
@@ -673,7 +673,7 @@ test('lock month: only from the first day of the next month, no early locking', 
   assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-31', reviews: {}, early: true, note: 'Year end' }).problems[0], /Lock December 2026 from 1 Jan 2027/);
   const ok = C.reviewPack({ month: '2026-12', me, by: 'A', today: '2027-01-01', reviews: {} }); assert.equal(ok.ok, true); assert.equal(ok.reviews['2026-12'].snapshot.total, 7);
   assert.equal(C.reviewPack({ month: '2026-11', me, by: 'A', today: '2026-12-14', reviews: {} }).ok, true, 'a past month can be locked');
-  assert.match(C.lockProblem({ '2026-12': { date: '2027-01-02' } }, '2026-12-10'), /^December 2026 is locked\. Enter a date in an open month\.$/);
+  assert.match(C.lockProblem({ '2026-12': { date: '2027-01-02' } }, '2026-12-10'), /^Enter a date in an open month \(December 2026 is locked\)\.$/);
 });
 /* ---------- quotes, sent, void, approval, discounts, forecast sources ---------- */
 test('invoice shows Delivery date, and a Tax point line only when issued more than 14 days after delivery', () => {
@@ -863,7 +863,7 @@ test('delivery notes: quantities are checked against what is still to deliver, a
   assert.match(t(C.checkMarkDelivered({ receivedBy: ' ', date: '2026-12-14' }, '2026-12-14')), /name of the person who received/);
   assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-20' }, '2026-12-14')), /Enter a delivered date that is not in the future\./);
   assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-05' }, '2026-12-14', '2026-12-08')), /Enter a delivered date on or after the order date\./);
-  assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-10' }, '2026-12-14', '2026-12-08', { '2026-12': { date: '2027-01-02' } })), /December 2026 is locked\. Enter a date in an open month\./);
+  assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-10' }, '2026-12-14', '2026-12-08', { '2026-12': { date: '2027-01-02' } })), /Enter a date in an open month \(December 2026 is locked\)\./);
   assert.equal(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-10' }, '2026-12-14', '2026-12-08', {}).length, 0);
   assert.equal(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-14' }, '2026-12-14').length, 0);
 });
@@ -904,7 +904,7 @@ test('cash flow periods: one forecast by day, week or month for any From and To 
   assert.equal(sub.weeks.length, 2); assert.equal(sub.openingPence, 100000 + 100000 - 30000); assert.equal(sub.totalReceiptsPence, 50000);
   assert.equal(sub.closingPence, sub.openingPence + 50000);
   assert.equal(C.buildCashPeriods(Object.assign({}, base, { from: '2026-12-20', to: '2026-12-10' })).ok, false);
-  assert.match(C.buildCashPeriods(Object.assign({}, base, { from: '2026-12-20', to: '2026-12-10' })).problems[0], /To date must be on or after the From date/);
+  assert.match(C.buildCashPeriods(Object.assign({}, base, { from: '2026-12-20', to: '2026-12-10' })).problems[0], /Enter a To date on or after the From date/);
   assert.equal(C.buildCashPeriods(Object.assign({}, base, { opening: 'abc' })).ok, false);
 });
 
@@ -975,7 +975,7 @@ test('README: no banned words, and it matches the screens on the main names', ()
 test('reviseInvoice: new prices, a discount, delivery date and notes recalculate the totals', () => {
   const inv = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }] }, ctx, 'DINV-1');
   const bad = C.reviseInvoice(inv, { prices: [0], discountPct: 5, supplyDate: '2026-12-10', notes: '' });
-  assert.equal(bad.ok, false); assert.match(bad.problems[0], /^Line 1: enter the unit price/);
+  assert.equal(bad.ok, false); assert.match(bad.problems[0], /^Enter the unit price on line 1/);
   const r = C.reviseInvoice(inv, { prices: [100], discountPct: 10, supplyDate: '2026-12-10', notes: ' Split delivery ' });
   assert.equal(r.ok, true); assert.equal(inv.lines[0].net, 900); assert.equal(inv.totals.vat, 180); assert.equal(inv.totals.gross, 1080);
   assert.equal(inv.supplyDate, '2026-12-10'); assert.equal(inv.notes, 'Split delivery');

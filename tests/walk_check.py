@@ -181,7 +181,7 @@ def run(width, touch, label):
         go('vat'); before = text('#vNeeds'); hit('[data-perkey="vat"][data-quick="lastQuarter"]')
         step(text('#vNeeds') != before and '1 Jul 2026 to 30 Sep 2026' in text('#vNeeds'), 'the Last quarter quick pick fills both dates and the summary names the period')
         pg.fill('#vatTo', '2026-06-30'); pg.dispatch_event('#vatTo', 'change')
-        step('The To date must be on or after the From date.' in text('#vatErr'), 'a To date before the From date gets the exact error')
+        step('Enter a To date on or after the From date.' in text('#vatErr'), 'a To date before the From date gets the exact error')
         hit('[data-perkey="vat"][data-quick="thisQuarter"]'); hit('#vatToPack'); step(not pg.locator('#p-pack').is_hidden(), 'Check it in the month-end pack opens the pack')
         # ---- 13. month-end pack
         step('Waiting for approval' in text('#packBody') and 'Check' in text('#packBody'), 'pack lists approvals and says Check in words')

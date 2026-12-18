@@ -73,7 +73,7 @@ test('menu issue: bad forms are refused with plain messages and use no number', 
   fillForm(h, 'Birchwell Gifts', D, [['NOPE-1', '', '0']]);
   const r = h.app.menuIssueInvoice();
   assert.equal(r, null); assert.equal(h.log.locks.length, 0); assert.equal(regNumbers(h).length, 10);
-  const msg = h.log.alerts.pop(); assert.match(msg, /Enter a country for/); assert.match(msg, /select a product code from the Product list/); assert.match(msg, /enter the quantity/);
+  const msg = h.log.alerts.pop(); assert.match(msg, /Enter a country for/); assert.match(msg, /Select a product code from the Product list/); assert.match(msg, /Enter the quantity/);
 });
 
 test('menu issue: a good form issues, clears the lines and tells the person', () => {

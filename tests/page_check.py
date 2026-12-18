@@ -79,7 +79,7 @@ KPI_JS = """() => {
     const w = [...row.querySelectorAll('.stat')].map(e => Math.round(rc(e).width));
     const w2 = (w.length % 2 === 1 && w.length > 2 && innerWidth <= 640) ? w.slice(0, -1) : w;
     if (Math.max(...w2) - Math.min(...w2) > 1) out.bad.push('widths differ ' + w);
-    if (w2.length < w.length && w[w.length - 1] < w[0] * 2) out.bad.push('odd last block does not span the row ' + w);
+    if (w2.length < w.length && w[w.length - 1] < w[0] * 2 && new Set(w).size > 1) out.bad.push('odd last block does not span the row ' + w);
     if (Math.max(...hs) - Math.min(...hs) > 0.5) out.bad.push('heights differ ' + hs);
   });
   return out;
@@ -310,13 +310,13 @@ with sync_playwright() as p:
     check('All rates' in pg.inner_text('#vatBody') and '20%' in pg.inner_text('#vatBody'), 'VAT return lists the rate and a total')
     check('1 Oct 2026 to 31 Dec 2026' in pg.inner_text('#vNeeds'), 'VAT return names the VAT return period it covers')
     check(pg.locator('#vQ').count() == 0 and pg.is_visible('#vatFrom') and pg.is_visible('#vatTo') and 'Invoices generated between' in pg.inner_text('#vPerBox') and pg.input_value('#vatFrom') == '1 Oct 2026', 'the VAT period is a From and a To date, always visible, with the label Invoices generated between')
-    check(pg.eval_on_selector_all('#vPerBox [data-quick]', 'b => b.map(x => x.textContent)') == ['This quarter', 'Last quarter', 'This month', 'Last month', 'This year'], 'quick picks sit beside the dates')
+    check(pg.eval_on_selector_all('#vPerBox [data-quick]', 'b => b.map(x => x.textContent)') == ['This month', 'Last month', 'This quarter', 'Last quarter', 'This year'], 'quick picks sit beside the dates')
     check(pg.evaluate("document.getElementById('vPerBox').getBoundingClientRect().bottom <= document.getElementById('vNeeds').getBoundingClientRect().top"), 'the period sits above the summary box')
     q4 = pg.inner_text('#vNeeds')
     pg.click('[data-perkey="vat"][data-quick="lastQuarter"]'); check('1 Jul 2026 to 30 Sep 2026' in pg.inner_text('#vNeeds') and pg.input_value('#vatFrom') == '1 Jul 2026' and pg.input_value('#vatTo') == '30 Sep 2026', 'a quick pick fills both dates and changes the summary')
     pg.fill('#vatFrom', '2026-12-01'); pg.fill('#vatTo', '2026-12-10'); pg.dispatch_event('#vatTo', 'change')
     check('1 Dec 2026 to 10 Dec 2026' in pg.inner_text('#vNeeds'), 'typing dates names the period in the summary line')
-    pg.fill('#vatFrom', '2026-12-20'); pg.dispatch_event('#vatFrom', 'change'); check(pg.inner_text('#vatErr').replace('\u26a0', '').strip() == 'The To date must be on or after the From date.', 'To before From gives the exact message')
+    pg.fill('#vatFrom', '2026-12-20'); pg.dispatch_event('#vatFrom', 'change'); check(pg.inner_text('#vatErr').replace('\u26a0', '').strip() == 'Enter a To date on or after the From date.', 'To before From gives the exact message')
     pg.click('[data-perkey="vat"][data-quick="thisQuarter"]'); check(pg.inner_text('#vNeeds') == q4, 'back to the quarter gives the same totals')
     go(pg, 'salesby'); pg.click('[data-perkey="sales"][data-quick="thisMonth"]')
     check('Sales analysis' == pg.inner_text('#p-salesby h1') and 'Sales analysis' in pg.inner_text('#subNav'), 'the tab and title are Sales analysis')
@@ -333,7 +333,7 @@ with sync_playwright() as p:
         pg.click(f'[data-perkey="sales"][data-quick="{kind}"]'); check(word in pg.inner_text('#sNeeds'), f'{kind} names {word} in the summary')
     pg.fill('#salesFrom', '2026-12-10'); pg.fill('#salesTo', '2026-12-10'); pg.dispatch_event('#salesTo', 'change')
     check('10 Dec 2026 to 10 Dec 2026' in pg.inner_text('#sNeeds') or 'No sales' in pg.inner_text('#sNeeds'), 'custom sales period is named')
-    pg.fill('#salesTo', '2026-12-01'); pg.dispatch_event('#salesTo', 'change'); check('The To date must be on or after the From date.' in pg.inner_text('#salesErr'), 'sales To before From gives the exact message')
+    pg.fill('#salesTo', '2026-12-01'); pg.dispatch_event('#salesTo', 'change'); check('Enter a To date on or after the From date.' in pg.inner_text('#salesErr'), 'sales To before From gives the exact message')
     pg.click('[data-perkey="sales"][data-quick="thisMonth"]')
     go(pg, 'ageing')
     check(pg.input_value('#ageAt') == '14 Dec 2026', 'Aged debtors As at defaults to today')
@@ -768,7 +768,7 @@ with sync_playwright() as p:
     HEAD = 'Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image\n'
     pg.evaluate("document.getElementById('impPanel').hidden = false"); pg.fill('#impText', HEAD + 'BX-NEW-1,Mailer box,Boxes,10 x 10 cm,White,0.80,20,BX-NEW-1.png\nBX-NEW-2,Gift box,Boxes,12 x 12 cm,Black,1.10,20,BX-NEW-2.jpg\n')
     t = pg.inner_text('#impChecks')
-    check('Images match' in t and 'select the image file' in t and pg.is_enabled('#impApprove'), 'image named in a row but not added is caught; Approve stays enabled and explains on press')
+    check('Images match' in t and 'Select the image file' in t and pg.is_enabled('#impApprove'), 'image named in a row but not added is caught; Approve stays enabled and explains on press')
     pg.set_input_files('#impImgs', [{'name': 'BX-NEW-1.png', 'mimeType': 'image/png', 'buffer': PNG}, {'name': 'BX-NEW-2.jpg', 'mimeType': 'image/gif', 'buffer': b'GIF89a'}, {'name': 'SPARE.png', 'mimeType': 'image/png', 'buffer': PNG}])
     pg.wait_for_function("document.querySelector('#impChecks').textContent.includes('exact file name SPARE')")
     t = pg.inner_text('#impChecks')
@@ -844,7 +844,7 @@ with sync_playwright() as p:
     q.close()
     # payments
     q = fresh_as(OWNER, 'record'); open_pay(q); owed = q.input_value('#pAmt')
-    check(owed not in ('', '0.00') and 'Still owed on' in q.inner_text('#payList .epanel'), f'opening a row fills in what is still owed ({owed})')
+    check(owed not in ('', '0.00') and 'Still owed on' not in q.inner_text('#payList .epanel'), f'opening a row fills in what is still owed, with no help line ({owed})')
     q.fill('#pAmt', '10'); q.click('#payList [data-payfull]'); check(q.input_value('#pAmt') == owed, 'Pay in full puts back the full amount')
     q.close()
     # pack

@@ -2,9 +2,9 @@
 
 **Demo build with made-up data.** Linden and Moss Supplies is invented, and so are its customers, suppliers, products, prices, VAT rates and dates. The amounts are in pounds (£). VAT rules here are examples, not advice.
 
-Open `docs/index.html` in any browser. It is one file and needs no sign-in or server. Nothing is sent or saved. The first screen is "Sign in as" and lists four roles under the line "Demo sign-in. Real users sign in with their own account."
+Open `docs/index.html` in any browser. It is one file and needs no sign-in or server. Nothing is sent or saved. The first screen is "Sign in" and lists four roles under the line "Demo sign-in. Real users sign in with their own account."
 
-The footer has a small "Demo tools" link. It opens "Pretend today is", "Load a price list with errors", "Load a clean price list" and "Reset data". The demo opens on the real date, so every sample date moves with it. Add `?today=2026-12-14` to the address to open it on a fixed day.
+The footer has a small "Demo tools" link. It opens "Pretend today is", "Load a price list with errors", "Load a clean price list" and "Reset data". The demo opens on the real date, so every sample date moves with it, and no sample document or chase falls on a weekend or a UK bank holiday. Pretend today also moves the default periods on every screen. Add `?today=2026-12-14` to the address to open it on a fixed day.
 
 ## The process
 
@@ -13,11 +13,11 @@ The work runs in one line: Quote, Order, Delivery note, Invoice, Payment. Credit
 | Step | Who | Screen | What happens |
 |---|---|---|---|
 | Quote | Clerk or owner | Sales > Quotes | "New quote", then "Mark as sent" once the quote has gone to the customer, then "Mark accepted" or "Mark declined". |
-| Order | Clerk or owner | Sales > Orders | "New order", or "Turn into order" on an accepted quote. "Cancel order" before any delivery, "Cancel the rest" after a part delivery. |
+| Order | Clerk or owner | Sales > Orders | "New order", or "Turn into order" on an accepted quote. "Cancel order" before any delivery, "Cancel the rest" after a part delivery. Each asks for a reason in a confirm box with "Keep order" to back out. |
 | Delivery note | Clerk or owner | Sales > Deliveries | "Create delivery note" on an order, choosing the lines and quantities. Part deliveries are fine. "Mark as delivered" records the date and who received the goods. |
 | Invoice | Clerk or owner | Sales > Invoices | "Generate invoice" on a delivered delivery note. It copies the lines, quantities and discounts. There is no invoice form. "Mark as sent" follows sending the document. |
 | Approval | Owner | Sales > Invoices and Credit notes | An invoice over the approval limit, and every credit note, waits for the owner. |
-| Payment | Clerk or owner | Payments > Payments received | "Record payment" on the invoice. Part payments are fine. |
+| Payment | Clerk or owner | Payments > Payments received | "Record payment" on the invoice. Part payments are fine, and "Pay in full" beside Amount fills in what is still owed. The list shows the invoices unpaid at the To date, and the payments recorded between From and To. |
 | Chasing | Clerk or owner | Payments > Credit control, Reports > Aged debtors | "Create reminder draft" or "Log call" on an overdue invoice. |
 | Month end | Owner or accountant | Reports > Month-end pack | Check the eight items, then "Lock month". |
 
@@ -65,13 +65,13 @@ An invoice that is part paid or part credited sits under Sent, and its pill carr
 
 Every report has From and To dates with quick picks, so each figure follows the period shown. The summary box at the top says what the page shows in plain words.
 
-- **Cash flow.** One forecast from today. From and To dates with the quick picks Next 2 weeks, Next 4 weeks and Next 13 weeks (the default), and Show by Day, Week or Month. From cannot be before today. Weeks run Monday to Sunday, and the first week can be short. Customer receipts due on a weekend or a UK bank holiday arrive on the next working day. VAT, other HMRC payments and wages are paid on the last working day before. The page shows Opening bank balance, Total receipts, Total payments, Net cash flow, Closing bank balance and a Minimum cash balance. Action needed shows when the balance goes below zero, and Check when it goes below the minimum. Under the table, "Expected receipts and payments" lists each item with its source and shows "x of y done" as items are ticked as paid. Supplier invoices lists each bill with its status. Overdue supplier bills are shown as paid today. "Review" on a bill opens "Mark as checked" and "Move payment one week". The accountant sees the same page with no Action column.
+- **Cash flow.** One forecast from today. From and To dates with the quick picks Next 2 weeks, Next 4 weeks and Next 13 weeks (the default), and Show by Day, Week or Month. From cannot be before today. Weeks run Monday to Sunday, and the first week can be short. Customer receipts due on a weekend or a UK bank holiday arrive on the next working day. VAT, other HMRC payments and wages are paid on the last working day before. The page shows Opening bank balance, Total receipts, Total payments, Net cash flow, Closing bank balance and a Minimum cash balance. Action needed shows when the balance goes below zero, and Check when it goes below the minimum. A period below the minimum is marked in the table in gold, and below zero in maroon, in the Day, Week and Month views alike. Under the table, "Expected receipts and payments" lists each item with its date and shows "x of y done". Only supplier bills and the VAT payment have a tick box: ticking one marks it as paid and a toast confirms it. Customer invoices offer Record payment instead, and expected sales and regular costs have no tick. Supplier invoices lists each bill with its status. Overdue supplier bills are shown as paid today. "Review" on a bill opens "Mark as checked" and "Move payment one week", which moves the due date on to a working day. The accountant sees the same page with no Action column.
 - **Aged debtors.** An "As at" date. Buckets are Current (not yet due), 1-30, 31-60, 61-90 and 90+ days overdue. Each overdue row has a Chase button that opens "Create reminder draft" and "Log call" inside the row. Credit control works the same way for the clerk.
-- **VAT return.** From and To dates with calendar-quarter quick picks. Output VAT, Input VAT and Net VAT due, with the HMRC box numbers.
+- **VAT return.** From and To dates with the quick picks This month, Last month, This quarter, Last quarter and This year. Output VAT, Input VAT and Net VAT due, with the HMRC box numbers.
 - **Sales analysis.** By customer or By product, for the period.
 - **Month-end pack.** Eight items, each Ready or Not ready, with a Check line that opens the screen where it is fixed. "Lock month" is offered from the first day of the next month. If an item is still Not ready, a reason is asked for. A locked month reads, for example, "November 2026 locked on 1 Dec 2026 by R. Patel." Nothing can be dated in a locked month. Locked months are listed under the pack, and the owner can "Reopen" one with a reason; the accountant cannot. Later changes are a credit note or an adjustment, each with a reason, listed under "Changes after review".
 
-Customer receipts are recorded only through Record payment (PAY-2026-0001, gapless). The Cash flow rows for customer invoices offer Record payment and never a tick. Only supplier bills and other expected items are ticked. Toasts name what happened and end with a full stop, and the reasons stay in the row history.
+Customer receipts are recorded only through Record payment (PAY-2026-0001, gapless). The Cash flow rows for customer invoices offer Record payment and never a tick. Only supplier bills and the VAT payment are ticked. Toasts name what happened and end with a full stop, and the reasons stay in the row history.
 
 One chase status is used everywhere: the same invoice shows "Chased 14 Dec by Sam Moss", "not chased since 3 Dec" or "never chased" on Aged debtors, Credit control and Payments received. A reminder draft does not count as chased. Only "Mark chase as sent" or "Log call" does.
 
@@ -81,15 +81,16 @@ The same figure shows the same value on every screen. Totals for what is owed, w
 
 - **Maintain products.** Product code, Name, Unit price, VAT rate and a picture. Edit opens the row to change the picture or the master data. Only the owner changes a unit price or VAT rate, and each change is logged. "Import a price list" takes pasted text or a CSV file and shows the Data checks. The preview lists the rows to be added or changed. "Approve import" stays on, and pressing it with checks open lists what is wrong.
 - **Maintain customers and Maintain suppliers.** Country, Payment terms, contact and email. VAT treatment follows the country: UK customers get a VAT invoice and overseas customers get an Export invoice with no VAT.
-- **Maintain users** (owner only). "Add a user" asks for a name, a Google account email and one or more roles, and says "Invite sent to ...". Edit changes the roles. Remove asks for confirmation in a dialog with Cancel. "Restore access" on a removed user says "Access restored: ...". The last Owner cannot be removed.
+- **Maintain users** (owner only). "What each role can do" opens at the top. "Add a user", at the right of the Users heading like every other Add button, asks for a name, a Google account email and one or more roles, and says "Invite sent to ...". Edit changes the roles. Remove asks for confirmation in a dialog with Cancel. "Restore access" on a removed user says "Access restored: ...". The last Owner cannot be removed.
 - **Maintain settings** (owner only). Approval limit, discount rules, early payment discount, expected sales and regular costs for the forecast.
 
 ## What the screens look like
 
-- Page title, then the period, then a one-line summary, then tiles, then status sections. Collapsed sections show their count, for example "Overdue (3)". Tabs, sub-tabs and switches show no count.
+- Page title, then the period, then a one-line summary that names the period, then tiles, then status sections. Sections show their count, for example "Overdue (3)", open or closed. Tabs, sub-tabs and switches show no count.
 - Tiles and sections use the same words as the status pills. Pills share one width (176px).
 - Alerts use three levels: Action needed (maroon), Check (gold) and Info (blue). The heading carries the colour and the detail below is black. Each alert opens the place where it is handled.
-- Errors appear in one summary at the top of the form. Each line links to its field and starts with Enter or Select. Main buttons are never greyed out.
+- Errors appear in one summary at the top of the form. Each line is one sentence that links to its field and starts with Enter or Select, for example "Enter a date in an open month (November 2026 is locked)." or, on an import, "Enter the unit price on line 4, like 4.50." Main buttons are never greyed out.
+- Every confirm box (Cancel order, Cancel the rest, Void invoice, Withdraw, Decline, Remove, Reopen) has one button that names the action and one that backs out ("Cancel" or "Keep order").
 - On a phone, tables stack as cards and product codes never break inside. The Day, Week and Month switch sits over three equal buttons.
 - Wording follows UK accounting use: Customers, Sales invoices, Credit control, Payments received, Aged debtors, VAT return, Volume discount, Early payment discount, Ready to despatch.
 

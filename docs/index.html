@@ -435,7 +435,7 @@ td code,td .code,.t-prod td:nth-child(2),.t-sp td:nth-child(1),.t-log td:nth-chi
   .roles [role=tab],.subtabs [role=tab]{min-height:48px;display:flex;align-items:center;justify-content:center}
   .tablewrap td{overflow-wrap:normal;word-break:normal}
   .tablewrap table.t-party:not(.t-lines) td:nth-child(1),.tablewrap table.t-party:not(.t-lines) td:nth-child(5){grid-template-columns:minmax(0,1fr)!important}
-  .tablewrap table.t-party:not(.t-lines) td:nth-child(3),.tablewrap table.t-users:not(.t-lines) td:nth-child(2){grid-template-columns:minmax(0,1fr)!important;white-space:nowrap;font-size:var(--fs-hint);overflow:hidden;text-overflow:clip}
+  .tablewrap table.t-party:not(.t-lines) td:nth-child(3){grid-template-columns:minmax(0,1fr)!important;white-space:nowrap;font-size:var(--fs-hint);overflow:hidden;text-overflow:clip}
   .t-party td:nth-child(3),.t-users td:nth-child(2){white-space:nowrap;font-size:var(--fs-hint)}
   .t-prod td:nth-child(2),.t-sp td:nth-child(1){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
   .t-party td:nth-child(5) select,.t-party td select{padding-right:36px;text-overflow:clip;min-width:0}
@@ -767,7 +767,7 @@ button.sepdot::before{content:"\00b7";display:inline-block;margin-right:8px;text
 }
 .addgrp{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .t-prod tr.epr td{padding:0;background:#F2F5FA}.t-prod tr.epr .epanel{border:0;border-radius:0}.t-prod tr.open>td{background:#F2F5FA}
-@media(max-width:720px){.addgrp{width:100%}.addgrp button,.addgrp #pAddWrap{flex:1 1 100%}.addgrp #pAddWrap button{width:100%}}
+@media(max-width:720px){.addgrp #pAddWrap{order:-1}.addgrp{width:100%}.addgrp button,.addgrp #pAddWrap{flex:1 1 100%}.addgrp #pAddWrap button{width:100%}}
 .imgbtns{flex-wrap:wrap!important}
 @media(max-width:1160px){.tablewrap table.t-users tr.epr,.tablewrap table.t-prod tr.epr{display:block!important;padding:0}.tablewrap table.t-users tr.epr td,.tablewrap table.t-prod tr.epr td{display:block!important;grid-template-columns:none!important;padding:0!important;width:auto}.tablewrap table.t-users tr.epr td::before,.tablewrap table.t-prod tr.epr td::before{display:none!important;content:none}}
 
@@ -929,7 +929,7 @@ a.sev{text-decoration:none;width:100%;text-align:left;font:inherit;cursor:pointe
 a.sev.problem{border-left-color:#9B2335!important;background:#F5E9EB;color:#9B2335}
 a.sev.warn{border-left-color:#F5D698!important;background:#FDF7EA;color:#111D36}
 a.sev:focus-visible{outline:3px solid #111D36;outline-offset:2px}
-tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 2px rgba(49,214,207,.55);background:rgba(49,214,207,.08)}
+tr.hlrow td,td.hlcell,tr.hlcell td,tr.hlcell th,.wkcard.hlcell{box-shadow:inset 0 0 0 2px rgba(49,214,207,.55);background:rgba(49,214,207,.08)}
 .day-table table{min-width:980px}.day-table th,.day-table td{white-space:nowrap;padding:8px 10px}.day-table th[scope=row]{text-align:left}.day-table tr.lowwk td,.day-table tr.lowwk th{background:rgba(245,214,152,.2)}
 @media(min-width:721px){.t-users td,.t-users th,.t-pay td,.t-od td,.t-sup td:nth-child(2),.t-age td:nth-child(1),.t-pack td:nth-child(1){white-space:nowrap}}@media(max-width:720px){}.tablewrap td .nb{white-space:nowrap}
 .sttext{font-weight:700}
@@ -948,7 +948,7 @@ details[open]>summary .cnt{display:none}
 button.small,.itools button,.btnrow button{white-space:nowrap}
 .itools{flex-wrap:wrap}
 .t-od td:last-child,.t-age td:last-child{white-space:nowrap}
-@media(max-width:720px){#cashBody .stats{gap:6px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}#cashBody .stat{padding-left:0!important;padding-right:0!important;min-width:0}}
+@media(max-width:720px){#cashBody .stats{gap:var(--s3,12px)!important;grid-template-columns:minmax(0,1fr)!important}#cashBody .stat{padding-left:var(--s4,16px)!important;padding-right:var(--s4,16px)!important;min-width:0;grid-column:1/-1!important}}
 @media(max-width:720px){.item.roitem.hasbtn{grid-template-columns:minmax(0,1fr) auto}.item.roitem.hasbtn button{grid-column:1/-1;justify-self:start}}
 @media(max-width:720px){.t-od td button.small{padding:4px 8px;font-size:.875rem}}
 [data-ic="error-summary"] strong{font-size:1rem}
@@ -957,6 +957,24 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
   .btnrow,.btnrow.two,.epanel .btnrow,.epanel .btnrow.two{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:12px}
   .subtabs{padding:.25rem 6px;gap:2px;margin-inline:-20px}.subtabs [role=tab]{padding:.5rem 0!important;white-space:nowrap!important;font-weight:500!important;letter-spacing:-.025em}
 }
+/* Day view: fixed columns that fit their two-line headings; below minimum is Check (gold), below zero is Action needed (maroon) */
+@media(min-width:721px){.day-table table.t-day{table-layout:fixed;width:100%;min-width:1040px}.day-table table.t-day thead th{width:auto;white-space:normal;word-break:keep-all;overflow-wrap:normal;line-height:1.25;vertical-align:middle;padding:8px}.day-table table.t-day thead th:first-child{width:var(--w-money)}.day-table table.t-day td,.day-table table.t-day tbody th{padding:8px;overflow:hidden;text-overflow:clip}}
+.day-table tr.zerowk td,.day-table tr.zerowk th{background:#F5E9EB}.day-table tr.zerowk th{box-shadow:inset 4px 0 0 #9B2335}.day-table tr.lowwk th{box-shadow:inset 4px 0 0 #F5D698}
+.t-week td.zerowk,.wkcard.zerowk{outline:2px solid #9B2335;outline-offset:-2px;background:#F5E9EB}
+.paidlist .item.citem{display:grid;grid-template-columns:24px minmax(0,1fr) var(--w-money) var(--w-action);gap:var(--s2);align-items:center;min-height:44px}
+.paidlist .item.citem .amt{grid-column:3;text-align:right;display:block}.paidlist .item.citem .iact{grid-column:4;display:flex;justify-content:flex-end}.paidlist .item.citem label,.paidlist .item.citem .rolabel{grid-column:2;text-align:left;font-size:var(--fs-hint)}
+@media(max-width:720px){.paidlist .item.citem{grid-template-columns:24px minmax(0,1fr) auto}.paidlist .item.citem .iact{grid-column:2/-1;justify-content:flex-start}.paidlist .item.citem .iact:empty{display:none}}
+/* one title row height on every screen, so filters and summaries start at the same height with or without a New button */
+.panel>h1,.titlerow{min-height:44px;margin:0 0 calc(var(--page-title-gap) - var(--gap-section))}.panel>h1{display:flex;align-items:center}
+@media(max-width:720px){.panel>h1,.titlerow{min-height:0}}
+.lblrow label{display:block;font-weight:600;margin:0;font-size:var(--fs-label)}.lblrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);line-height:1.5}.lblrow .linkbtn{min-height:44px;margin:-10px 0;padding:0 4px;font-size:var(--fs-hint)}
+#p-users>#roleGuide{margin-top:8px}
+.lockbar.bare{background:none;border:0;padding:0;box-shadow:none}.lockbar.bare>.sev{flex:1 1 auto}
+details:not([open]){row-gap:0;gap:0}
+/* a row with a Check line keeps its chevron on the first line */
+details:not(.tools)>summary:has(>.rowchk)::before{top:14px}
+@media(max-width:720px){.tablewrap table.t-users:not(.t-lines) td{grid-template-columns:96px minmax(0,1fr)!important}.tablewrap table.t-users:not(.t-lines) td:nth-child(2){white-space:nowrap;font-size:var(--fs-hint)}}
+@media(max-width:1160px) and (min-width:721px){.stats.five>*:last-child{grid-column:1/-1}}
 </style>
 </head>
 <body data-ic-app="Linden and Moss">
@@ -992,13 +1010,13 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
   </section>
   <section class="panel" id="p-users" role="tabpanel" aria-labelledby="t-users" hidden>
     <h1>Maintain users</h1>
-    <div class="kpiwrap" id="uNeeds"></div>
-    <div class="addtop" id="uAddWrap"></div>
     <details class="sec acc" id="roleGuide">
       <summary>What each role can do</summary>
       <div class="tablewrap"><table class="t-roles"><thead><tr><th>Role</th><th>Can see</th><th>Can do</th></tr></thead><tbody data-ic="list" id="rolesBody"></tbody></table></div>
     </details>
+    <div class="kpiwrap" id="uNeeds"></div>
     <div class="sec">
+      <div class="sechead"><h2 id="usrH">Users</h2><span id="uAddWrap"></span></div>
       <div id="uList"></div>
       <p id="uStatus" class="status" role="status"></p>
     </div>
@@ -1012,7 +1030,7 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
         </div>
     <div class="kpiwrap" id="pNeeds"></div>
     <div class="sec">
-      <div class="sechead"><h2>All products</h2><span class="addgrp"><span id="pAddWrap"></span><button type="button" data-ic-opens class="small" id="impOpen" aria-expanded="false">Import a price list</button></span></div>
+      <div class="sechead"><h2>All products</h2><span class="addgrp"><button type="button" data-ic-opens class="small" id="impOpen" aria-expanded="false">Import a price list</button><span id="pAddWrap"></span></span></div>
       <p id="prodStatus" class="status" role="status"></p>
       <div id="impPanel" data-ic="form" class="epanel" hidden>
     <div class="impblock">
@@ -1099,18 +1117,16 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
     <div class="kpiwrap" id="stNeeds"></div>
     <div class="sec" id="limSec">
       <h2>Settings</h2>
-      <div class="arow" id="limRow"><div class="ahead"><div class="atext"><span class="atitle">Approval limit</span><span class="afacts" id="limVal"></span></div><div class="aact"><button type="button" class="small" data-sopen="lim" aria-expanded="false">Edit</button></div></div>
+      <div data-ic="item" class="arow" id="limRow"><div class="ahead"><div class="atext"><span class="atitle">Approval limit</span><span class="afacts" id="limVal"></span></div><div class="aact"><button type="button" data-ic-opens class="small" data-sopen="lim" aria-expanded="false">Edit</button></div></div>
         <div data-ic="form" class="epanel" id="limPanel" hidden><p class="reqline">All fields are needed unless marked optional.</p>
-          <p class="reqline">All fields are needed unless marked optional.</p>
           <p class="hint">Invoices over this total, and every credit note, wait for the owner. A price that is not the list price waits too.</p>
           <div data-ic="error-summary" class="box errbox" id="limChecks" aria-live="polite" hidden></div>
           <div class="field"><label for="stLimit">Invoices over (£)</label><input type="text" id="stLimit" inputmode="decimal" autocomplete="off"></div>
           <div class="btnrow"><button type="button" data-ic="primary" class="primary" id="stSaveLimit">Save changes</button><button type="button" data-sclose="lim">Cancel</button></div>
           <div id="limStatus" class="status" role="status"></div>
         </div></div>
-      <div class="arow" id="cdRow"><div class="ahead"><div class="atext"><span class="atitle">Early payment discount</span><span class="afacts" id="cdVal"></span></div><div class="aact"><button type="button" class="small" data-sopen="cd" aria-expanded="false">Edit</button></div></div>
+      <div data-ic="item" class="arow" id="cdRow"><div class="ahead"><div class="atext"><span class="atitle">Early payment discount</span><span class="afacts" id="cdVal"></span></div><div class="aact"><button type="button" data-ic-opens class="small" data-sopen="cd" aria-expanded="false">Edit</button></div></div>
         <div data-ic="form" class="epanel" id="cdPanel" hidden><p class="reqline">All fields are needed unless marked optional.</p>
-          <p class="reqline">All fields are needed unless marked optional.</p>
           <p class="hint">Leave both boxes empty for no early payment discount.</p>
           <div data-ic="error-summary" class="box errbox" id="cdChecks" aria-live="polite" hidden></div>
           <div class="field"><label for="stCdPct">Percent off for early payment</label><input type="text" id="stCdPct" inputmode="decimal" autocomplete="off"></div>
@@ -1138,7 +1154,7 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
     <div id="logPeriod"></div>
     <div class="kpiwrap" id="lNeeds"></div>
     <div id="apprStatus" class="status" role="status"></div>
-    <div id="sbHold" hidden><div id="sbForm" data-ic="form" class="sbform" hidden><p class="reqline">All fields are needed unless marked optional.</p>
+    <div id="sbHold" hidden><div id="sbForm" data-ic="form" class="sbform" role="dialog" aria-labelledby="sbTitle" hidden><p class="reqline">All fields are needed unless marked optional.</p>
       <h3 id="sbTitle">Request changes</h3>
       <div data-ic="error-summary" class="box errbox" id="sbChecks" aria-live="polite" hidden></div>
       <div class="field"><label for="sbWhy" id="sbWhyL">Reason for requesting changes</label><input type="text" id="sbWhy" autocomplete="off"></div>
@@ -1629,31 +1645,31 @@ function checkInvoice(input, ctx) {
     used++;
     var prod = null;
     if (skuText === '') {
-      add(n, 'Line ' + n + ': select a product code from the list.');
+      add(n, 'Select a product code on line ' + n + '.');
     } else {
       prod = findByKey(ctx.products, 'sku', skuText);
-      if (!prod) add(n, 'Line ' + n + ': select a product code from the Product list instead of "' + skuText + '", or add it in Admin first.');
+      if (!prod) add(n, 'Select a product code from the Product list on line ' + n + ' instead of "' + skuText + '", or add it in Admin first.');
       else {
         var key = prod.sku.toLowerCase();
-        if (seenSku[key]) add(n, 'Line ' + n + ': ' + prod.sku + ' is also on line ' + seenSku[key] + '. Enter it on one line only.');
+        if (seenSku[key]) add(n, 'Enter ' + prod.sku + ' on one line only (it is on lines ' + seenSku[key] + ' and ' + n + ').');
         else seenSku[key] = n;
         if (typeof prod.vatRate !== 'number' || !isFinite(prod.vatRate) || prod.vatRate < 0) {
-          add(n, 'Line ' + n + ': enter a VAT rate for ' + prod.sku + ' in Admin.');
+          add(n, 'Enter a VAT rate in Admin for ' + prod.sku + ' on line ' + n + '.');
         }
       }
     }
     var q = parseQty(qtyText);
     if (!q.ok) {
       var why = {
-        missing: 'enter the quantity, for example 12.',
-        notnumber: 'enter the quantity in digits only, for example 12.',
-        notwhole: 'enter the quantity as a whole number, for example 12.',
-        toosmall: 'enter a quantity of 1 or more.',
-        toobig: 'enter a quantity of ' + MAX_QTY + ' or less.'
+        missing: 'Enter the quantity on line ' + n + ', for example 12.',
+        notnumber: 'Enter the quantity on line ' + n + ' in digits only, for example 12.',
+        notwhole: 'Enter the quantity on line ' + n + ' as a whole number, for example 12.',
+        toosmall: 'Enter a quantity of 1 or more on line ' + n + '.',
+        toobig: 'Enter a quantity of ' + MAX_QTY + ' or less on line ' + n + '.'
       }[q.reason];
-      add(n, 'Line ' + n + ': ' + why);
+      add(n, why);
     }
-    if (prod && !(prod.pricePence > 0)) add(n, 'Line ' + n + ': enter a price for ' + prod.sku + ' in Admin.', 'price');
+    if (prod && !(prod.pricePence > 0)) add(n, 'Enter a price in Admin for ' + prod.sku + ' on line ' + n + '.', 'price');
   });
   if (used === 0) add(0, 'Enter a product on line 1, or remove the line.');
   return errs;
@@ -1736,7 +1752,7 @@ function buildInvoice(input, ctx, number) {
 function reviseInvoice(inv, edits) {
   var problems = [];
   (edits.prices || []).forEach(function (p, i) {
-    if (p === null || p === undefined || !(p > 0)) problems.push('Line ' + (i + 1) + ': enter the unit price like 12.50.');
+    if (p === null || p === undefined || !(p > 0)) problems.push('Enter the unit price on line ' + (i + 1) + ', like 12.50.');
   });
   var pct = Number(edits.discountPct);
   if (isNaN(pct) || pct < 0 || pct > 100) problems.push('Enter the discount as a percentage from 0 to 100.');
@@ -1900,8 +1916,8 @@ function buildCashflow(opts) {
     var due = normaliseDate(it.due); if (due && opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount);
     var name = it.label || it.id || 'An item';
-    if (!due) { problems.push(name + ': enter a real due date.'); return; }
-    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
+    if (!due) { problems.push('Enter a real due date for ' + name + '.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push('Enter an amount above zero for ' + name + '.'); return; }
     var copy = { id: it.id, kind: it.kind, label: it.label, due: due, amountPence: amt, check: !!it.check, cat: it.cat, src: it.src };
     var d = daysBetween(today, due);
     if (d < 0 && opts.overdueSuppliers && it.kind === 'out') { copy.overdueBill = true; days[0].items.push(copy); }
@@ -1946,8 +1962,8 @@ function buildWeekly(opts) {
   (opts.items || []).forEach(function (it) {
     if (it.paid) return;
     var due = normaliseDate(it.due), amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount), name = it.label || it.id || 'An item';
-    if (!due) { problems.push(name + ': enter a real due date.'); return; }
-    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
+    if (!due) { problems.push('Enter a real due date for ' + name + '.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push('Enter an amount above zero for ' + name + '.'); return; }
     if (due && opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var d = daysBetween(today, due);
     if (d < 0) {
@@ -2193,14 +2209,14 @@ function checkSettings(st) {
   if (!(st.approvalThresholdPence > 0)) p.push('Enter an approval limit above zero, like 5000.');
   if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('Enter both early payment discount boxes, or clear both.');
   (st.discountRules || []).forEach(function (r) {
-    if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': enter a percentage between 0 and 100, such as 10.');
-    if (!String(r.reason || '').trim()) p.push(r.label + ': enter the reason for the discount.');
-    if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': enter the quantity where the discount starts.');
+    if (!(r.pct > 0 && r.pct < 100)) p.push('Enter a percentage between 0 and 100 for ' + r.label + ', such as 10.');
+    if (!String(r.reason || '').trim()) p.push('Enter the reason for ' + r.label + '.');
+    if (r.kind === 'volume' && !(r.minQty > 0)) p.push('Enter the quantity where ' + r.label + ' starts.');
   });
   (st.assumptions || []).forEach(function (a) {
     if (!String(a.label || '').trim()) p.push('Name the forecast line, for example Rent.');
-    if (!(a.amountPence > 0)) p.push((a.label || 'A forecast line') + ': enter an amount above zero, like 850.');
-    if (!normaliseDate(a.start)) p.push((a.label || 'A forecast line') + ': enter a real first date.');
+    if (!(a.amountPence > 0)) p.push('Enter an amount above zero for ' + (a.label || 'the forecast line') + ', like 850.');
+    if (!normaliseDate(a.start)) p.push('Enter a real first date for ' + (a.label || 'the forecast line') + '.');
     if (ASSUMPTION_FREQS.indexOf(a.freq) < 0) p.push((a.label || 'A forecast line') + ': select how often it happens.');
   });
   return p;
@@ -2218,18 +2234,18 @@ function buildCashPeriods(opts) {
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
   if (min === null || min < 0) return { ok: false, problems: ['Enter an amount like 500 or 500.00.'] };
   var from = normaliseDate(opts.from) || today, to = normaliseDate(opts.to) || addDays(from, 90), by = opts.by === 'day' || opts.by === 'month' ? opts.by : 'week';
-  if (to < from) return { ok: false, problems: ['The To date must be on or after the From date.'] };
+  if (to < from) return { ok: false, problems: ['Enter a To date on or after the From date.'] };
   if (daysBetween(from, to) > 400) return { ok: false, problems: ['Enter dates less than 13 months apart.'] };
   if (from < today) return { ok: false, problems: ['Enter a From date from today.'] };
-  if (to < from) return { ok: false, problems: ['The To date must be today or later, because the forecast looks ahead.'] };
+  if (to < from) return { ok: false, problems: ['Enter a To date from today.'] };
   var nDays = daysBetween(today, to) + 1, days = [], i;
   for (i = 0; i < nDays; i++) days.push({ date: addDays(today, i), customers: 0, otherIn: 0, suppliers: 0, overdueOut: 0, vat: 0, otherOut: 0, checks: 0 });
   var overdueInPence = 0, overdueIn = 0, later = 0, overdueOutPence = 0, traces = [], problems = [];
   (opts.items || []).forEach(function (it) {
     if (it.paid) return;
     var due = normaliseDate(it.due), amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount), name = it.label || it.id || 'An item';
-    if (!due) { problems.push(name + ': enter a real due date.'); return; }
-    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
+    if (!due) { problems.push('Enter a real due date for ' + name + '.'); return; }
+    if (amt === null || !isFinite(amt) || amt <= 0) { problems.push('Enter an amount above zero for ' + name + '.'); return; }
     if (opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var d = daysBetween(today, due);
     if (d < 0) {
@@ -2326,7 +2342,7 @@ function makeCreditNote(opts) {
 /** Month-end lock. reviews is { '2026-11': { by, date, note } }. */
 function lockProblem(reviews, iso) {
   var m = monthOf(iso), r = reviews && reviews[m];
-  return r ? MONTH_NAMES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) + ' is locked. Enter a date in an open month.' : '';
+  return r ? 'Enter a date in an open month (' + MONTH_NAMES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) + ' is locked).' : '';
 }
 /** A month can be locked from the first day of the next month. */
 function reviewFrom(month) { return addDays(monthRange(+month.slice(0, 4), +month.slice(5, 7)).to, 1); }
@@ -2647,13 +2663,13 @@ function checkPriceList(text, categories, files) {
   function add(line, t, kind) { problems.push({ line: line, text: t, kind: kind || 'format' }); }
   var grid = splitDelimited(text).map(function (r, i) { return { line: i + 1, cells: r }; })
     .filter(function (r) { return r.cells.join('').trim() !== ''; });
-  if (!grid.length) return { rows: [], problems: [{ line: 0, text: 'Paste the price list with its heading row, or choose a file.', kind: 'format' }], ok: false };
+  if (!grid.length) return { rows: [], problems: [{ line: 0, text: 'Enter the price list with its heading row, or select a file.', kind: 'format' }], ok: false };
   var head = grid[0].cells.map(function (c) { return c.trim().toLowerCase().replace(/ %$/, ''); });
   var idx = {};
   PRICE_HEADINGS.forEach(function (h) { idx[h] = head.indexOf(h.toLowerCase()); });
   var missing = PRICE_HEADINGS.filter(function (h) { return idx[h] < 0; });
   if (missing.length) {
-    return { rows: [], problems: [{ line: grid[0].line, text: 'Start the list with this heading row: ' + PRICE_HEADINGS.join(', ') + '.', kind: 'format' }], ok: false };
+    return { rows: [], problems: [{ line: grid[0].line, text: 'Enter this heading row at the top of the list: ' + PRICE_HEADINGS.join(', ') + '.', kind: 'format' }], ok: false };
   }
   var imgIdx = head.indexOf(IMAGE_HEADING.toLowerCase());
   var byName = {}, used = {};
@@ -2665,31 +2681,31 @@ function checkPriceList(text, categories, files) {
     var before = problems.length, imageName = imgIdx >= 0 && r.cells[imgIdx] !== undefined ? String(r.cells[imgIdx]).trim() : '';
     if (imageName) {
       var f = byName[imageName.toLowerCase()];
-      if (!f) add(ln, 'Line ' + ln + ': select the image file ' + imageName + ' with Add product images, or clear the Image cell.', 'image');
-      else { used[imageName.toLowerCase()] = true; checkImageFile(f).forEach(function (m) { add(ln, 'Line ' + ln + ': ' + m, 'image'); }); }
+      if (!f) add(ln, 'Select the image file ' + imageName + ' with Add product images for line ' + ln + ', or clear the Image cell.', 'image');
+      else { used[imageName.toLowerCase()] = true; checkImageFile(f).forEach(function (m) { add(ln, m.replace(/\.$/, ' for line ' + ln + '.'), 'image'); }); }
     }
-    if (!code) add(ln, 'Line ' + ln + ': enter the product code.', 'code');
+    if (!code) add(ln, 'Enter the product code on line ' + ln + '.', 'code');
     else {
-      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': enter a code with letters, numbers and hyphens only, and no spaces.', 'characters');
+      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Enter a code on line ' + ln + ' with letters, numbers and hyphens only, and no spaces.', 'characters');
       var key = code.toUpperCase();
-      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': enter the code ' + code + ' once. It is also on line ' + seen[key] + '.', 'code');
+      if (seen[key] !== undefined) add(ln, 'Enter the code ' + code + ' on one line only (it is on lines ' + seen[key] + ' and ' + ln + ').', 'code');
       else seen[key] = ln;
     }
-    if (!name) add(ln, 'Line ' + ln + ': enter a name for ' + (code || 'this product') + '.', 'name');
+    if (!name) add(ln, 'Enter a name for ' + (code || 'the product') + ' on line ' + ln + '.', 'name');
     [['name', name], ['size', size], ['colour', colour]].forEach(function (p) {
       if (p[1] && !SAFE_TEXT.test(p[1])) {
         var bad = p[1].split('').filter(function (c) { return !SAFE_TEXT.test(c); })[0];
-        add(ln, 'Line ' + ln + ': enter the ' + p[0] + ' without the unsupported character (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
+        add(ln, 'Enter the ' + p[0] + ' on line ' + ln + ' without the unsupported character (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
       }
     });
-    if (categories.indexOf(cat) < 0) add(ln, 'Line ' + ln + ': select a category from ' + categories.join(', ') + '.', 'category');
+    if (categories.indexOf(cat) < 0) add(ln, 'Select a category on line ' + ln + ' from ' + categories.join(', ') + '.', 'category');
     var price = toPence(priceText);
-    if (priceText === '') add(ln, 'Line ' + ln + ': enter the unit price before VAT, like 4.50.', 'price');
-    else if (price === null) add(ln, 'Line ' + ln + ': enter the unit price like 4.50.', 'price');
-    else if (price <= 0) add(ln, 'Line ' + ln + ': enter a unit price above zero.', 'price');
+    if (priceText === '') add(ln, 'Enter the unit price before VAT on line ' + ln + ', like 4.50.', 'price');
+    else if (price === null) add(ln, 'Enter the unit price on line ' + ln + ', like 4.50.', 'price');
+    else if (price <= 0) add(ln, 'Enter a unit price above zero on line ' + ln + '.', 'price');
     var rate = rateText === '' ? null : Number(rateText.replace(/%$/, ''));
-    if (rateText === '') add(ln, 'Line ' + ln + ': enter the VAT rate like 20, 5 or 0.', 'vat');
-    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': enter a VAT rate between 0 and 100, like 20, 5 or 0.', 'vat');
+    if (rateText === '') add(ln, 'Enter the VAT rate on line ' + ln + ', like 20, 5 or 0.', 'vat');
+    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Enter a VAT rate between 0 and 100 on line ' + ln + ', like 20, 5 or 0.', 'vat');
     if (problems.length === before) rows.push({ sku: code.toUpperCase(), name: name, category: cat, size: size, colour: colour, pricePence: price, vatRate: rate, image: imageName });
   });
   if (!grid.slice(1).length) add(0, 'Enter at least one product line to the price list.');
@@ -2844,7 +2860,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var m = periodRange('thisMonth', today), lm = periodRange('lastMonth', today);
     return { log: { from: m.from, to: m.to }, q: { from: m.from, to: m.to }, o: { from: m.from, to: m.to }, d: { from: m.from, to: m.to }, cn: { from: m.from, to: m.to }, pay: { from: m.from, to: m.to }, cash: { from: today, to: addDays(today, 90) }, sales: { from: m.from, to: m.to }, vat: { from: lm.from, to: lm.to }, pack: { from: lm.from, to: lm.to, month: lm.from.slice(0, 7) } };
   }
-  var PER_BOX = { cash: ['cashPer', 'Cash flow between', ['next2w', 'next4w', 'next13w']], pay: ['payPer', 'Payments dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], q: ['qPer', 'Quotes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], o: ['oPer', 'Orders dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], d: ['dPer', 'Delivery notes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], cn: ['nPer', 'Credit notes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], log: ['logPeriod', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], sales: ['sPerBox', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], vat: ['vPerBox', 'Invoices generated between', ['thisQuarter', 'lastQuarter', 'thisMonth', 'lastMonth', 'thisYear']], pack: ['mPerBox', 'Month-end pack covers', ['thisMonth', 'lastMonth']] };
+  var PER_BOX = { cash: ['cashPer', 'Cash flow between', ['next2w', 'next4w', 'next13w']], pay: ['payPer', 'Payments dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], q: ['qPer', 'Quotes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], o: ['oPer', 'Orders dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], d: ['dPer', 'Delivery notes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], cn: ['nPer', 'Credit notes dated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], log: ['logPeriod', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], sales: ['sPerBox', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'thisYear']], vat: ['vPerBox', 'Invoices generated between', ['thisMonth', 'lastMonth', 'thisQuarter', 'lastQuarter', 'thisYear']], pack: ['mPerBox', 'Month-end pack covers', ['thisMonth', 'lastMonth']] };
   var QUICK_LABEL = { next2w: 'Next 2 weeks', next4w: 'Next 4 weeks', next13w: 'Next 13 weeks', thisMonth: 'This month', lastMonth: 'Last month', thisQuarter: 'This quarter', lastQuarter: 'Last quarter', thisYear: 'This year' };
   function sixMonths(iso) {
     var y = +iso.slice(0, 4), m = +iso.slice(5, 7) + 6, d = +iso.slice(8, 10); if (m > 12) { m -= 12; y++; }
@@ -2853,10 +2869,21 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   function perRange(k) {
     var per = S.per[k], f = normaliseDate(per.from), t = normaliseDate(per.to), bad = [];
     if (!f) bad.push('Enter a real From date like 1 Oct 2026.'); if (!t) bad.push('Enter a real To date like 31 Dec 2026.');
-    if (f && t && t < f) bad = ['The To date must be on or after the From date.'];
+    if (f && t && t < f) bad = ['Enter a To date on or after the From date.'];
     else if (k === 'cash' && f && f < S.today) bad = ['Enter a From date from today.'];
     return bad.length ? { ok: false, problems: bad } : { ok: true, from: f, to: t, label: periodName(f, t) };
   }
+  /* a short name for a period: "December 2026", "Oct to Dec 2026", "2026", or "3 Dec to 18 Dec 2026" */
+  function shortPer(f, t) {
+    var mf = monthRange(+f.slice(0, 4), +f.slice(5, 7)), mt = monthRange(+t.slice(0, 4), +t.slice(5, 7)), ab = function (d) { return MONTH_NAMES[+d.slice(5, 7) - 1].slice(0, 3); };
+    if (f === mf.from && t === mt.to) {
+      if (f.slice(0, 7) === t.slice(0, 7)) return MONTH_NAMES[+f.slice(5, 7) - 1] + ' ' + f.slice(0, 4);
+      if (f.slice(5) === '01-01' && t.slice(5) === '12-31' && f.slice(0, 4) === t.slice(0, 4)) return f.slice(0, 4);
+      return ab(f) + (f.slice(0, 4) === t.slice(0, 4) ? '' : ' ' + f.slice(0, 4)) + ' to ' + ab(t) + ' ' + t.slice(0, 4);
+    }
+    return f.slice(0, 4) === t.slice(0, 4) ? formatUK(f).replace(/ \d{4}$/, '') + ' to ' + formatUK(t) : formatUK(f) + ' to ' + formatUK(t);
+  }
+  function perIn(k) { var r = perRange(k); return r.ok ? ' in ' + esc(r.label) : ''; }
   function renderPer(k) {
     var cfg = PER_BOX[k], box = $(cfg[0]), per = S.per[k];
     if (!$(k + 'From')) {
@@ -2902,7 +2929,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     if (m && normaliseDate(m[1])) return m[1];
     var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
-  function weekendBack(iso) { var dow = new Date(dayNumber(iso) * 86400000).getUTCDay(); return dow === 6 ? -1 : dow === 0 ? -2 : 0; }
+  /* sample dates move back to the last working day: never a weekend or a UK bank holiday */
+  function weekendBack(iso) { var k = 0; while (k > -10 && !isWorkingDay(addDays(iso, k))) k--; return k; }
   function shiftSeed(seed) {
     var tgt = demoTarget(), delta = daysBetween(seed.demoToday, tgt);
     var walk = function (o) {
@@ -2915,6 +2943,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     ['quotes', 'orders', 'deliveries'].forEach(function (a) { (out[a] || []).forEach(function (d) { ['date', 'sentAt', 'decidedAt', 'deliveredDate'].forEach(function (k) { back(d, k); }); }); });
     (out.invoices || []).forEach(function (i) { var k = weekendBack(i.issueDate); if (k) { i.issueDate = addDays(i.issueDate, k); if (i.dueDate) i.dueDate = addDays(i.dueDate, k); } if (i.dueDate) i.dueDate = skipBankHoliday(i.dueDate); back(i.approval, 'date'); back(i, 'sentAt'); });
     (out.payments || []).forEach(function (p) { back(p, 'date'); });
+    (out.bills || []).forEach(function (b) { back(b, 'date'); });
     /* every number follows its document date: the year in the number is the year of the date, and each year runs 0001, 0002 ... with no gaps */
     var map = {}, groups = { QUO: [], ORD: [], DN: [], INV: [], PAY: [], DCN: [] };
     var take = function (list, pre, dateOf) { (list || []).forEach(function (d) { var m = /^([A-Z]+)-\d{4}-\d{4}$/.exec(d.number || d.id || ''); if (m && m[1] === pre) groups[pre].push({ old: d.number || d.id, date: dateOf(d) }); }); };
@@ -3086,7 +3115,15 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     $('roleNav').setAttribute('data-n', vr.length);
     ROLES.forEach(function (r) { $('r-' + r.id).classList.toggle('odd', vr.length % 2 === 1 && vr.length !== 3 && r === vr[vr.length - 1]); });
   }
+  /* every open form, panel and confirm box closes on a tab change and on Switch role */
+  function closePanels() {
+    S.qOpen = false; S.oOpen = false; S.oPanel = null; S.dnPanel = ''; S.edit = ''; S.setOpen = ''; S.confirm = ''; S.rowPanel = null; S.chase = null; S.reminder = null;
+    S.reopen = ''; S.rev = ''; S.billRow = ''; S.billOpen = false; S.billErr = []; S.sb = ''; S.voidSel = '';
+    if ($('sbForm')) { $('sbForm').hidden = true; if (typeof parkSb === 'function') parkSb(); }
+    if ($('impPanel') && !$('impPanel').hidden) { $('impPanel').hidden = true; $('impOpen').setAttribute('aria-expanded', 'false'); $('impOpen').textContent = 'Import a price list'; }
+  }
   function clearForms() {
+    closePanels();
     S.kf = {};
     S.qform = null; S.oform = null; S.qOpen = false; S.oOpen = false; S.oPanel = null; S.dnPanel = '';
     S.cn = { invoice: '', amount: '', reason: '' }; S.cnResub = ''; S.rowPanel = null; S.voidWhy = ''; S.edit = ''; S.showErrs = false; S.sb = ''; S.voidSel = '';
@@ -3114,7 +3151,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   function showTab(name, focus) {
     if (!S.user) { S.pending = name; showSignin(); return; }
     if (!allowed(name)) { showDenied(name); return; }
-    if (S.tab !== name) { var hadEdit = S.edit || S.rowPanel || S.oPanel || S.dnPanel || S.chase; clearSaid(); S.qOpen = false; S.oOpen = false; S.oPanel = null; S.dnPanel = ''; S.edit = ''; S.setOpen = ''; S.confirm = ''; S.rowPanel = null; S.chase = null; if (hadEdit) renderAll(); }
+    if (S.tab !== name) { var hadEdit = S.edit || S.rowPanel || S.oPanel || S.dnPanel || S.chase || S.reopen || S.rev || S.billRow || S.billOpen || S.sb || S.setOpen || S.confirm; clearSaid(); closePanels(); if (hadEdit) renderAll(); }
     var role = roleOf(name); S.tab = name; S.lastTab[role.id] = name; chrome(); setHash(name);
     ROLES.forEach(function (r) { var on = r.id === role.id; $('r-' + r.id).setAttribute('aria-selected', on); $('r-' + r.id).tabIndex = on ? 0 : -1; });
     $('p-signin').hidden = true; $('p-denied').hidden = true;
@@ -3316,7 +3353,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   };
   ['q', 'o'].forEach(function (k) {
     var f = function () { return k === 'q' ? S.qform : S.oform; };
-    SSK[k + 'client'] = { ph: 'Select a customer', opts: function () { return ctx().clients.map(function (c) { return { v: c.id, a: c.name, b: '' }; }); }, text: function () { return clientName0(f().clientId); }, pick: function (inp, v) { f().clientId = v; } };
+    SSK[k + 'client'] = { ph: 'Select a customer', opts: function () { return ctx().clients.map(function (c) { return { v: c.id, a: c.name, b: c.country ? '' : '\u26A0 Check: No country set' }; }); }, text: function () { return clientName0(f().clientId); }, pick: function (inp, v) { f().clientId = v; } };
     SSK[k + 'product'] = { ph: 'Select a product', opts: function () { return S.products.map(function (p) { return { v: p.sku, a: p.sku, b: productName(p) }; }); }, text: function (inp) { return (f().lines[+inp.getAttribute('data-qi')] || {}).sku || ''; },
       pick: function (inp, v) { var i = inp.getAttribute('data-qi'); f().lines[+i].sku = v; var d = $(k + 'd' + i), pr = productFor(v); if (d) d.textContent = pr ? productName(pr) : ''; var q = $(k + 'q' + i); if (q) q.focus(); } };
   });
@@ -3384,13 +3421,14 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var dns = o ? S.deliveries.filter(function (d) { return d.order === o.number; }) : (kind === 'delivery' ? [rec] : []);
     if (dns.length) parts.push((dns.length > 1 ? 'Delivery notes ' : 'Delivery note ') + dns.map(function (d) { return kind === 'delivery' && d === rec ? '<b>' + esc(d.number) + '</b>' : jumpBtn('deliveries', d.number); }).join(', '));
     var invs = o ? S.invoices.filter(function (i) { return i.order === o.number && !(i.void && i.void.withdrawn && !/^INV-/.test(i.number)); }) : (kind === 'invoice' ? [rec] : []);
-    if (invs.length) parts.push((invs.length > 1 ? 'Invoices ' : 'Invoice ') + invs.map(function (i) { return kind === 'invoice' && i === rec ? '<b>' + esc(invWord(i.number)) + '</b>' : jumpBtn('log', i.number, invWord(i.number)); }).join(', '));
+    /* each document is named once: "Invoice INV-..." or "Draft invoice"; withdrawn and declined drafts are left out */
+    if (invs.length) parts.push(invs.map(function (i) { var w = invWord(i.number), l = kind === 'invoice' && i === rec ? '<b>' + esc(w) + '</b>' : jumpBtn('log', i.number, w); return /^INV-/.test(i.number) ? 'Invoice ' + l : l; }).join(', '));
     var pays = [];
     invs.forEach(function (i) { S.payments.forEach(function (p) { if (p.invoice === i.number && !isCreditNote(p)) pays.push(p.id); }); });
     if (pays.length) parts.push((pays.length > 1 ? 'Payments ' : 'Payment ') + pays.map(function (id) { return jumpBtn('record', id); }).join(', '));
     var cns = [];
-    invs.forEach(function (i) { S.payments.forEach(function (p) { if (p.invoice === i.number && isCreditNote(p)) cns.push(p.id); }); });
-    if (cns.length) parts.push((cns.length > 1 ? 'Credit notes ' : 'Credit note ') + cns.map(function (id) { return kind === 'credit' && id === rec.id ? '<b>' + esc(cnWord(id)) + '</b>' : jumpBtn('credits', id, cnWord(id)); }).join(', '));
+    invs.forEach(function (i) { S.payments.forEach(function (p) { if (p.invoice === i.number && isCreditNote(p) && !p.declined && !p.withdrawn) cns.push(p.id); }); });
+    if (cns.length) parts.push(cns.map(function (id) { var w = cnWord(id), l = kind === 'credit' && id === rec.id ? '<b>' + esc(w) + '</b>' : jumpBtn('credits', id, w); return /^CN-/.test(id) ? 'Credit note ' + l : l; }).join(', '));
     return parts.length ? '<p class="chain small"><span class="chl">Chain:</span> ' + parts.join(' &rarr; ') + '</p>' : '';
   }
   function jumpTo(tab, key, msg) {
@@ -3451,7 +3489,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var rp = S.rowPanel; if (!rp || rp.inv !== inv.number) return '';
     if (rp.kind === 'pay') {
       var dd = S.payDraft, pw = outstandingPence(inv, S.payments);
-      var amt = '<div class="field"><label for="pAmt">Amount (£)</label><div class="inrow"><input type="text" id="pAmt" inputmode="decimal" autocomplete="off" value="' + esc(dd.amount) + '"><button type="button" data-payfull>Pay in full</button></div><p class="hint">Still owed on ' + esc(inv.number) + ': ' + money(pw) + '. Change the amount for a part payment.</p></div>';
+      var amt = '<div class="field"><div class="lblrow"><label for="pAmt">Amount (£)</label><button type="button" class="linkbtn" data-payfull aria-label="Pay in full: ' + esc(money(pw)) + '">Pay in full</button></div><input type="text" id="pAmt" inputmode="decimal" autocomplete="off" value="' + esc(dd.amount) + '"></div>';
       return epanel(fld('pDate', 'Payment date', dd.date, { type: 'date' }) + amt + sel('pMethod', 'Method', PAYMENT_METHODS.map(function (m) { return [m, m]; }), dd.method), { label: 'Record payment for ' + inv.number, save: 'Save payment' }).replace('data-esave', 'id="payBtn" data-esave').replace('id="eChecks"', 'id="payChecks"');
     }
     if (rp.kind === 'cn') {
@@ -3463,7 +3501,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       var pf = iv.lines.map(function (l, i) { return fld('ivP' + i, 'Unit price excl. VAT, ' + esc(l.sku) + ' (£)', (l.unitPence / 100).toFixed(2), { mode: 'decimal' }); }).join('');
       return epanel(pf + fld('ivDisc', 'Discount (%)', String(dp0), { mode: 'decimal' }) + fld('ivDel', 'Delivery date', dsup ? formatUK(dsup) : '', { type: 'date', opt: true }) + fld('ivNote', 'Notes', iv.notes || '', { opt: true }), { label: 'Edit ' + invWord(iv.number), save: 'Resubmit for approval' }).replace('data-esave', 'id="ivBtn" data-esave').replace('id="eChecks"', 'id="ivChecks"');
     }
-    return epanel(fld('vWhy', 'Reason', S.voidWhy || '', {}), { label: 'Void ' + inv.number, save: 'Void invoice' }).replace('data-esave', 'id="vBtn" data-esave').replace('id="eChecks"', 'id="vChecks"');
+    return epanel(fld('vWhy', 'Reason', S.voidWhy || '', {}), { label: 'Void ' + inv.number, save: 'Void invoice' }).replace('role="group"', 'role="dialog"').replace('data-esave', 'id="vBtn" data-esave').replace('id="eChecks"', 'id="vChecks"');
   }
   function onRows(fn) { $('logBody').addEventListener('click', fn); }
   function logStat() { return $('logStatus'); }
@@ -3662,7 +3700,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var inv = byNum(S.invoices, 'number', S.rowPanel.inv); if (!inv || !can('issueInvoice')) return;
     var prices = inv.lines.map(function (l, i) { return toPence(val('ivP' + i)); });
     var res = reviseInvoice(inv, { prices: prices, discountPct: val('ivDisc').trim() === '' ? 0 : Number(val('ivDisc')), supplyDate: val('ivDel'), notes: val('ivNote') });
-    if (!res.ok) { showErrs('ivChecks', 'iv', 'before resubmitting', res.problems.map(function (t) { return { text: t, field: /^Line (\d+)/.test(t) ? 'ivP' + (+/^Line (\d+)/.exec(t)[1] - 1) : /discount/i.test(t) ? 'ivDisc' : 'ivDel' }; }), true); return; }
+    if (!res.ok) { showErrs('ivChecks', 'iv', 'before resubmitting', res.problems.map(function (t) { return { text: t, field: /on line (\d+)/.test(t) ? 'ivP' + (+/on line (\d+)/.exec(t)[1] - 1) : /discount/i.test(t) ? 'ivDisc' : 'ivDel' }; }), true); return; }
     inv.approval = { status: 'Waiting', by: '', date: '', reasons: (inv.approval.reasons || []), requestedBy: S.user.name, requestedOn: S.today, reason: '' };
     histEv(inv, 'Resubmitted for approval by ' + S.user.name + ', with the owner\'s changes made.');
     closeRowPanel(); S.secOpen = S.secOpen || {}; S.secOpen['log-draft'] = true; renderAll(); logStat().innerHTML = okMsg('Resubmitted: ' + esc(invWord(inv.number)) + '.');
@@ -3781,7 +3819,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     q('details.statsec', function (e) { set(e, 'section'); var c = e.querySelector('summary .cnt'), n = c ? (c.textContent.match(/\d+/) || [0])[0] : e.querySelectorAll('details.wrow').length; e.setAttribute('data-count', n); });
     q('.secbody, .tablewrap tbody, .arow', function (e) { if (!e.matches('.arow')) set(e, 'list'); });
     q('details.wrow', function (e) { set(e, 'row'); });
-    q('.tablewrap tbody tr', function (e) { if (e.querySelector('.rowtoggle')) set(e, 'row'); else if (!e.matches('.chkrow, .epr, .hrow') && e.querySelector('td:not([colspan])')) set(e, 'item'); });
+    q('.tablewrap tbody tr', function (e) { if (e.hasAttribute('data-ic')) return; if (e.querySelector('.rowtoggle')) set(e, 'row'); else if (!e.matches('.chkrow, .epr, .hrow') && e.querySelector('td:not([colspan])')) set(e, 'item'); });
     q('.arow', function (e) { set(e, e.matches('details') ? 'row' : 'item'); });
     q('.seg button', function (e) { set(e, 'subtab'); });
     q('.pill', function (e) { if (!e.closest('.sev')) set(e, 'pill'); });
@@ -3833,16 +3871,15 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     S.bills.forEach(function (b) { items.push({ src: 'Supplier invoice ' + b.ref + ', ' + b.supplier, id: b.id, kind: 'out', label: b.ref + ' ' + b.supplier, due: b.due, amountPence: b.amountPence, paid: !!b.paid, check: !!b.check }); });
     return items;
   }
+  /* one grid for every expected item: tick, name, amount at one right edge, action */
   function itemHtml(it) {
-    var key = it.kind + '|' + it.id;
-    if (it.cat === 'other') return '<div data-ic="item" class="item setitem"><span class="otherlbl">' + esc(it.label) + '</span><span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
-    if (it.kind === 'in') {
-      var canRec = can('recordPayment') && it.owed > 0;
-      return '<div data-ic="item" class="item roitem' + (canRec ? ' hasbtn' : '') + '"><span class="rolabel">' + esc(it.label) + (it.paid ? ' <span class="small">(paid)</span>' : '') + '</span><span class="amt in-amt">+' + money(it.amountPence) + '</span>' + (canRec ? '<button type="button" class="small" data-cashpay="' + esc(it.id) + '" aria-label="Record payment for ' + esc(it.id) + '">Record payment</button>' : '') + '</div>';
-    }
-    if (!can('editCash')) return '<div data-ic="item" class="item roitem"><span class="rolabel">' + esc(it.label) + (it.paid ? ' <span class="small">(paid)</span>' : '') + (it.locked ? '' : '') + '</span><span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
-    return '<div data-ic="item" class="item"><input type="checkbox" id="pd-' + esc(key) + '" data-key="' + esc(key) + '"' + (it.paid ? ' checked' : '') + (it.locked || !can('editCash') ? ' disabled' : '') + '><label for="pd-' + esc(key) + '"><span class="sr">Paid: </span>' + esc(it.label) + (it.locked ? '' : '') + '</label>' +
-      '<span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
+    var key = it.kind + '|' + it.id, sign = it.kind === 'in' ? '+' : '-';
+    var amt = '<span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + sign + money(it.amountPence) + '</span>';
+    var tickable = it.kind === 'out' && it.cat !== 'other' && can('editCash');
+    var canRec = it.kind === 'in' && it.cat !== 'other' && can('recordPayment') && it.owed > 0;
+    var act = canRec ? '<button type="button" class="small" data-cashpay="' + esc(it.id) + '" aria-label="Record payment for ' + esc(it.id) + '">Record payment</button>' : '';
+    if (tickable) return '<div data-ic="item" class="item citem"><input type="checkbox" id="pd-' + esc(key) + '" data-key="' + esc(key) + '"' + (it.paid ? ' checked' : '') + (it.locked ? ' disabled' : '') + '><label for="pd-' + esc(key) + '"><span class="sr">Paid: </span>' + esc(it.label) + '</label>' + amt + '<span class="iact"></span></div>';
+    return '<div data-ic="item" class="item citem"><span class="tk" aria-hidden="true"></span><span class="rolabel">' + esc(it.label) + (it.paid ? ' <span class="small">(paid)</span>' : '') + '</span>' + amt + '<span class="iact">' + act + '</span></div>';
   }
   function weekLabel(w) { return formatUK(w.start).replace(/ \d{4}$/, '') + ' to ' + formatUK(w.end).replace(/ \d{4}$/, ''); }
   function poundsK(p) { return (p < 0 ? '-' : '') + '£' + Math.round(Math.abs(p) / 100).toLocaleString('en-GB'); }
@@ -3873,6 +3910,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var paid = all.filter(function (x) { return x.paid && x.cat !== 'other'; }), checks = S.bills.filter(function (b) { return b.check && !b.paid; });
     function det(key, label, open, body) { var cm = /\((\d+)/.exec(label); return '<details data-sec="' + key + '"' + (cm ? ' data-ic="section" data-count="' + cm[1] + '"' : '') + (open ? ' open' : '') + '><summary>' + label + '</summary>' + body + '</details>'; }
     var below = r.below, five = !!below, nBelow0 = r.weeks.filter(function (w) { return w.low < r.minimumPence; }).length;
+    var lowCls = function (w) { return w.low < 0 ? ' zerowk' : w.low < r.minimumPence ? ' lowwk' : ''; };
     var endWord = function (d) { return by === 'week' ? 'Week ending ' + formatUK(d) : by === 'month' ? 'Month ending ' + MONTH_NAMES[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + d.slice(0, 4) : formatUK(d, true); };
     out.push('<div class="stats' + (five ? ' five' : '') + '">' +
       statHtml('', 'Opening bank balance', money(r.openingPence), formatUK(r.from)) +
@@ -3902,30 +3940,33 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     $('cNeeds').innerHTML = '<p class="sumline">' + poundsK(r.closingPence) + ' closing balance, ' + pname + ': ' + (below ? nBelow + ' ' + noun[nBelow === 1 ? 0 : 1] + ' below your ' + wholeP(r.minimumPence) + ' minimum.' : 'every ' + noun[0] + ' closes above your ' + wholeP(r.minimumPence) + ' minimum.') + '</p>';
     $('cAlerts').innerHTML = alerts.join('');
     // weekly table: weeks are columns
-    var W = r.weeks, row = function (label, fn, cls, key) { return '<tr class="' + (cls || '') + '"><th scope="row">' + label + '</th>' + W.map(function (w) { return '<td class="n' + (key && w[key] < 0 ? ' neg' : '') + (below && below.index === w.index && cls === 'close' ? ' lowwk' : '') + '">' + fn(w) + '</td>'; }).join('') + '</tr>'; };
-    var grp = function (label) { return '<tr class="grp"><th scope="row" colspan="' + (W.length + 1) + '">' + label + '</th></tr>'; };
-    var t = '<div class="tablewrap wk-table"><table class="t-week"><caption class="sr">Cash flow, ' + esc(pname) + ', by ' + noun[0] + '</caption><thead><tr><th scope="col">' + (by === 'day' ? 'Day' : by === 'month' ? 'Month' : 'Week starting') + '</th>' + W.map(function (w) { return '<th scope="col" class="n">' + cashColHead(w) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    var W = r.weeks, row = function (label, fn, cls, key) { return '<tr data-ic="item" class="' + (cls || '') + '"><th scope="row">' + label + '</th>' + W.map(function (w) { return '<td class="n' + (key && w[key] < 0 ? ' neg' : '') + (cls === 'close' ? lowCls(w) : '') + '"' + (cls === 'close' ? ' data-wi="' + w.index + '"' : '') + '>' + fn(w) + '</td>'; }).join('') + '</tr>'; };
+    var grp = function (label) { return '<tr data-ic="item" class="grp"><th scope="row" colspan="' + (W.length + 1) + '">' + label + '</th></tr>'; };
+    var t = '<div class="tablewrap wk-table"><table class="t-week"><caption class="sr">Cash flow, ' + esc(pname) + ', by ' + noun[0] + '</caption><thead><tr><th scope="col">' + (by === 'day' ? 'Day' : by === 'month' ? 'Month' : 'Week starting') + '</th>' + W.map(function (w) { return '<th scope="col" class="n">' + cashColHead(w) + '</th>'; }).join('') + '</tr></thead><tbody data-ic="list">' +
       grp('Receipts') + row('Cash from customers', function (w) { return pounds(w.customers); }) + row('Other receipts', function (w) { return pounds(w.otherIn); }) + row('Total receipts', function (w) { return pounds(w.receipts); }, 'tot') +
       grp('Payments') + row('Payments to suppliers', function (w) { return pounds(w.suppliers); }) + row('Overdue supplier bills', function (w) { return pounds(w.overdueOut); }) + row('VAT', function (w) { return pounds(w.vat); }) + row('Other payments', function (w) { return pounds(w.otherOut); }) + row('Total payments', function (w) { return pounds(w.payments); }, 'tot') +
       row('Net cash flow', function (w) { return pounds(w.net); }, 'net', 'net') + row('Opening bank balance', function (w) { return pounds(w.opening); }) + row('Closing bank balance', function (w) { return pounds(w.closing); }, 'close', 'closing') + (by === 'month' ? row('Lowest balance in the month', function (w) { return pounds(w.low); }, '', 'low') : '') +
       '</tbody></table></div>';
     if (by === 'day') {
       var cols = [['Date', null], ['Customers', 'customers'], ['Other receipts', 'otherIn'], ['Total receipts', 'receipts'], ['Suppliers', 'suppliers'], ['Overdue bills', 'overdueOut'], ['VAT', 'vat'], ['Other payments', 'otherOut'], ['Total payments', 'payments'], ['Net cash flow', 'net'], ['Closing balance', 'closing']];
-      t = '<div class="tablewrap wk-table day-table"><table class="t-day"><caption class="sr">Cash flow, ' + esc(pname) + ', by day</caption><thead><tr>' + cols.map(function (c, i) { return '<th scope="col"' + (i ? ' class="n"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        W.map(function (w) { return '<tr' + (below && below.index === w.index ? ' class="lowwk"' : '') + '>' + cols.map(function (c, i) { return i ? '<td class="n' + ((c[1] === 'net' || c[1] === 'closing') && w[c[1]] < 0 ? ' neg' : '') + '">' + pounds(w[c[1]]) + '</td>' : '<th scope="row">' + cashColHead(w) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+      t = '<div class="tablewrap wk-table day-table"><table class="t-day"><caption class="sr">Cash flow, ' + esc(pname) + ', by day</caption><thead><tr>' + cols.map(function (c, i) { return '<th scope="col"' + (i ? ' class="n"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody data-ic="list">' +
+        W.map(function (w) { return '<tr data-ic="item" data-wi="' + w.index + '"' + (lowCls(w) ? ' class="' + lowCls(w).trim() + '"' : '') + '>' + cols.map(function (c, i) { return i ? '<td class="n' + ((c[1] === 'net' || c[1] === 'closing') && w[c[1]] < 0 ? ' neg' : '') + '">' + pounds(w[c[1]]) + '</td>' : '<th scope="row">' + cashColHead(w) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     }
     out.push(t);
     var cards = W.map(function (w) {
       var lines = [['Cash from customers', w.customers], ['Other receipts', w.otherIn], ['Total receipts', w.receipts], ['Payments to suppliers', w.suppliers], ['Overdue supplier bills', w.overdueOut], ['VAT', w.vat], ['Other payments', w.otherOut], ['Total payments', w.payments], ['Net cash flow', w.net], ['Opening bank balance', w.opening], ['Closing bank balance', w.closing]]; if (by === 'month') lines.push(['Lowest balance in the month', w.low]);
-      return '<div data-ic="item" class="wkcard' + (below && below.index === w.index ? ' lowwk' : '') + '"><h3>' + (by === 'week' ? 'Week ' + (w.index + 1) + ': ' + esc(weekLabel(w)) : esc(cashColHead(w))) + '</h3><dl>' + lines.map(function (l) { return '<div><dt>' + l[0] + '</dt><dd' + (l[1] < 0 ? ' class="neg"' : '') + '>' + pounds(l[1]) + '</dd></div>'; }).join('') + '</dl></div>';
+      return '<div data-ic="item" class="wkcard' + lowCls(w) + '" data-wi="' + w.index + '"><h3>' + (by === 'week' ? 'Week ' + (w.index + 1) + ': ' + esc(weekLabel(w)) : esc(cashColHead(w))) + '</h3><dl>' + lines.map(function (l) { return '<div><dt>' + l[0] + '</dt><dd' + (l[1] < 0 ? ' class="neg"' : '') + '>' + pounds(l[1]) + '</dd></div>'; }).join('') + '</dl></div>';
     }).join('');
     out.push('<div class="wk-cards">' + det('weeks', 'By ' + noun[0] + ' <span class="cnt">(' + W.length + ')</span>', !!S.open.weeks, cards) + '</div>');
     var rowName = function (t) { return t.cat === 'customers' ? 'Cash from customers' : t.cat === 'suppliers' ? 'Payments to suppliers' : t.cat === 'overdue' ? 'Overdue supplier bills' : t.cat === 'vat' ? 'VAT' : t.kind === 'in' ? 'Other receipts' : 'Other payments'; };
     var sdOf = function (x) { var d = normaliseDate(x.due); if (d && x.kind === 'out' && d < S.today) return S.today; return !d ? x.due : paysBefore_(x) ? settleBackDate(d, S.today) : settleDate(d, x.kind, S.today); };
     var exp = all.filter(function (x) { return !x.paid && sdOf(x) >= r.from && sdOf(x) <= r.to; }).sort(function (a, b) { return sdOf(a) < sdOf(b) ? -1 : sdOf(a) > sdOf(b) ? 1 : 0; });
-    out.push(det('items', 'Expected receipts and payments <span class="cnt">(' + exp.length + ')</span>', !!S.open.items, '<p class="small muted">' + paid.length + ' of ' + (paid.length + exp.length) + ' done</p><div class="paidlist">' + (exp.map(function (x) { return '<div class="small muted">' + formatUK(sdOf(x), true) + '</div>' + itemHtml(Object.assign({}, x, { paid: false, label: labelFor(x) })); }).join('') || '<p class="small muted">None.</p>') + '</div>'));
+    /* one list of everything expected in the period, ticked or not: its count is the y in "x of y done" */
+    var listed = all.filter(function (x) { return x.cat !== 'other' && x.paid ? true : !x.paid && sdOf(x) >= r.from && sdOf(x) <= r.to; }).sort(function (a, b) { return sdOf(a) < sdOf(b) ? -1 : sdOf(a) > sdOf(b) ? 1 : 0; });
+    var nDone = listed.filter(function (x) { return x.paid; }).length;
+    out.push(det('items', 'Expected receipts and payments <span class="cnt">(' + listed.length + ')</span>', !!S.open.items, '<p class="small muted">' + nDone + ' of ' + listed.length + ' done</p><div class="paidlist">' + (listed.map(function (x) { return '<div class="small muted">' + formatUK(sdOf(x), true) + '</div>' + itemHtml(Object.assign({}, x, { label: labelFor(x) })); }).join('') || '<p class="small muted">None.</p>') + '</div>'));
     // supplier invoices
-    var sb = '<div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th>' + (can('editCash') ? '<th>Action</th>' : '') + '</tr></thead><tbody>';
+    var sb = '<div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th>' + (can('editCash') ? '<th>Action</th>' : '') + '</tr></thead><tbody data-ic="list">';
     S.bills.forEach(function (b) {
       var late = !b.paid && b.due < S.today, st = b.paid ? 'Paid' : late ? 'Overdue' : b.checked && !b.check ? 'Checked' : 'Due', dl = late ? daysBetween(b.due, S.today) : 0;
       var openB = S.billRow === b.id && !b.paid && can('editCash');
@@ -3948,7 +3989,6 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       '<div class="field"><label for="bDue">Due date</label><input type="text" data-date="1" autocomplete="off" id="bDue" value="' + esc(d.due) + '"></div></div>' +
       '<div class="btnrow two"><button type="submit" data-ic="primary" class="primary">Add supplier invoice</button><button type="button" data-billclose>Cancel</button></div></form>';
     out.push(det('sup', 'Supplier invoices <span class="cnt">(' + S.bills.length + ')</span>', !!S.open.sup || S.billErr.length > 0, sb));
-    out.push(det('paid', 'Marked as paid <span class="cnt">(' + paid.length + ')</span>', !!S.open.paid, '<div class="paidlist">' + (paid.map(function (x) { return itemHtml(x); }).join('') || '<p class="small muted">None yet.</p>') + '</div>'));
     $('cashBody').innerHTML = out.join('');
     showErrs('billChecks', 'bill', 'before adding the supplier invoice', S.billErr.map(function (t) { return { text: t, field: mapField([[/^Select a supplier/, 'bSup'], [/reference/i, 'bRef'], [/VAT/, 'bVat'], [/total|amount/i, 'bAmt'], [/due date/i, 'bDue'], [/invoice date/i, 'bDate']], t, 'bRef') }; }));
     labelCells($('cashBody'));
@@ -3974,11 +4014,13 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var key = e.target.dataset.key; if (!key) return;
     var parts = key.split('|'), kind = parts[0], id = parts.slice(1).join('|');
     if (kind === 'in') return;
-    if (/^VAT-/.test(id)) S.vatPaid = e.target.checked;
-    else S.bills.forEach(function (b) { if (b.id === id) b.paid = e.target.checked; });
+    var on = e.target.checked, what = '';
+    if (/^VAT-/.test(id)) { S.vatPaid = on; what = 'VAT payment'; }
+    else S.bills.forEach(function (b) { if (b.id === id) { b.paid = on; what = b.ref + ' ' + b.supplier; } });
     focusKey = null; renderCash();
+    $('cashMsg').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(what) + (on ? ' marked as paid.' : ' marked as not paid.') + '</span>';
     var next = document.querySelector('[data-key="' + key + '"]'); if (next) next.focus();
-    else { var sm = document.querySelector('#cashBody details[data-sec="paid"] summary'); if (sm) sm.focus(); }
+    else { var sm = document.querySelector('#cashBody details[data-sec="items"] summary'); if (sm) sm.focus(); }
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cashby]'); if (b) { S.cashBy = b.getAttribute('data-cashby'); renderCash(); var nb = document.querySelector('[data-cashby="' + S.cashBy + '"]'); if (nb) nb.focus(); } });
   $('cashBody').addEventListener('change', cashChange);
@@ -3987,14 +4029,14 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var b = e.target.closest('[data-alert]'); if (!b) return; var a = b.getAttribute('data-alert').split('|');
     if (a[0] === 'goto') { showTab(a[1]); return; }
     if (a[0] === 'bill') { S.open.sup = true; S.billRow = a[1]; renderCash(); var row = document.querySelector('#cashBody .t-sup tr[data-bill="' + a[1] + '"]'); if (row) { row.classList.add('hlrow'); row.scrollIntoView({ block: 'center' }); var bt = row.querySelector('button'); if (bt) bt.focus(); } return; }
-    if (a[0] === 'week') { var el = document.querySelector('#cashBody .t-week td.lowwk') || document.querySelector('#cashBody .wkcard.lowwk'); if (el) { var dt = el.closest('details'); if (dt) dt.open = true; el.classList.add('hlcell'); el.scrollIntoView({ block: 'center', inline: 'center' }); } }
+    if (a[0] === 'week') { var wi = '[data-wi="' + a[1] + '"]', el = document.querySelector('#cashBody .t-week td' + wi) || document.querySelector('#cashBody .t-day tr' + wi); if (el && !el.offsetParent) el = document.querySelector('#cashBody .wkcard' + wi); if (el) { var dt = el.closest('details'); if (dt) dt.open = true; el.classList.add('hlcell'); el.scrollIntoView({ block: 'center', inline: 'center' }); } }
   });
   $('cashBody').addEventListener('click', function (e) {
     var fb = e.target.closest && e.target.closest('[data-review]');
     if (fb) { var rid = fb.getAttribute('data-review'); S.billRow = S.billRow === rid && fb.hasAttribute('aria-expanded') ? '' : rid; S.open.sup = true; renderCash(); var rw = document.querySelector('#cashBody tr[data-bill="' + rid + '"]'); if (rw) { document.querySelectorAll('#cashBody tr.hlrow').forEach(function (x) { x.classList.remove('hlrow'); }); rw.classList.add('hlrow'); var bt = rw.querySelector('[data-review]'); if (bt) bt.focus(); } return; }
     var g = e.target.dataset && e.target.dataset.goto; if (g) { showTab(g); return; }
     var dl = e.target.dataset && e.target.dataset.delay;
-    if (dl) { if (!can('editCash')) return; S.bills.forEach(function (b) { if (b.id === dl) { b.due = addDays(b.due, 7); $('cashMsg').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(b.ref + ' ' + b.supplier) + ' moved to ' + formatUK(b.due) + '.</span>'; } }); S.open.sup = true; S.billRow = ''; renderCash(); return; }
+    if (dl) { if (!can('editCash')) return; S.bills.forEach(function (b) { if (b.id === dl) { b.due = addDays(b.due, 7); while (!isWorkingDay(b.due)) b.due = addDays(b.due, 1); $('cashMsg').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(b.ref + ' ' + b.supplier) + ' moved to ' + formatUK(b.due) + '.</span>'; } }); S.open.sup = true; S.billRow = ''; renderCash(); return; }
     var id = e.target.dataset && e.target.dataset.checked; if (!id) return;
     var cb = S.bills.filter(function (b) { return b.id === id; })[0]; S.bills.forEach(function (b) { if (b.id === id) { b.check = false; b.checked = true; b.note = ''; } }); renderCash(); showToast(cb ? cb.ref + ' marked as checked.' : 'Marked as checked.');
   });
@@ -4090,7 +4132,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       rd.onerror = function () { if (--left === 0) renderImport(); }; rd.readAsDataURL(f);
     });
   });
-  function loadSample(text) { $('impPanel').hidden = false; $('impOpen').setAttribute('aria-expanded', 'true'); $('impOpen').textContent = 'Close the import'; $('impText').value = text; $('impStatus').textContent = ''; showTab('product'); renderImport(); }
+  function loadSample(text) { showTab('product'); $('impPanel').hidden = false; $('impOpen').setAttribute('aria-expanded', 'true'); $('impOpen').textContent = 'Close the import'; $('impText').value = text; $('impStatus').textContent = ''; renderImport(); }
   $('sampleErr').addEventListener('click', function () { loadSample(S.samples.errors); });
   $('sampleOk').addEventListener('click', function () { loadSample(S.samples.clean); });
 
@@ -4100,25 +4142,31 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   function isPayable(i) { var st = invoiceStatus(i, S.payments, S.today); return outstandingPence(i, S.payments) > 0 && (!!i.sentAt && (st === 'Sent' || st === 'Part paid' || st === 'Part credited' || st === 'Overdue')); }
   function openInvoices() { return repInv().filter(isPayable); }
   function sumOwed(list) { var t = 0; list.forEach(function (i) { t += outstandingPence(i, S.payments); }); return t; }
-  function payRowHtml(inv) {
-    var st = invoiceStatus(inv, S.payments, S.today), open = S.rowPanel && S.rowPanel.kind === 'pay' && S.rowPanel.inv === inv.number;
-    var owed = outstandingPence(inv, S.payments);
-    var btn = can('recordPayment') ? '<button type="button" data-ic="primary" class="small primary" data-payopen="' + esc(inv.number) + '" aria-label="Record payment for ' + esc(inv.number) + '" aria-expanded="' + (open ? 'true' : 'false') + '">Record payment</button>' : '<span class="lockwhy">Only the clerk or owner records payments.</span>';
+  function payRowHtml(inv, payAt, at) {
+    var st = invoiceStatus(inv, payAt || S.payments, at || S.today), open = S.rowPanel && S.rowPanel.kind === 'pay' && S.rowPanel.inv === inv.number;
+    var owed = outstandingPence(inv, payAt || S.payments);
+    var btn = !isPayable(inv) ? '' : can('recordPayment') ? '<button type="button" data-ic="primary" class="small primary" data-payopen="' + esc(inv.number) + '" aria-label="Record payment for ' + esc(inv.number) + '" aria-expanded="' + (open ? 'true' : 'false') + '">Record payment</button>' : '<span class="lockwhy">Only the clerk or owner records payments.</span>';
     return chkIn(payChk(inv, st, wrow('pay-' + inv.number, ' data-inv="' + esc(inv.number) + '"' + (open ? ' open' : ''), inv.number, formatUK(inv.issueDate), inv.client.name, money(owed), statusPill(st),
       '<p class="meta lmeta">' + esc(inv.docType) + ' &middot; generated ' + formatUK(inv.issueDate) + ' &middot; due ' + formatUK(inv.dueDate) + ' &middot; ' + money(owed) + ' still owed of ' + money(inv.totals.gross) + '</p><div class="decide btnrow-inline">' + btn + '</div>' + (open ? rowPanelHtml(inv) : ''))));
   }
   function renderPay() {
     renderPer('pay');
-    var inR = inRange('pay'), open = openInvoices().filter(function (i) { var pr0 = perRange('pay'); return !pr0.ok || i.issueDate <= pr0.to; }).sort(function (x, y) { return x.issueDate === y.issueDate ? (x.number < y.number ? 1 : -1) : (x.issueDate < y.issueDate ? 1 : -1); });
-    var list = S.payments.filter(function (p) { return !p.pending && inR(p.date); }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-    var late = open.filter(function (i) { return invoiceStatus(i, S.payments, S.today) === 'Overdue'; });
-    var pastP = (function () { var r = perRange('pay'); return r.ok && r.to < S.today; })();
+    /* the unpaid list, tiles and summary are as at the To date (today at the latest); the payments list follows From and To */
+    var pr = perRange('pay'), inR = inRange('pay'), at = pr.ok && pr.to < S.today ? pr.to : S.today, pastP = at < S.today;
+    var payAt = S.payments.filter(function (p) { return p.date <= at; });
+    var stAt = function (i) { return invoiceStatus(i, payAt, at); };
+    var open = repInv().filter(function (i) { return !!i.sentAt && i.sentAt <= at && i.issueDate <= at && outstandingPence(i, payAt) > 0 && ['Sent', 'Part paid', 'Part credited', 'Overdue'].indexOf(stAt(i)) >= 0; }).sort(function (x, y) { return x.issueDate === y.issueDate ? (x.number < y.number ? 1 : -1) : (x.issueDate < y.issueDate ? 1 : -1); });
+    var list = S.payments.filter(function (p) { return !p.pending && !isCreditNote(p) && inR(p.date); }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    var late = open.filter(function (i) { return stAt(i) === 'Overdue'; });
+    var owedAt = function (l) { var t = 0; l.forEach(function (i) { t += outstandingPence(i, payAt); }); return t; };
+    var recd = 0; list.forEach(function (p) { recd += p.amountPence; });
+    var mny = function (key, v) { return pastP ? money(v) : fig(key, money(v)); };
     kpiRow('rNeeds', 'Payments summary', [{ tab: 'record', sec: 'payListSec', filter: 'sent', n: open.length - late.length, label: 'Sent' }, { tab: 'record', sec: 'payListSec', filter: 'overdue', n: late.length, label: 'Overdue' }],
-      fig('owed-total', money(sumOwed(open))) + ' owed across {n}' + (open.length === 1 ? ' unpaid invoice' : ' unpaid invoices') + (pastP ? ' issued up to ' + formatUK(perRange('pay').to) + '.' : ': ' + money(sumOwed(open.filter(function (i) { return late.indexOf(i) < 0; }))) + ' current, ' + fig('overdue-total', money(sumOwed(late))) + ' overdue.'));
-    $('payListH').textContent = 'Unpaid invoices';
+      mny('owed-total', owedAt(open)) + ' owed at ' + formatUK(at) + ' across {n}' + (open.length === 1 ? ' invoice' : ' invoices') + ', ' + mny('overdue-total', owedAt(late)) + ' overdue.' + (pr.ok ? ' ' + money(recd) + ' received in ' + esc(shortPer(pr.from, pr.to)) + '.' : ''));
+    $('payListH').textContent = 'Unpaid at ' + formatUK(at);
     var pkf = kfOf('record'), shownOpen = open.filter(function (i) { return !pkf || (pkf === 'overdue') === (late.indexOf(i) >= 0); });
     kfRow('kfs-record', 'record', 'unpaid invoices', shownOpen.length, open.length);
-    $('payList').innerHTML = shownOpen.map(payRowHtml).join('') || '<p class="hint">None.</p>';
+    $('payList').innerHTML = shownOpen.map(function (i) { return payRowHtml(i, payAt, at); }).join('') || '<p class="hint">None.</p>';
     $('payBody').innerHTML = list.map(function (p) {
       return '<tr data-ic="item"><td>' + esc(p.id) + '</td><td>' + esc(p.invoice) + '</td><td>' + formatUK(p.date) + '</td><td class="n">' + money(p.amountPence) + '</td><td>' + esc(p.method) + '</td></tr>';
     }).join('') || '<tr><td colspan="5">None.</td></tr>';
@@ -4263,7 +4311,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       var body = '<p class="meta lmeta">Valid until ' + formatUK(q.validUntil) + '</p>' + chainHtml('quote', q) + (b ? docBlock(q.id, qNo(q), renderQuoteHtml(q, b)) : '') + (act ? '<div class="decide btnrow-inline">' + act.replace('class="small"', 'data-ic="primary" class="small primary"') + '</div>' : '') + histHtml(qev);
       rows[st.toLowerCase()].push(wrow(q.id, ' data-quote="' + esc(q.id) + '"', qNo(q), formatUK(q.date), clientName(q.clientId), money(quoteTotal(q)), '<span data-ic="pill" class="pill ' + QPILL[st] + '">' + (st === 'Expired' ? '&#9888; ' : '') + st + '</span>', body));
     });
-    kpiRow('qNeeds', 'Quotes summary', [{ tab: 'quotes', sec: 'sec-q-draft', n: rows.draft.length, label: 'Draft' }, { tab: 'quotes', sec: 'sec-q-sent', n: rows.sent.length, label: 'Sent' }, { tab: 'quotes', sec: 'sec-q-accepted', n: rows.accepted.length, label: 'Accepted', attn: toOrder > 0 }, { tab: 'quotes', sec: 'sec-q-declined', n: rows.declined.length, label: 'Declined' }, { tab: 'quotes', sec: 'sec-q-expired', n: rows.expired.length, label: 'Expired', attn: true }], '{n} quotes. ' + (rows.sent.length ? money(openP) + ' waiting for an answer across ' + rows.sent.length + (rows.sent.length === 1 ? ' sent quote.' : ' sent quotes.') : 'None waiting for an answer.'));
+    kpiRow('qNeeds', 'Quotes summary', [{ tab: 'quotes', sec: 'sec-q-draft', n: rows.draft.length, label: 'Draft' }, { tab: 'quotes', sec: 'sec-q-sent', n: rows.sent.length, label: 'Sent' }, { tab: 'quotes', sec: 'sec-q-accepted', n: rows.accepted.length, label: 'Accepted', attn: toOrder > 0 }, { tab: 'quotes', sec: 'sec-q-declined', n: rows.declined.length, label: 'Declined' }, { tab: 'quotes', sec: 'sec-q-expired', n: rows.expired.length, label: 'Expired', attn: true }], '{n} quotes' + perIn('q') + '. ' + (rows.sent.length ? money(openP) + ' waiting for an answer across ' + rows.sent.length + (rows.sent.length === 1 ? ' sent quote.' : ' sent quotes.') : 'None waiting for an answer.'));
     $('qList').innerHTML = secList('q', [['draft', 'Draft'], ['sent', 'Sent'], ['accepted', 'Accepted'], ['declined', 'Declined'], ['expired', 'Expired']].map(function (x) { return { key: x[0], label: x[1], rows: rows[x[0]], empty: 'None.' }; }));
     labelCells($('p-quotes'));
   }
@@ -4339,8 +4387,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
         '</div><div class="btnrow two"><button type="button" data-ic="primary" class="primary" data-oa="dnsave" data-o="' + esc(o.number) + '">Save delivery note</button><button type="button" data-oa="close">Cancel</button></div></div>';
     }
     if (open && S.oPanel.kind === 'cancel') {
-      panel = '<div data-ic="form" class="epanel" role="group" aria-label="' + (hasDn ? 'Cancel the rest of ' : 'Cancel ') + esc(o.number) + '"><p class="reqline">All fields are needed unless marked optional.</p><div data-ic="error-summary" class="box errbox" id="ocChecks" aria-live="polite" hidden></div><div class="egrid">' + fld('oWhy', 'Reason', S.oWhy, {}) +
-        '</div><div class="btnrow two"><button type="button" data-ic="primary" class="primary" data-oa="cancelsave" data-o="' + esc(o.number) + '">' + (hasDn ? 'Cancel the rest' : 'Cancel order') + '</button><button type="button" data-oa="close">Keep the order</button></div></div>';
+      panel = '<div data-ic="form" class="epanel" role="dialog" aria-label="' + (hasDn ? 'Cancel the rest of ' : 'Cancel ') + esc(o.number) + '"><p class="reqline">All fields are needed unless marked optional.</p><div data-ic="error-summary" class="box errbox" id="ocChecks" aria-live="polite" hidden></div><div class="egrid">' + fld('oWhy', 'Reason', S.oWhy, {}) +
+        '</div><div class="btnrow two"><button type="button" data-ic="primary" class="primary" data-oa="cancelsave" data-o="' + esc(o.number) + '">' + (hasDn ? 'Cancel the rest' : 'Cancel order') + '</button><button type="button" data-oa="close">Keep order</button></div></div>';
     }
     if (panel) act = act.replace(/ data-ic="primary" class="small primary"/g, ' class="small"');
     var body = '<p class="meta lmeta">Ordered ' + formatUK(o.date) + '</p>' + chainHtml('order', o) + tbl + note + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + panel + histHtml(orderEvents(o));
@@ -4353,7 +4401,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     S.orders.slice().sort(newestFirst('number', 'date')).forEach(function (o) { if (!inR(o.date)) return; var st = orderStatus(o, S.deliveries, S.invoices); rows[map[st]].push(orderRow(o, st)); });
     var todo = rows.open.length + rows.part.length;
     kpiRow('ordNeeds', 'Orders summary', [{ tab: 'orders', sec: 'sec-o-open', n: rows.open.length, label: 'Open' }, { tab: 'orders', sec: 'sec-o-part', n: rows.part.length, label: 'Part delivered', attn: true }, { tab: 'orders', sec: 'sec-o-delivered', n: rows.delivered.length, label: 'Delivered' }, { tab: 'orders', sec: 'sec-o-invoiced', n: rows.invoiced.length, label: 'Invoiced' }, { tab: 'orders', sec: 'sec-o-cancelled', n: rows.cancelled.length, label: 'Cancelled' }],
-      '{n} orders. ' + (todo ? todo + (todo === 1 ? ' order is' : ' orders are') + ' waiting to be delivered.' : 'Every order in this period has been delivered or cancelled.'));
+      '{n} orders' + perIn('o') + '. ' + (todo ? todo + (todo === 1 ? ' order is' : ' orders are') + ' waiting to be delivered.' : 'Every order in this period has been delivered or cancelled.'));
     $('oList').innerHTML = secList('o', [['open', 'Open'], ['part', 'Part delivered'], ['delivered', 'Delivered'], ['invoiced', 'Invoiced'], ['cancelled', 'Cancelled']].map(function (x) { return { key: x[0], label: x[1], rows: rows[x[0]], empty: 'None.' }; }));
     labelCells($('p-orders')); updateDateWords();
   }
@@ -4409,7 +4457,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       rows[del ? 'delivered' : 'ready'].push(wrow(d.number, ' data-dn="' + esc(d.number) + '"' + (open ? ' open' : ''), d.number, formatUK(d.date), d.client.name, items + (items === 1 ? ' item' : ' items'), '<span data-ic="pill" class="pill ' + DPILL[d.status] + '">' + d.status + '</span>', body) + (del && !d.invoice ? chkLine('delivered, not invoiced', 'data-openrow="' + esc(d.number) + '"', can('issueInvoice')) : ''));
     });
     kpiRow('delNeeds', 'Deliveries summary', [{ tab: 'deliveries', sec: 'sec-d-ready', n: rows.ready.length, label: 'Ready to despatch', attn: true }, { tab: 'deliveries', sec: 'sec-d-delivered', n: rows.delivered.length, label: 'Delivered' }],
-      '{n} delivery notes: ' + rows.ready.length + ' ready to despatch, ' + rows.delivered.length + ' delivered.' + (wait ? ' ' + wait + ' waiting to be invoiced.' : ''));
+      '{n} delivery notes' + perIn('d') + ': ' + rows.ready.length + ' ready to despatch, ' + rows.delivered.length + ' delivered.' + (wait ? ' ' + wait + ' waiting to be invoiced.' : ''));
     $('dList').innerHTML = secList('d', [{ key: 'ready', label: 'Ready to despatch', rows: rows.ready, empty: 'None.' }, { key: 'delivered', label: 'Delivered', rows: rows.delivered, empty: 'None.' }]);
     labelCells($('p-deliveries')); updateDateWords();
   }
@@ -4470,7 +4518,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       if (!inR(c.date)) return; var r = cnRow(c); rows[key[r.st]].push(r.row);
     });
     kpiRow('nNeeds', 'Credit notes summary', [{ tab: 'credits', sec: 'sec-cn-waiting', n: rows.waiting.length, label: 'Waiting for approval', attn: true }, { tab: 'credits', sec: 'sec-cn-changes', n: rows.changes.length, label: 'Changes requested', attn: true }, { tab: 'credits', sec: 'sec-cn-approved', n: rows.approved.length, label: 'Approved' }, { tab: 'credits', sec: 'sec-cn-declined', n: rows.declined.length, label: 'Declined' }, { tab: 'credits', sec: 'sec-cn-withdrawn', n: rows.withdrawn.length, label: 'Withdrawn' }],
-      '{n} credit notes. ' + (rows.waiting.length ? rows.waiting.length + (rows.waiting.length === 1 ? ' is' : ' are') + ' waiting for the owner.' : 'None waiting for approval.'));
+      '{n} credit notes' + perIn('cn') + '. ' + (rows.waiting.length ? rows.waiting.length + (rows.waiting.length === 1 ? ' is' : ' are') + ' waiting for the owner.' : 'None waiting for approval.'));
     $('nList').innerHTML = secList('cn', [{ key: 'waiting', label: 'Waiting for approval', rows: rows.waiting, empty: 'None.' }, { key: 'changes', label: 'Changes requested', rows: rows.changes, empty: 'None.' }, { key: 'approved', label: 'Approved', rows: rows.approved, empty: 'None.' }, { key: 'declined', label: 'Declined', rows: rows.declined, empty: 'None.' }, { key: 'withdrawn', label: 'Withdrawn', rows: rows.withdrawn, empty: 'None.' }]);
     labelCells($('p-credits'));
   }
@@ -4528,7 +4576,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     $('ruleList').innerHTML = (S.edit === 'addrule' ? '<div data-ic="item" class="arow open addrow">' + epanel(ruleFields(blankRule, true), { label: 'Add a discount rule', save: 'Add rule' }) + '</div>' : '') +
       st.discountRules.map(function (r) {
         var key = 'rule|' + r.id;
-        return arow(key, esc(r.label), esc(ruleWho(r)) + '. ' + r.pct + '% off. Reason on the invoice: ' + esc(r.reason), editBtn(key, r.label), epanel(ruleFields(r, false), { label: 'Edit ' + r.label, extra: '<button type="button" data-eremove>Remove rule</button>' }));
+        return arow(key, esc(r.label), esc(ruleWho(r)) + '. ' + r.pct + '% off.' + (String(r.reason || '').toLowerCase().indexOf(String(r.label || '').toLowerCase()) === 0 ? '' : ' Reason on the invoice: ' + esc(r.reason)), editBtn(key, r.label), epanel(ruleFields(r, false), { label: 'Edit ' + r.label, extra: '<button type="button" data-eremove>Remove rule</button>' }));
       }).join('') || '<p class="hint">None.</p>';
     $('costList').innerHTML = (S.edit === 'addcost' ? '<div data-ic="item" class="arow open addrow">' + epanel(costFields(blankCost), { label: 'Add a forecast line', save: 'Add line' }) + '</div>' : '') +
       st.assumptions.map(function (a) {
@@ -4627,7 +4675,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       var lastOwner = hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(S.users, u.email) === 0, me = !!S.user && S.user.email === u.email, open = S.edit === key || S.confirm === u.email;
       var act2;
       act2 = editBtn(key, u.name);
-      var row = '<tr data-ic="item" data-key="' + esc(key) + '"' + (open ? ' class="open"' : '') + '><td><span class="atitle">' + esc(u.name) + '</span></td><td>' + esc(u.email) + '</td><td>' + esc(rolesLabel(u)) + '</td><td>' + pill + '</td><td>' + (u.lastActive ? formatUK(u.lastActive) : 'Never') + '</td><td><div class="aact">' + act2 + '</div></td></tr>';
+      var row = '<tr data-ic="row" data-key="' + esc(key) + '"' + (open ? ' class="open"' : '') + '><td><span class="atitle">' + esc(u.name) + '</span></td><td>' + esc(u.email) + '</td><td>' + esc(rolesLabel(u)) + '</td><td>' + pill + '</td><td>' + (u.lastActive ? formatUK(u.lastActive) : 'Never') + '</td><td><div class="aact">' + act2 + '</div></td></tr>';
       var panel = '';
       if (S.confirm === u.email) panel = '<div data-ic="form" class="epanel" role="dialog" aria-label="Remove ' + esc(u.name) + '"><div class="confirmbar"><span>Remove ' + esc(u.name) + '?</span><button type="button" data-ic="primary" class="primary" id="uYes">Remove</button><button type="button" id="uNo">Cancel</button></div></div>';
       else if (S.edit === key && removed) panel = epanel('<p class="hint">Their access is switched off.</p>', { label: 'Edit ' + u.name, save: 'Restore access', noreq: true });
@@ -4635,7 +4683,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       return row + (panel ? '<tr class="epr"><td colspan="6">' + panel + '</td></tr>' : '');
     }).join('');
     $('uList').innerHTML = (S.edit === 'adduser' ? '<div data-ic="item" class="arow open addrow">' + epanel(userRolesPanel(null, true), { label: 'Add a user', save: 'Add a user' }).replace('data-esave', 'id="invBtn" data-esave') + '</div>' : '') +
-      '<div class="tablewrap"><table class="t-users"><thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th>Last active</th><th>Actions</th></tr></thead><tbody>' + urows + '</tbody></table></div>';
+      '<div class="tablewrap"><table class="t-users"><thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th>Last active</th><th>Actions</th></tr></thead><tbody data-ic="list">' + urows + '</tbody></table></div>';
     $('rolesBody').innerHTML = roleIds().map(function (id) { return '<tr data-ic="item"><td>' + esc(roleLabel(id)) + '</td><td>' + esc(ROLE_DEFS[id].sees) + '</td><td>' + esc(ROLE_DEFS[id].does) + '</td></tr>'; }).join('');
     labelCells($('p-users'));
   }
@@ -4722,7 +4770,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   }
   function chasePanel(n, cols) {
     var c = S.chase, h = '';
-    if (!c.mode) h = '<div class="imgbtns"><button type="button" data-ic="primary" class="small primary" data-agerem="' + esc(n) + '">Create reminder draft</button><button type="button" class="small" data-agecall="' + esc(n) + '">Log call</button></div>';
+    if (!c.mode) h = '<div class="imgbtns"><button type="button" data-ic="primary" class="small primary" data-agerem="' + esc(n) + '">Create reminder draft</button><button type="button" data-ic-opens class="small" data-agecall="' + esc(n) + '">Log call</button></div>';
     else if (c.mode === 'reminder') { var rem = reminderFor(n); h = '<div class="box remtext" id="chaseBox">' + esc('To: ' + rem.inv.client.email + '\nSubject: ' + rem.subject + '\n\n' + rem.body) + '</div><div class="imgbtns"><button type="button" class="small" id="chaseDraft">Create reminder draft</button><button type="button" data-ic="primary" class="small primary" id="chaseSent">Mark chase as sent</button><button type="button" class="small" id="chaseClose">Close</button></div>'; }
     else h = '<p class="reqline">All fields are needed unless marked optional.</p><div data-ic="error-summary" class="box errbox" id="callChecks" aria-live="polite" hidden></div><div class="grid2"><div class="field"><label for="cDate">Call date</label><input type="text" data-date="1" autocomplete="off" id="cDate" value="' + esc(S.today) + '"></div><div class="field"><label for="cNote">Note</label><input type="text" id="cNote" autocomplete="off"></div></div><div class="imgbtns"><button type="button" data-ic="primary" class="small primary" id="callSave">Log call</button><button type="button" class="small" id="callClose">Close</button></div>';
     return '<tr class="epr"><td colspan="' + cols + '"><div data-ic="form" class="epanel" role="group" aria-label="Chase ' + esc(n) + '">' + h + '</div></td></tr>';
@@ -4837,12 +4885,14 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     $('packHead').textContent = rv ? 'Month-end pack' : (acct ? 'Month-end pack for review' : 'Month-end pack preview');
     $('packBody').innerHTML = me.rows.filter(function (r) { return !kpf || (kpf === 'ready' ? r.status === 'Ready' : r.status !== 'Ready'); }).map(function (r) {
       var ft = PACK_FIX[r.item], go = r.status !== 'Ready' && ft && allowed(ft) && (can('editCash') || ft !== 'cash') ? ft : '';
-      var chk = r.status !== 'Ready' ? chkLine(r.note, go ? 'data-fixtab="' + go + '"' : '', !!go) : esc(r.note);
+      var nt = String(r.note || '').trim(); nt = !nt || /^none\.?$/i.test(nt) ? 'None.' : nt;
+      var chk = r.status !== 'Ready' ? chkLine(r.note, go ? 'data-fixtab="' + go + '"' : '', !!go) : esc(nt);
       return '<tr data-ic="row"><td><span class="rowtoggle" tabindex="0" aria-expanded="false">' + esc(r.item) + '</span></td><td>' + packDetail(r) + '</td><td><span data-ic="pill" class="pill ' + (r.status === 'Ready' ? 'home' : 'low') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : 'Not ready') + '</span></td><td>' + chk + '</td></tr>';
     }).join('');
     var lb = $('packLock'); lb.hidden = false; lb.className = 'lockbar';
     lb.innerHTML = rv ? ICONS.lock + '<span>' + esc(lockedLine) + '</span>' : (can('reviewPack') && !early ? '<a href="#markReviewed" data-ic="check" class="sev warn alertbtn" data-focus="markReviewed"><span class="hd">&#9888; ' + (S.packBack[S.month] ? 'Check: changes requested' : 'Check: Lock ' + monthLabel(S.month)) + '</span></a>' : '<div data-ic="check" class="sev warn" role="note"><span class="hd">&#9888; ' + (S.packBack[S.month] ? 'Check: changes requested' : can('reviewPack') ? 'Check: Lock ' + monthLabel(S.month) + ' from ' + formatUK(from) : 'Check: not reviewed') + '</span><span class="dt">The owner or accountant can lock the month.</span></div>');
-    lb.setAttribute('data-ic', rv ? 'info' : 'check'); if (!rv) lb.querySelectorAll('[data-ic=check]').forEach(function (c) { c.removeAttribute('data-ic'); });
+    lb.classList.toggle('bare', !rv);
+    if (rv) lb.setAttribute('data-ic', 'info'); else lb.removeAttribute('data-ic');
     if (!$('packStatus').getAttribute('data-done') || rv) { $('packStatus').removeAttribute('data-done'); $('packStatus').textContent = rv ? '' : ''; }
     var may = can('reviewPack');
     $('revText').textContent = rv ? '' : (may && early ? 'Lock month from ' + formatUK(from) + '.' : '');
@@ -4928,7 +4978,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   $('today').addEventListener('change', function () {
     var v = normaliseDate(this.value);
     if (!v) { $('todayMsg').textContent = 'Enter a real date.'; this.value = S.today; return; }
-    $('todayMsg').textContent = ''; S.today = v; S.ageAt = ''; S.month = packDefault(v, S.reviews); S.per.cash = newPers(v).cash; S.payDraft.date = v; renderAll();
+    $('todayMsg').textContent = ''; S.today = v; S.ageAt = ''; S.month = packDefault(v, S.reviews); S.per = newPers(v); (function () { var r = monthRange(+S.month.slice(0, 4), +S.month.slice(5, 7)); S.per.pack = { from: r.from, to: r.to, month: S.month }; })(); S.payDraft.date = v; renderAll();
   });
   $('resetBtn').addEventListener('click', function () { var keepU = S.user && S.user.email; S = fresh(); S.user = keepU ? findUser(S.users, keepU) : null; $('packStatus').removeAttribute('data-done'); $('today').value = S.today; $('opening').value = S.opening; $('minimum').value = S.minimum; $('todayMsg').textContent = ''; clearSaid(); S.importFiles = []; $('impImgName').textContent = ''; $('impText').value = ''; $('pSearch').value = ''; $('pCat').value = ''; $('impStatus').textContent = ''; $('payStatus').textContent = ''; $('payChecks').hidden = true; showTab(S.user ? firstTab() : 'quotes'); });
 
@@ -5023,15 +5073,21 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var t = $('toast'); t.innerHTML = '\u2713 ' + esc(shownNo(msg)).replace(/\b([A-Z]{2,4}-\d{4}-\d{4}|[A-Z]{2,4}-\d{4})\b/g, '<span class="nb">$1</span>'); t.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 4200);
   }
-  function toastify(root) {
+  /* a status that was written again shows its toast again, even with the same words */
+  function toastify(root, recs) {
+    var hit = [];
+    (recs || []).forEach(function (r) {
+      var n = r.target && (r.target.nodeType === 1 ? r.target : r.target.parentNode); var st = n && n.closest && n.closest('.status'); if (st && hit.indexOf(st) < 0) hit.push(st);
+      [].forEach.call(r.addedNodes || [], function (a) { if (a.nodeType === 1) { if (a.classList.contains('status') && hit.indexOf(a) < 0) hit.push(a); a.querySelectorAll && [].forEach.call(a.querySelectorAll('.status'), function (x) { if (hit.indexOf(x) < 0) hit.push(x); }); } });
+    });
     (root || document).querySelectorAll('.status').forEach(function (el) {
-      var t = el.textContent.trim(); if (!/^\u2713/.test(t)) { el.classList.remove('toasted'); return; }
-      if (el.getAttribute('data-toast') === t) return; el.setAttribute('data-toast', t); el.classList.add('toasted');
+      var t = el.textContent.trim(); if (!/^\u2713/.test(t)) { el.classList.remove('toasted'); el.removeAttribute('data-toast'); return; }
+      if (el.getAttribute('data-toast') === t && hit.indexOf(el) < 0) return; el.setAttribute('data-toast', t); el.classList.add('toasted');
       var m = t.replace(/^\u2713\s*/, '').replace(/\s+(on|by) (\d{1,2} \w{3} \d{4}|[A-Z][\w.]*(?: [A-Z][\w.]*)+)(?=[.,:;]|\s|$)/g, '').replace(/\s{2,}/g, ' ').trim();
       showToast(m);
     });
   }
-  new MutationObserver(function () { wrapRefs(document.getElementById('main')); wrapNames(document.getElementById('main')); numWrap(document.getElementById('main')); updateDateWords(); iconPills(document.getElementById('main')); toastify(document.getElementById('main')); }).observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true });
+  var mainMo = new MutationObserver(function (recs) { wrapRefs(document.getElementById('main')); wrapNames(document.getElementById('main')); numWrap(document.getElementById('main')); updateDateWords(); iconPills(document.getElementById('main')); mainMo.takeRecords(); toastify(document.getElementById('main'), recs); }); mainMo.observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true });
   numWrap(document.getElementById('main'));
   S = fresh(); $('today').value = S.today; $('opening').value = S.opening; $('minimum').value = S.minimum;
   (function () { var m = /^#\/([a-z]+)$/.exec(location.hash); S.pending = m && tabs.indexOf(m[1]) >= 0 ? m[1] : null; showSignin(); })();

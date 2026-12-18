@@ -50,7 +50,7 @@ with sync_playwright() as p:
     cl = login('sam'); cl.click('#r-sales'); cl.click('#t-deliveries')
     cl.evaluate("document.querySelectorAll('#p-deliveries .statsec, #p-deliveries .wrow').forEach(d => d.open = true)")
     cl.locator('[data-da=open]').first.click(); cl.fill('#dnBy', 'Goods in')
-    for date, msg in [('2027-01-05', 'Enter a delivered date that is not in the future.'), ('2020-01-05', 'Enter a delivered date on or after the order date.'), ('2026-11-10', 'November 2026 is locked. Enter a date in an open month.')]:
+    for date, msg in [('2027-01-05', 'Enter a delivered date that is not in the future.'), ('2020-01-05', 'Enter a delivered date on or after the order date.'), ('2026-11-10', 'Enter a date in an open month (November 2026 is locked).')]:
         cl.fill('#dnDate', date); cl.click('[data-da=save]')
         txt = cl.inner_text('#dnbChecks')
         check(msg in txt or (date == '2026-11-10' and 'Enter a delivered date on or after the order date.' in txt), f'delivered date {date}: {msg}')
