@@ -21,7 +21,7 @@ JS = """(a) => { const h = document.getElementById(a.host), k = h.querySelector(
   const kr = k.getBoundingClientRect(), cr = c.getBoundingClientRect();
   const inside = [...k.querySelectorAll('a.kpi')].every(t => { const b = t.querySelector('.kbox').getBoundingClientRect(), l = t.querySelector('.kl').getBoundingClientRect(); return l.top >= b.top && l.bottom <= b.bottom + 0.5; });
   let list = null, rows = null; if (a.list) { const L = document.getElementById(a.list), first = L.querySelector('.listbar'); list = Math.round(first.getBoundingClientRect().top - cr.bottom);
-    [...L.querySelectorAll('.statsec')].forEach(s => s.open = true); const r = [...L.querySelectorAll('.wrow')]; rows = []; for (let i = 1; i < r.length; i++) if (r[i].parentNode === r[i - 1].parentNode) rows.push(Math.round(r[i].getBoundingClientRect().top - r[i - 1].getBoundingClientRect().bottom)); }
+    [...L.querySelectorAll('.statsec')].forEach(s => s.open = true); const r = [...L.querySelectorAll('.wrow')]; rows = []; for (let i = 1; i < r.length; i++) if (r[i].parentNode === r[i - 1].parentNode) { const nx = r[i - 1].nextElementSibling, ref = nx && nx.classList.contains('rowchk') ? nx : r[i - 1]; rows.push(Math.round(r[i].getBoundingClientRect().top - ref.getBoundingClientRect().bottom)); } }
   return { gap: Math.round(cr.top - kr.bottom), after: !!(k.compareDocumentPosition(c) & 4), inside, list, rows }; }"""
 done = []
 with sync_playwright() as p:

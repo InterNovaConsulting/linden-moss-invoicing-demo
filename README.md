@@ -28,7 +28,7 @@ The customer sees only what Sales sends: the invoice and any reminder, after the
 | Reports and Month-end pack (view, download, email draft) | Yes | No | Yes, read only | Yes, read only |
 | Mark the pack as reviewed | Yes | No | Yes | Yes |
 | Add an adjustment to a locked month | Yes | No | No | No |
-| Users and access | Yes | No | No | No |
+| Users | Yes | No | No | No |
 
 A person can hold more than one role. They get the combined access of those roles, and nothing else. In the demo, Priya Nair is both Clerk and Accountant: she sees Sales, Maintain, Payments and Reports, but not Access, and she cannot approve anything. On the Users page each role is a checkbox. In the Users sheet the roles sit in one cell, like `clerk, accountant`. The same rule is applied in `Code.gs`, so a changed page cannot get more.
 
@@ -63,7 +63,7 @@ There is no "Needs approval" tile because an approval step exists: items waiting
 ### The month-end pack is the end product
 
 1. **Preview.** The pack page shows exactly what the accountant gets: eight items, each Ready or Check, with the fix as a plain sentence beside it. The eighth, Waiting for approval, lists invoices and credit notes the owner has not dealt with yet. It never blocks the pack. On a phone each item is one line. Tap it for the details.
-2. **Mark as reviewed.** The owner or the accountant presses it, but only on or after the last day of the month ("You can review this pack from 31 Dec 2026"). To close sooner, use "Close the month early". It needs a reason. If an item still says Check, they must write why it is fine to go ahead.
+2. **Lock month.** The owner or the accountant presses it, but only on or after the last day of the month ("You can review this pack from 31 Dec 2026"). To close sooner, use "Close the month early". It needs a reason. If an item still says Check, they must write why it is fine to go ahead.
 3. **Lock.** After review the pack is a snapshot: every figure is frozen as it was at review. The page title becomes "Locked pack, reviewed 5 Nov 2026 by R. Patel" and Preview and Heads up wording goes. No invoice or payment can be dated in that month. The page says why, with a "Fix:".
 4. **Later changes.** Only a credit note or an adjustment, each with its reason. They are listed under "Changes after review" and counted in the pack. Only the owner adds an adjustment.
 
@@ -81,7 +81,7 @@ Each report page opens with a plain-words summary box. The box has no "Decision:
 - Aged debtors: who do I chase first? Each overdue row has Send reminder (opens the draft in place), Log call (a date and a note), a Last chased date and a Chased pill. The summary reads, for example, "3 of 5 overdue invoices chased this week".
 - VAT return: do these totals look right before they go to the accountant? "Check it in the month-end pack" goes on to the pack.
 - Sales analysis: where to spend your time next. This is a planning decision taken away from the page.
-- Month-end pack: can the pack go, or must something be fixed first? Download pack, Email draft (a draft only) and Mark as reviewed.
+- Month-end pack: can the pack go, or must something be fixed first? Download pack, Create email draft and Lock month.
 
 ## What it does
 
@@ -160,7 +160,7 @@ Rule applied: use the word an accountant, HMRC, Sage UK or Xero UK would use. So
 | Waiting for approval, Changes requested, Approved, Withdrawn | Approval workflow wording | Xero "Awaiting approval" | No |
 | Still owed, Check | Plain English | n/a | No |
 | Month-end pack | Month-end pack | ICAEW | No |
-| Review and lock, Close the month early | Lock period / period close | Sage, Xero | No |
+| Review and lock, Lock month, Reason for locking early | Lock period / period close | Sage, Xero | No |
 | Cash flow forecast, Opening bank balance, Closing bank balance, Net cash flow, Total receipts, Total payments | Same | Standard forecast layout | No |
 | Product code, Unit price, VAT rate, Quantity, Amount excl. VAT, Total incl. VAT | Same | HMRC VATREC5010 | No |
 | Net VAT due, VAT on sales, Output VAT, Input VAT | Same | HMRC | No |

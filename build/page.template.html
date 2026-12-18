@@ -915,6 +915,7 @@ a.kpi .kl{margin-top:0;text-align:center}
 .sev.warn .hd{color:#111D36}
 span.sev{display:inline-block;margin:0;padding:4px 10px}
 .wnote:not(.good){color:#111D36;background:#FDF7EA;border-left:4px solid #F5D698;padding:4px 10px;border-radius:4px;display:inline-block;font-weight:700}
+.err:empty,.fielderr:empty{display:none!important}
 .err:not(.pill):not(.stat):not(.stat *),.fielderr{background:#F5E9EB;border-left:4px solid #9B2335;padding:4px 10px;border-radius:4px}
 .attn li.bad .tx{color:#9B2335}
 .needs .warnline{color:#9B2335}
@@ -924,6 +925,12 @@ button.sev.problem{border-left-color:#9B2335!important;background:#F5E9EB;color:
 button.sev.warn{border-left-color:#F5D698!important;background:#FDF7EA;color:#111D36}
 button.sev:focus-visible{outline:3px solid #111D36;outline-offset:2px}
 tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
+#cashBy button{white-space:nowrap}
+@media(max-width:720px){#cashBy{grid-template-columns:repeat(3,1fr)}#cashBy button{grid-column:auto!important;border-top:0!important;border-left:1px solid #B7F1EE!important;padding:0 8px}#cashBy button:first-child{border-left:0!important}}
+td.n,th.n,.stat .v,.t-week td,.t-week tbody th,.wkcard dd,.sev b,.money{white-space:nowrap}
+summary .cnt{font-size:inherit}
+details[open]>summary .cnt{display:none}
+.rowchk{margin:-4px 0 0}.rowchk .sev{margin:0}
 </style>
 </head>
 <body>
@@ -949,7 +956,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
 <main id="main" class="wrap">
   <section class="panel" id="p-signin" role="region" aria-labelledby="signH" hidden>
     <h1 id="signH">Sign in</h1>
-    <p class="hint demoline">Demo sign-in. Select a role.</p>
+    <p class="hint demoline">Demo sign-in. Real users sign in with their own account.</p>
     <div id="signList" class="signlist"></div><p id="signMsg" class="status" role="alert"></p>
   </section>
   <section class="panel" id="p-denied" role="region" aria-labelledby="denH" hidden>
@@ -1237,7 +1244,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       <h2>Review and lock</h2>
       <p id="revText"></p>
       <div class="field" id="revNoteF"><label for="revNote" id="revNoteL">Why it is fine to go ahead</label><input type="text" id="revNote" autocomplete="off"></div>
-      <div class="btnrow two"><button type="button" id="markReviewed" class="primary">Mark as reviewed</button></div>
+      <div class="btnrow two"><button type="button" id="markReviewed" class="primary">Lock month</button></div>
       <div id="revStatus" class="status" role="status"></div>
       <div id="packHist"></div>
       <div id="backSec" hidden>
@@ -1376,7 +1383,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
   function histEv(o, text) { (o.hist = o.hist || []).push({ date: S.today, text: text }); }
   function histHtml(ev, id) {
     ev = ev.filter(function (e) { return e && e.date && (e.text || e.html); }).map(function (e, i) { e.i = i; return e; }).sort(function (a, b) { return a.date === b.date ? a.i - b.i : (a.date < b.date ? -1 : 1); });
-    return '<details class="hist"' + (id ? ' id="' + id + '"' : '') + '><summary>History log</summary>' + (ev.length ? '<ol>' + ev.map(function (e) { return '<li><span class="hd">' + formatUK(e.date) + '</span> ' + (e.html !== undefined ? e.html : esc(e.text)) + '</li>'; }).join('') + '</ol>' : '<p class="hint">No history.</p>') + '</details>';
+    return '<details class="hist"' + (id ? ' id="' + id + '"' : '') + '><summary>History log</summary>' + (ev.length ? '<ol>' + ev.map(function (e) { return '<li><span class="hd">' + formatUK(e.date) + '</span> ' + (e.html !== undefined ? e.html : esc(e.text)) + '</li>'; }).join('') + '</ol>' : '<p class="hint">None.</p>') + '</details>';
   }
   function invHistory(inv) {
     var ev = [{ date: inv.issueDate, html: (inv.approval && inv.approval.requestedBy ? 'Created' : 'Generated') + ' as ' + esc(inv.docType) + ' for ' + esc(inv.client.name) + ', ' + money(inv.totals.gross) + (inv.dn ? ', from delivery note ' + jumpBtn('deliveries', inv.dn) + ' (order ' + jumpBtn('orders', inv.order) + ')' : '') + '.' }].concat((inv.hist || []).map(function (e) { return { date: e.date, text: e.text }; }));
@@ -1446,7 +1453,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     var box = $(boxId); clearFieldErrs(key);
     if (!errs.length) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
-    box.innerHTML = '<strong>&#9888; Check ' + (errs.length === 1 ? 'this 1 thing' : 'these ' + errs.length + ' things') + '</strong><ul class="errlist">' + errs.map(function (e) {
+    box.innerHTML = '<strong>&#9888; Action needed: ' + (errs.length === 1 ? '1 thing' : errs.length + ' things') + ' to fix</strong><ul class="errlist">' + errs.map(function (e) {
       return '<li>' + (e.field && $(e.field) ? '<a href="#' + e.field + '" data-jump="' + e.field + '">' + esc(e.text) + '</a>' : esc(e.text)) + '</li>'; }).join('') + '</ul>';
     errs.forEach(function (e) {
       var f = e.field && $(e.field); if (!f || $('fe-' + e.field)) return;
@@ -1633,7 +1640,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       var pr = '<tr' + (S.edit === 'product|' + p.sku ? ' class="open"' : '') + '><td>' + thumb(p.image) + '</td><td>' + esc(p.sku) + '</td><td class="pname">' + esc(p.name) + '<span class="pcard"><span class="pill ' + (p.image ? 'home' : 'check') + '">' + (p.image ? 'Has image' : 'No image') + '</span><span class="pfact">' + esc(p.sku) + ' &middot; ' + money(p.pricePence) + ' &middot; ' + p.vatRate + '%</span></span></td><td>' + esc(p.category) + '</td><td>' + esc(p.size) + '</td><td>' + esc(p.colour) +
         '</td><td class="n">' + money(p.pricePence) + '</td><td class="n">' + p.vatRate + '%</td><td>' + (can('editProducts') ? editBtn('product|' + p.sku, p.name) : '') + '</td></tr>' + (S.edit === 'product|' + p.sku ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(p, catList), { label: 'Edit ' + p.name }) + '</td></tr>' : '');
       return pr;
-    }).slice(0, S.showAll || rows.length <= PAGE_N() ? rows.length : PAGE_N()).join('') || '<tr><td colspan="9">No products match.</td></tr>';
+    }).slice(0, S.showAll || rows.length <= PAGE_N() ? rows.length : PAGE_N()).join('') || '<tr><td colspan="9">None.</td></tr>';
     $('pAddWrap').innerHTML = can('editPrices') ? addBtn('addproduct', 'Add a product') : ''; $('impOpen').hidden = !can('editPrices');
     var cut = !S.showAll && rows.length > PAGE_N(), shownN = cut ? PAGE_N() : rows.length, ncat = cats.length - 1, fact = !!($('pSearch').value.trim() || (cur !== cats[0]) || kfOf('product'));
     $('pCount').textContent = 'Showing ' + shownN + ' of ' + S.products.length + ' products'; $('pMore').hidden = !cut; $('pClear').hidden = !fact; $('pLine').hidden = !(cut || fact);
@@ -1660,13 +1667,13 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     return (S.edit === add ? '<div class="arow open addrow">' + epanel(partyFields({ contact: '', email: '', terms: '30 days', country: '' }, true), { label: 'Add a ' + kind, save: 'Add ' + kind }) + '</div>' : '') +
       S.parties.filter(function (p) { return p.type === type && !(type === 'Customer' && kfOf('parties') === 'nocountry' && p.country); }).map(function (p) {
         var key = kind + '|' + p.id, warn = !p.country;
-        var facts = esc(p.contact) + ', ' + esc(p.email) + '. Pays in ' + esc(p.terms) + '. ' + (warn ? '<span class="sev problem warnline">&#9888; No country set. Add one to charge the right VAT.</span>' : esc(p.country) + '.') + (p.address ? '<span class="addr">' + p.address.split('|').map(function (x) { return esc(x); }).join(', ') + '</span>' : '');
+        var facts = esc(p.contact) + ', ' + esc(p.email) + '. Pays in ' + esc(p.terms) + '. ' + (warn ? '' : esc(p.country) + '.') + (p.address ? '<span class="addr">' + p.address.split('|').map(function (x) { return esc(x); }).join(', ') + '</span>' : '') + (warn ? (can('editClients') ? '<button type="button" class="sev warn warnline alertbtn" data-edit="' + esc(key) + '"><span class="hd">&#9888; Check: No country set</span><span class="dt">Add one to charge the right VAT.</span></button>' : '<div class="sev warn warnline"><span class="hd">&#9888; Check: No country set</span><span class="dt">The owner can change this.</span></div>') : '');
         return arow(key, '<b class="nm">' + esc(p.name) + '</b>', facts, editBtn(key, p.name), epanel(partyFields(p, false), { label: 'Edit ' + p.name }));
       }).join('');
   }
   function renderParties() {
     var nc = S.parties.filter(function (p) { return p.type === 'Customer'; }), miss = nc.filter(function (p) { return !p.country; });
-    $('cliH').textContent = 'Customers (' + nc.length + ')';
+    $('cliH').textContent = 'Customers';
     $('cliAddWrap').innerHTML = addBtn('addclient', 'Add a customer');
     $('cList').innerHTML = partyRows('Customer');
     kpiRow('cNeedsP', 'Customers summary', [{ tab: 'parties', clear: true, n: nc.length, label: 'Customers' }, { tab: 'parties', filter: 'nocountry', n: miss.length, label: 'No country', attn: true }], nc.length + ' customers, ' + miss.length + (miss.length === 1 ? ' customer' : ' customers') + ' with no country.');
@@ -1675,7 +1682,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
   }
   function renderSuppliers() {
     var ns = S.parties.filter(function (p) { return p.type === 'Supplier'; });
-    $('supH').textContent = 'Suppliers (' + ns.length + ')';
+    $('supH').textContent = 'Suppliers';
     $('supAddWrap').innerHTML = addBtn('addsupplier', 'Add a supplier');
     $('sList').innerHTML = partyRows('Supplier');
     kpiRow('sNeedsP', 'Suppliers summary', [{ tab: 'suppliers', clear: true, n: ns.length, label: 'Suppliers' }], ns.length + ' suppliers.');
@@ -1809,7 +1816,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
   function badMsg(t) { return '<span class="err">&#9888; ' + t + '</span>'; }
 
   function statusPill(st) {
-    var cls = { 'Generated': 'low', 'Sent': 'low', 'Part paid': 'low', 'Part credited': 'low', 'Overdue': 'check', 'Paid': 'home', 'Credited': 'export', 'Draft': 'low', 'Waiting for approval': 'check', 'Changes requested': 'check', 'Void': 'low', 'Withdrawn': 'low' }[st] || 'low', icon = { 'Overdue': '&#9888; ', 'Paid': '&#10003; ', 'Waiting for approval': '&#9888; ', 'Changes requested': '&#9888; ' }[st] || '';
+    var cls = { 'Generated': 'low', 'Sent': 'low', 'Part paid': 'low', 'Part credited': 'low', 'Overdue': 'low', 'Paid': 'home', 'Credited': 'export', 'Draft': 'low', 'Waiting for approval': 'low', 'Changes requested': 'low', 'Void': 'low', 'Withdrawn': 'low' }[st] || 'low', icon = { 'Paid': '&#10003; ' }[st] || '';
     return '<span class="pill ' + cls + '">' + icon + st + '</span>';
   }
   function renderStatuses() {
@@ -1900,7 +1907,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     if (S.cnResub) { var oldC = S.payments.filter(function (p) { return p.id === S.cnResub; })[0]; if (oldC) { c.id = oldC.id; c.hist = (oldC.hist || []).slice(); c.by = oldC.by || c.by; S.payments[S.payments.indexOf(oldC)] = c; histEv(c, 'Resubmitted for approval by ' + S.user.name + ', amount ' + money(c.amountPence) + '. Reason: ' + (c.reason || 'none given') + '.'); } else S.payments.push(c); }
     else S.payments.push(c);
     var inv = byNum(S.invoices, 'number', c.invoice); closeRowPanel(); S.secOpen = S.secOpen || {}; S.secOpen[c.pending ? 'cn-waiting' : 'cn-approved'] = true;
-    jumpTo('credits', c.id, okMsg((c.pending ? 'Credit note ' + (wasResub ? 'resubmitted' : 'requested') : 'Credit note ' + esc(c.id) + ' created') + ': credit amount ' + money(c.amountPence) + ' incl. VAT, of which VAT ' + money(c.vatPence) + ', against ' + esc(c.invoice) + '. ' + (c.pending ? 'It is waiting for the owner to approve it. It does not reduce the amount owed until then. ' : 'Approved by ' + esc(c.approval.by) + '. ') + 'The invoice is now ' + invoiceStatus(inv, S.payments, S.today) + '. Reason kept: ' + esc(c.reason)));
+    jumpTo('credits', c.id, okMsg(c.pending ? 'Credit note ' + (wasResub ? 'resubmitted' : 'requested') + '.' : 'Credit note ' + esc(c.id) + ' created.'));
   }
   function freeDelivery(inv) { S.deliveries.forEach(function (d) { if (d.invoice === inv.number) d.invoice = ''; }); }
   function doVoid() {
@@ -1909,7 +1916,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     res = voidInvoice(inv, S.payments, val('vWhy'), S.user.name, S.today);
     if (!res.ok) { showErrs('vChecks', 'void', 'before voiding', res.problems.map(function (t) { return { text: t, field: /reason|say why/i.test(t) ? 'vWhy' : '' }; }), true); return; }
     inv.void = res.void; freeDelivery(inv); closeRowPanel(); clearSaid(); renderAll();
-    logStat().innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(inv.number) + ' is void. Reason kept: ' + esc(res.void.reason) + '. It is left out of the reports.</span>';
+    logStat().innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(inv.number) + ' voided.</span>';
   }
   function renderApprovals() {
     var rows = [];
@@ -1941,7 +1948,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     var lk = lockProblem(S.reviews, inv.issueDate); if (lk) { $('apprStatus').innerHTML = '<span class="err">&#9888; Not approved. ' + esc(n) + ' is dated in a locked month, so request changes so the clerk can date it in an open month, or void it.</span>'; return; }
     inv.approval = { status: 'Approved', by: S.user.name, date: S.today, reasons: inv.approval.reasons, requestedBy: inv.approval.requestedBy, requestedOn: inv.approval.requestedOn };
     histEv(inv, 'Approved by ' + S.user.name + '.');
-    renderLog(); $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(n) + ' approved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. It is now in the reports and can be sent.</span>';
+    renderLog(); $('apprStatus').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(n) + ' approved.</span>';
   }
   var SB_MODES = {
     inv: { t: 'Request changes to INV', l: 'Reason for requesting changes', b: 'Request changes', own: 'approve' },
@@ -1989,7 +1996,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     var inv = byNum(S.invoices, 'number', n); if (!inv || !isSentBack(inv)) return;
     inv.approval = { status: 'Waiting', by: '', date: '', reasons: (inv.approval.reasons || []), requestedBy: S.user.name, requestedOn: S.today, reason: '' };
     histEv(inv, 'Resubmitted for approval by ' + S.user.name + ', with the owner\'s changes made.');
-    renderAll(); logStat().innerHTML = okMsg(esc(n) + ' resubmitted. It is waiting for the owner to approve it again.');
+    renderAll(); logStat().innerHTML = okMsg(esc(n) + ' resubmitted.');
   }
   $('apprBody').addEventListener('click', function (e) {
     var b = e.target.closest('[data-appr],[data-apprcn],[data-sb]'); if (!b) return;
@@ -2015,14 +2022,19 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       note = note.filter(function (x) { return !/^Sent /.test(x); });
       var meta = esc(inv.docType) + ' &middot; ' + (inv.sentAt ? 'sent ' + formatUK(inv.sentAt) + ' by ' + esc(inv.sentBy) : 'generated ' + formatUK(inv.issueDate));
       var ltr = inv.lines.map(function (l) { return '<tr><td>' + esc(l.sku) + '</td><td>' + l.qty + ' at ' + money(l.unitPence) + '</td><td class="n">' + money(l.listNet !== undefined ? l.listNet : l.net) + '</td></tr>' + (l.discountPence !== undefined ? '<tr><td colspan="2">' + (l.discountPence >= 0 ? 'Discount ' : 'Price increase ') + Math.abs(l.discountPct) + '%: ' + esc(l.discountReason) + '</td><td class="n">' + (l.discountPence >= 0 ? '-' : '') + money(Math.abs(l.discountPence)) + '</td></tr>' : ''); }).join('');
-      var sup = (S.deliveries.filter(function (d) { return d.number === inv.dn; })[0] || S.deliveries.filter(function (d) { return d.order === inv.order; }).sort(function (x, y) { return x.date < y.date ? 1 : -1; })[0] || {}).date || inv.issueDate;
+      var dnr = S.deliveries.filter(function (d) { return d.invoice === inv.number; })[0] || S.deliveries.filter(function (d) { return d.number === inv.dn; })[0] || S.deliveries.filter(function (d) { return d.order === inv.order; }).sort(function (x, y) { return (x.deliveredDate || x.date) < (y.deliveredDate || y.date) ? 1 : -1; })[0] || {}, sup = dnr.deliveredDate || dnr.date || inv.issueDate;
       var ltab = '<div class="invprev" data-invdoc="' + esc(inv.number) + '">' + renderInvoiceHtml(Object.assign({}, inv, { supplyDate: sup })) + '</div>';
       var mypay = S.payments.filter(function (p) { return p.invoice === inv.number && !p.pending; });
-      var payline = mypay.length ? '<p class="small stnote">Payments: ' + mypay.map(function (p) { return jumpBtn('record', p.id, p.id) + ' ' + money(p.amountPence) + ' on ' + formatUK(p.date); }).join(', ') + '. Record payments in Payments.</p>' : '';
+      var payline = mypay.length ? '<p class="small stnote">Payments: ' + mypay.map(function (p) { return jumpBtn('record', p.id, p.id) + ' ' + money(p.amountPence) + ' on ' + formatUK(p.date); }).join(', ') + '.</p>' : '';
       var ptools = inv.void ? '' : '<div class="itools"><button type="button" class="small ibtn" data-print="1" aria-label="Print ' + esc(inv.number) + '"><span aria-hidden="true">&#9113;</span> Print</button><button type="button" class="small ibtn" data-print="1" aria-label="Save ' + esc(inv.number) + ' as PDF"><span aria-hidden="true">&#8681;</span> Save PDF</button>' + (isHeld(inv) ? '' : '<button type="button" class="small ibtn" data-drive="' + esc(inv.number) + '">Save PDF to Drive</button><button type="button" class="small ibtn" data-gdraft="' + esc(inv.number) + '">Make Gmail draft</button>') + more + '</div>';
       var decide = btn ? '<div class="decide btnrow-inline">' + btn.replace('class="small"', 'class="small primary"') + '</div>' : '';
-      var row = wrow(inv.number, ' data-inv="' + esc(inv.number) + '"' + (S.rowPanel && S.rowPanel.inv === inv.number ? ' open' : ''), inv.number, formatUK(inv.issueDate), inv.client.name, money(inv.totals.gross), (st === 'Overdue' && allowed('overdue') ? '<span class="pill check" data-fixtab="overdue" role="link" tabindex="0" title="Open Credit control">&#9888; Overdue</span>' : statusPill(st)),
+      var row = wrow(inv.number, ' data-inv="' + esc(inv.number) + '"' + (S.rowPanel && S.rowPanel.inv === inv.number ? ' open' : ''), inv.number, formatUK(inv.issueDate), inv.client.name, money(inv.totals.gross), statusPill(st),
         '<p class="meta lmeta">' + meta + '</p>' + chainHtml('invoice', inv) + ptools + ltab + note.map(function (x) { return '<p class="small stnote">' + x + '</p>'; }).join('') + payline + decide + rowPanelHtml(inv) + invHistory(inv));
+      if (!inv.void) {
+        if (st === 'Overdue') { var dl = daysBetween(inv.dueDate, S.today); row += chkLine('overdue ' + dl + (dl === 1 ? ' day' : ' days'), 'data-fixtab="overdue"', allowed('overdue')); }
+        else if (st === 'Waiting for approval') row += chkLine('waiting for approval', 'data-openrow="' + esc(inv.number) + '"', can('approve'));
+        else if (st === 'Changes requested') row += chkLine('changes requested', 'data-openrow="' + esc(inv.number) + '"', can('issueInvoice'));
+      }
       return { row: row, st: st, closed: closed };
   }
   function logRange() {
@@ -2044,9 +2056,22 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     kpiRow('lNeeds', 'Invoices summary', [{ tab: 'log', sec: 'sec-log-generated', n: sec.generated.length, label: 'Generated', attn: true }, { tab: 'log', sec: 'sec-log-sent', n: sec.sent.length, label: 'Sent' }, { tab: 'log', sec: 'sec-log-overdue', n: sec.overdue.length, label: 'Overdue', attn: true }, { tab: 'log', sec: 'sec-log-paid', n: sec.paid.length, label: 'Paid' }], (probs.length ? '&#9888; Check the invoice numbers: ' + esc(probs[0].type + ' ' + probs[0].number) + '. Put the missing line back.' : money(net) + ' excl. VAT across ' + nInv + (nInv === 1 ? ' invoice' : ' invoices') + ' in ' + esc(rg.label) + ': ' + sec.generated.length + ' generated, ' + sec.sent.length + ' sent, ' + sec.overdue.length + ' overdue, ' + sec.paid.length + ' paid.'));
   }
   /* ---------- Sales work screens: Quotes and Invoices ---------- */
+  function payChk(inv, st, row) { if (st !== 'Overdue') return row; var dl = daysBetween(inv.dueDate, S.today); return row + chkLine('overdue ' + dl + (dl === 1 ? ' day' : ' days'), 'data-fixtab="overdue"', allowed('overdue')); }
   function wrow(key, attrs, no, date, client, total, pill, body) {
     return '<details class="lrow wrow" data-wk="' + esc(key) + '"' + attrs + (S.wopen && S.wopen[key] ? ' open' : '') + '><summary><span class="lno">' + esc(no) + '</span><span class="ldate">' + date + '</span><span class="lcl">' + esc(client) + '</span><span class="ltot">' + total + '</span><span class="lst">' + pill + '</span></summary>' + body + '</details>';
   }
+  /* A Check sentence under a row: links to where it is fixed, or names who can fix it */
+  function chkLine(text, fix, ok) {
+    var hd = '<span class="hd">&#9888; Check: ' + esc(text) + '</span>';
+    if (ok && fix) return '<div class="rowchk"><button type="button" class="sev warn alertbtn" ' + fix + '>' + hd + '</button></div>';
+    return '<div class="rowchk"><div class="sev warn" role="note">' + hd + '<span class="dt">The owner can change this.</span></div></div>';
+  }
+  function openRowTo(key) {
+    var d = document.querySelector('details.wrow[data-wk="' + key + '"]'); if (!d) return;
+    S.wopen = S.wopen || {}; document.querySelectorAll('#main details.wrow[open]').forEach(function (o) { if (o !== d) { o.open = false; S.wopen[o.getAttribute('data-wk')] = false; } });
+    var sec = d.closest('details.statsec'); if (sec) sec.open = true; d.open = true; S.wopen[key] = true; d.scrollIntoView({ block: 'center' }); var sm = d.querySelector('summary'); if (sm) sm.focus();
+  }
+  document.getElementById('main').addEventListener('click', function (e) { var f = e.target.closest && e.target.closest('[data-openrow]'); if (f) { e.preventDefault(); openRowTo(f.getAttribute('data-openrow')); } });
   document.getElementById('main').addEventListener('toggle', function (e) { var d = e.target; if (d.classList && d.classList.contains('wrow')) { S.wopen = S.wopen || {}; S.wopen[d.getAttribute('data-wk')] = d.open; } }, true);
   function fixTab(e) { var f = e.target.closest && e.target.closest('[data-fixtab]'); if (!f) return false; e.preventDefault(); e.stopPropagation(); showTab(f.getAttribute('data-fixtab')); return true; }
   document.getElementById('main').addEventListener('click', fixTab, true);
@@ -2087,7 +2112,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
   });
   document.getElementById('main').addEventListener('click', function (e) {
     var b = e.target.closest('[data-drive],[data-gdraft]'); if (!b) return; var inv = byNum(S.invoices, 'number', b.getAttribute('data-drive') || b.getAttribute('data-gdraft')); if (!inv) return;
-    logStat().innerHTML = b.hasAttribute('data-drive') ? 'Saved ' + esc(inv.number) + '.pdf to your invoices folder in Drive.' : 'Draft created in Gmail for ' + esc(inv.client.name) + ' (' + esc(inv.client.email) + ') with the PDF attached. Open Gmail to read it and press Send. The invoice is not marked as sent: choose Mark as sent when it goes out.';
+    logStat().innerHTML = b.hasAttribute('data-drive') ? 'Saved ' + esc(inv.number) + '.pdf to Drive.' : 'Gmail draft created.';
   });
 
   /* ---------- 4. cash flow ---------- */
@@ -2163,6 +2188,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     $('cNeeds').className = 'card needs';
     var canFix = can('editCash');
     var box = function (kind, head, detail, go) {
+      head = String(head).replace(/-£/g, '-\u2060£'); detail = detail && String(detail).replace(/-£/g, '-\u2060£');
       var inner = '<span class="hd">&#9888; ' + (kind === 'warn' ? 'Check: ' : 'Action needed: ') + head + '</span>' + (detail ? '<span class="dt">' + detail + '</span>' : '');
       if (go && (canFix || /^goto\|/.test(go))) return '<button type="button" class="sev ' + kind + ' alertbtn" data-alert="' + esc(go) + '">' + inner + '</button>';
       return '<div class="sev ' + kind + '" role="note">' + inner.replace('</span>', '</span>') + (go && !canFix && !/^goto\|/.test(go) ? '<span class="dt">The owner can change this.</span>' : '') + '</div>';
@@ -2190,10 +2216,10 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       var lines = [['Cash from customers', w.customers], ['Other receipts', w.otherIn], ['Total receipts', w.receipts], ['Payments to suppliers', w.suppliers], ['Overdue supplier bills', w.overdueOut], ['VAT', w.vat], ['Other payments', w.otherOut], ['Total payments', w.payments], ['Net cash flow', w.net], ['Opening bank balance', w.opening], ['Closing bank balance', w.closing]];
       return '<div class="wkcard' + (below && below.index === w.index ? ' lowwk' : '') + '"><h3>' + (by === 'week' ? 'Week ' + (w.index + 1) + ': ' + esc(weekLabel(w)) : esc(cashColHead(w))) + '</h3><dl>' + lines.map(function (l) { return '<div><dt>' + l[0] + '</dt><dd' + (l[1] < 0 ? ' class="neg"' : '') + '>' + pounds(l[1]) + '</dd></div>'; }).join('') + '</dl></div>';
     }).join('');
-    out.push('<div class="wk-cards">' + det('weeks', 'By ' + noun[0] + ' (' + W.length + ')', !!S.open.weeks, cards) + '</div>');
+    out.push('<div class="wk-cards">' + det('weeks', 'By ' + noun[0] + ' <span class="cnt">(' + W.length + ')</span>', !!S.open.weeks, cards) + '</div>');
     var rowName = function (t) { return t.cat === 'customers' ? 'Cash from customers' : t.cat === 'suppliers' ? 'Payments to suppliers' : t.cat === 'overdue' ? 'Overdue supplier bills' : t.cat === 'vat' ? 'VAT' : t.kind === 'in' ? 'Other receipts' : 'Other payments'; };
     var exp = all.filter(function (x) { return !x.paid && x.due >= r.from && x.due <= r.to; }).sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
-    out.push(det('items', 'Expected receipts and payments (' + exp.length + ')', !!S.open.items, '<div class="paidlist">' + (exp.map(function (x) { return '<div class="small muted">' + formatUK(x.due, true) + '</div>' + itemHtml(Object.assign({}, x, { paid: false, label: labelFor(x) })); }).join('') || '<p class="small muted">None.</p>') + '</div>'));
+    out.push(det('items', 'Expected receipts and payments <span class="cnt">(' + exp.length + ')</span>', !!S.open.items, '<div class="paidlist">' + (exp.map(function (x) { return '<div class="small muted">' + formatUK(x.due, true) + '</div>' + itemHtml(Object.assign({}, x, { paid: false, label: labelFor(x) })); }).join('') || '<p class="small muted">None.</p>') + '</div>'));
     // supplier invoices
     var sb = '<div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody>';
     S.bills.forEach(function (b) {
@@ -2211,8 +2237,8 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       '<div class="field"><label for="bDate">Invoice date</label><input type="date" lang="en-GB" id="bDate" value="' + esc(d.date) + '"></div>' +
       '<div class="field"><label for="bDue">Due date</label><input type="date" lang="en-GB" id="bDue" value="' + esc(d.due) + '"></div></div>' +
       '<div class="btnrow two"><button type="submit" class="primary">Add supplier invoice</button></div></form>';
-    out.push(det('sup', 'Supplier invoices (' + S.bills.length + (checks.length ? ', ' + checks.length + ' to check' : '') + ')', !!S.open.sup || S.billErr.length > 0, sb));
-    out.push(det('paid', 'Marked as paid (' + paid.length + ')', !!S.open.paid, '<div class="paidlist">' + (paid.map(function (x) { return itemHtml(x); }).join('') || '<p class="small muted">None yet.</p>') + '</div>'));
+    out.push(det('sup', 'Supplier invoices <span class="cnt">(' + S.bills.length + (checks.length ? ', ' + checks.length + ' to check' : '') + ')</span>', !!S.open.sup || S.billErr.length > 0, sb));
+    out.push(det('paid', 'Marked as paid <span class="cnt">(' + paid.length + ')</span>', !!S.open.paid, '<div class="paidlist">' + (paid.map(function (x) { return itemHtml(x); }).join('') || '<p class="small muted">None yet.</p>') + '</div>'));
     $('cashBody').innerHTML = out.join('');
     showErrs('billChecks', 'bill', 'before adding the supplier invoice', S.billErr.map(function (t) { return { text: t, field: mapField([[/reference/i, 'bRef'], [/VAT/, 'bVat'], [/total|amount/i, 'bAmt'], [/due date/i, 'bDue'], [/invoice date/i, 'bDate']], t, 'bRef') }; }));
     labelCells($('cashBody'));
@@ -2362,8 +2388,8 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     var st = invoiceStatus(inv, S.payments, S.today), open = S.rowPanel && S.rowPanel.kind === 'pay' && S.rowPanel.inv === inv.number;
     var owed = outstandingPence(inv, S.payments);
     var btn = can('recordPayment') ? '<button type="button" class="small primary" data-payopen="' + esc(inv.number) + '" aria-label="Record payment for ' + esc(inv.number) + '" aria-expanded="' + (open ? 'true' : 'false') + '">Record payment</button>' : '<span class="lockwhy">Only the clerk or owner records payments.</span>';
-    return wrow('pay-' + inv.number, ' data-inv="' + esc(inv.number) + '"' + (open ? ' open' : ''), inv.number, formatUK(inv.issueDate), inv.client.name, money(owed), statusPill(st),
-      '<p class="meta lmeta">' + esc(inv.docType) + ' &middot; generated ' + formatUK(inv.issueDate) + ' &middot; due ' + formatUK(inv.dueDate) + ' &middot; ' + money(owed) + ' still owed of ' + money(inv.totals.gross) + '</p><div class="decide btnrow-inline">' + btn + '</div>' + (open ? rowPanelHtml(inv) : ''));
+    return payChk(inv, st, wrow('pay-' + inv.number, ' data-inv="' + esc(inv.number) + '"' + (open ? ' open' : ''), inv.number, formatUK(inv.issueDate), inv.client.name, money(owed), statusPill(st),
+      '<p class="meta lmeta">' + esc(inv.docType) + ' &middot; generated ' + formatUK(inv.issueDate) + ' &middot; due ' + formatUK(inv.dueDate) + ' &middot; ' + money(owed) + ' still owed of ' + money(inv.totals.gross) + '</p><div class="decide btnrow-inline">' + btn + '</div>' + (open ? rowPanelHtml(inv) : '')));
   }
   function renderPay() {
     renderPer('pay');
@@ -2373,12 +2399,12 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     var pastP = (function () { var r = perRange('pay'); return r.ok && r.to < S.today; })();
     kpiRow('rNeeds', 'Payments summary', [{ tab: 'record', sec: 'payListSec', clear: true, n: open.length, label: 'Still owed' }, { tab: 'record', sec: 'payDet', n: list.length, label: 'Payments' }],
       money(sumOwed(open)) + ' owed across ' + open.length + (open.length === 1 ? ' unpaid invoice' : ' unpaid invoices') + (pastP ? ' issued up to ' + formatUK(perRange('pay').to) + '.' : ': ' + money(sumOwed(open.filter(function (i) { return late.indexOf(i) < 0; }))) + ' current, ' + money(sumOwed(late)) + ' overdue.'));
-    $('payListH').textContent = 'Unpaid invoices (' + open.length + ')';
+    $('payListH').textContent = 'Unpaid invoices';
     $('payList').innerHTML = open.map(payRowHtml).join('') || '<p class="hint">None.</p>';
     $('payBody').innerHTML = list.map(function (p) {
       return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.invoice) + '</td><td>' + formatUK(p.date) + '</td><td class="n">' + money(p.amountPence) + '</td><td>' + esc(p.method) + '</td></tr>';
     }).join('');
-    $('paySum').textContent = 'Payments (' + list.length + ')';
+    $('paySum').innerHTML = 'Payments <span class="cnt">(' + list.length + ')</span>';
     labelCells($('p-record')); updateDateWords();
   }
   function openPay(n) {
@@ -2442,7 +2468,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
   });
   $('draftRem').addEventListener('click', function () {
     var r = S.reminder && reminderFor(S.reminder); if (!r) return;
-    $('remStatus').innerHTML = '<span style="color:var(--good)">&#10003; Draft created in Gmail for ' + esc(r.inv.client.name) + ' (' + esc(r.inv.client.email) + '). Not logged as chased yet. Open Gmail, press Send, then choose Mark chase as sent.</span>';
+    $('remStatus').innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created.</span>';
   });
   $('sentRem').addEventListener('click', function () {
     var r = S.reminder && reminderFor(S.reminder); if (!r) return;
@@ -2460,7 +2486,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     if (e.target.id === 'packDraft') {
       if (!can('emailPack')) { showDenied('pack'); return; }
       var todo = $('packBody').querySelectorAll('.pill.check').length;
-      $('packStatus').setAttribute('data-done', '1'); $('packStatus').innerHTML = '<span style="color:var(--good)">&#10003; Draft created in Gmail for ' + (isAcct() ? 'hannah.linden@example.com' : 'r.patel@example.com') + ' with the ' + $('packBody').rows.length + ' items listed' + (todo ? ', ' + todo + ' marked Check' : '') + '</span>';
+      $('packStatus').setAttribute('data-done', '1'); $('packStatus').innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created.</span>';
     }
     if (e.target.id === 'packDownload') {
       if (!can('downloadPack')) { showDenied('pack'); return; }
@@ -2477,8 +2503,8 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
   /* ---------- quotes, orders and delivery notes ---------- */
   function clientName(id) { var c = ctx().clients.filter(function (x) { return x.id === id; })[0]; return c ? c.name : ''; }
   function quoteTotal(q) { try { return buildInvoice({ clientId: q.clientId, issueDate: q.date, lines: q.lines }, ctx(), q.id).totals.gross; } catch (x) { return 0; } }
-  var QPILL = { Draft: 'low', Sent: 'low', Accepted: 'home', Declined: 'low', Expired: 'check' };
-  var OPILL = { 'Open': 'low', 'Part delivered': 'check', 'Delivered': 'check', 'Invoiced': 'home', 'Cancelled': 'low' };
+  var QPILL = { Draft: 'low', Sent: 'low', Accepted: 'home', Declined: 'low', Expired: 'low' };
+  var OPILL = { 'Open': 'low', 'Part delivered': 'low', 'Delivered': 'low', 'Invoiced': 'home', 'Cancelled': 'low' };
   var DPILL = { 'Ready to despatch': 'low', 'Delivered': 'home' };
   function newDocForm() { return { clientId: '', lines: [{ sku: '', qty: '' }, { sku: '', qty: '' }] }; }
   function docForm(k) { return k === 'q' ? (S.qform || (S.qform = newDocForm())) : (S.oform || (S.oform = newDocForm())); }
@@ -2535,8 +2561,8 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       var body = '<p class="meta lmeta">Valid until ' + formatUK(q.validUntil) + '</p>' + chainHtml('quote', q) + (b ? lineTable(b) : '') + (act ? '<div class="decide btnrow-inline">' + act.replace('class="small"', 'class="small primary"') + '</div>' : '') + histHtml(qev);
       rows[st.toLowerCase()].push(wrow(q.id, ' data-quote="' + esc(q.id) + '"', qNo(q), formatUK(q.date), clientName(q.clientId), money(quoteTotal(q)), '<span class="pill ' + QPILL[st] + '">' + (st === 'Expired' ? '&#9888; ' : '') + st + '</span>', body));
     });
-    kpiRow('qNeeds', 'Quotes summary', [{ tab: 'quotes', sec: 'sec-q-draft', n: rows.draft.length, label: 'Draft' }, { tab: 'quotes', sec: 'sec-q-sent', n: rows.sent.length, label: 'Sent' }, { tab: 'quotes', sec: 'sec-q-accepted', n: rows.accepted.length, label: 'Accepted', attn: toOrder > 0 }, { tab: 'quotes', sec: 'sec-q-declined', n: rows.declined.length, label: 'Declined' }, { tab: 'quotes', sec: 'sec-q-expired', n: rows.expired.length, label: 'Expired', attn: true }], rows.sent.length ? money(openP) + ' waiting for an answer across ' + rows.sent.length + (rows.sent.length === 1 ? ' sent quote.' : ' sent quotes.') : 'No quotes are waiting for an answer.');
-    $('qList').innerHTML = secList('q', [['draft', 'Draft'], ['sent', 'Sent'], ['accepted', 'Accepted'], ['declined', 'Declined'], ['expired', 'Expired']].map(function (x) { return { key: x[0], label: x[1], rows: rows[x[0]], empty: 'None.' + x[0] + ' quotes in this period.' }; }));
+    kpiRow('qNeeds', 'Quotes summary', [{ tab: 'quotes', sec: 'sec-q-draft', n: rows.draft.length, label: 'Draft' }, { tab: 'quotes', sec: 'sec-q-sent', n: rows.sent.length, label: 'Sent' }, { tab: 'quotes', sec: 'sec-q-accepted', n: rows.accepted.length, label: 'Accepted', attn: toOrder > 0 }, { tab: 'quotes', sec: 'sec-q-declined', n: rows.declined.length, label: 'Declined' }, { tab: 'quotes', sec: 'sec-q-expired', n: rows.expired.length, label: 'Expired', attn: true }], rows.sent.length ? money(openP) + ' waiting for an answer across ' + rows.sent.length + (rows.sent.length === 1 ? ' sent quote.' : ' sent quotes.') : 'None waiting for an answer.');
+    $('qList').innerHTML = secList('q', [['draft', 'Draft'], ['sent', 'Sent'], ['accepted', 'Accepted'], ['declined', 'Declined'], ['expired', 'Expired']].map(function (x) { return { key: x[0], label: x[1], rows: rows[x[0]], empty: 'None.' }; }));
     labelCells($('p-quotes'));
   }
   function qsave() {
@@ -2544,7 +2570,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     var n = 1; S.quotes.forEach(function (q) { var m = /^QD-(\d+)$/.exec(q.id); if (m) n = Math.max(n, +m[1] + 1); });
     var q = { id: 'QD-' + n, number: '', clientId: f.clientId, date: S.today, validUntil: addDays(S.today, 30), status: 'Draft', order: '', lines: cleanLines(f) };
     S.quotes.push(q); S.qOpen = false; S.qform = null; S.secOpen = S.secOpen || {}; S.secOpen['q-draft'] = true; renderAll();
-    $('qStatus').innerHTML = okMsg('Quote saved as a draft, valid until ' + formatUK(q.validUntil) + '. It gets its number when you mark it as sent.');
+    $('qStatus').innerHTML = okMsg('Quote saved.');
   }
   $('qNew').addEventListener('click', function () { if (!can('quotes')) { showDenied('quotes'); return; } S.qOpen = true; S.qform = newDocForm(); renderQuotes(); var c = $('qc'); if (c) c.focus(); });
   docFormEvents('q', $('p-quotes'), renderQuotes, 'qNew');
@@ -2557,11 +2583,11 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     if (a === 'send') {
       if (!q.number) q.number = nextQuoteNumber(S.quotes, +S.today.slice(0, 4));
       q.status = 'Sent'; q.sentAt = S.today; q.sentBy = S.user.name; S.secOpen['q-sent'] = true; S.wopen = S.wopen || {}; S.wopen[q.id] = true;
-      renderQuotes(); $('qStatus').innerHTML = okMsg('Quote ' + esc(q.number) + ' marked as sent on ' + formatUK(S.today) + ' by ' + esc(S.user.name) + '. It is valid until ' + formatUK(q.validUntil) + '.'); return;
+      renderQuotes(); $('qStatus').innerHTML = okMsg('Quote ' + esc(q.number) + ' marked as sent.'); return;
     }
     if (a === 'accept') { q.status = 'Accepted'; q.decidedAt = S.today; S.secOpen['q-accepted'] = true; $('qStatus').innerHTML = okMsg('Quote ' + esc(q.number) + ' accepted.'); }
     if (a === 'decline') { q.status = 'Declined'; q.decidedAt = S.today; S.secOpen['q-declined'] = true; $('qStatus').innerHTML = okMsg('Quote ' + esc(q.number) + ' marked as declined.'); }
-    if (a === 'reopen') { histEv(q, 'Reopened as a draft by ' + S.user.name + ' (was ' + q.status.toLowerCase() + '). It keeps its number ' + q.number + '.'); q.status = 'Draft'; q.validUntil = addDays(S.today, 30); delete q.sentAt; delete q.sentBy; delete q.decidedAt; S.secOpen['q-draft'] = true; $('qStatus').innerHTML = okMsg('Quote ' + esc(q.number) + ' reopened as a draft by ' + esc(S.user.name) + ', valid until ' + formatUK(q.validUntil) + '. Mark it as sent when it goes out again.'); }
+    if (a === 'reopen') { histEv(q, 'Reopened as a draft by ' + S.user.name + ' (was ' + q.status.toLowerCase() + '). It keeps its number ' + q.number + '.'); q.status = 'Draft'; q.validUntil = addDays(S.today, 30); delete q.sentAt; delete q.sentBy; delete q.decidedAt; S.secOpen['q-draft'] = true; $('qStatus').innerHTML = okMsg('Quote ' + esc(q.number) + ' reopened as a draft.'); }
     renderQuotes();
   });
 
@@ -2575,7 +2601,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     var errs = checkInvoice({ clientId: q.clientId, issueDate: S.today, lines: q.lines }, ctx());
     if (errs.length) { $('qStatus').innerHTML = badMsg('Not turned into an order. No number was used. ' + esc(errs[0].text)); return; }
     var o = createOrder({ clientId: q.clientId, lines: q.lines }, q.number); q.order = o.number;
-    jumpTo('orders', o.number, okMsg('Order ' + esc(o.number) + ' created from quote ' + esc(q.number) + '. It is Open until a delivery note is made.'));
+    jumpTo('orders', o.number, okMsg('Order ' + esc(o.number) + ' created from quote ' + esc(q.number) + '.'));
   }
   function osave() {
     var f = S.oform; if (docFormErrs('o')) return;
@@ -2614,7 +2640,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
         '</div><div class="btnrow two"><button type="button" class="primary" data-oa="cancelsave" data-o="' + esc(o.number) + '">' + (hasDn ? 'Cancel the rest' : 'Cancel order') + '</button><button type="button" data-oa="close">Keep the order</button></div></div>';
     }
     var body = '<p class="meta lmeta">Ordered ' + formatUK(o.date) + '</p>' + chainHtml('order', o) + tbl + note + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + panel + histHtml(orderEvents(o));
-    return wrow(o.number, ' data-order="' + esc(o.number) + '"' + (open ? ' open' : ''), o.number, formatUK(o.date), o.client.name, b ? money(b.totals.gross) : '–', '<span class="pill ' + OPILL[st] + '">' + (st === 'Delivered' ? '&#9888; ' : '') + st + '</span>', body);
+    return wrow(o.number, ' data-order="' + esc(o.number) + '"' + (open ? ' open' : ''), o.number, formatUK(o.date), o.client.name, b ? money(b.totals.gross) : '–', '<span class="pill ' + OPILL[st] + '">' + st + '</span>', body) + (st === 'Delivered' ? chkLine('delivered, not invoiced', 'data-fixtab="deliveries"', can('issueInvoice')) : '');
   }
   function renderOrders() {
     renderPer('o');
@@ -2624,7 +2650,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     var todo = rows.open.length + rows.part.length;
     kpiRow('ordNeeds', 'Orders summary', [{ tab: 'orders', sec: 'sec-o-open', n: rows.open.length, label: 'Open' }, { tab: 'orders', sec: 'sec-o-part', n: rows.part.length, label: 'Part delivered', attn: true }, { tab: 'orders', sec: 'sec-o-delivered', n: rows.delivered.length, label: 'Delivered' }, { tab: 'orders', sec: 'sec-o-invoiced', n: rows.invoiced.length, label: 'Invoiced' }, { tab: 'orders', sec: 'sec-o-cancelled', n: rows.cancelled.length, label: 'Cancelled' }],
       todo ? todo + (todo === 1 ? ' order is' : ' orders are') + ' waiting to be delivered.' : 'Every order in this period has been delivered or cancelled.');
-    $('oList').innerHTML = secList('o', [['open', 'Open'], ['part', 'Part delivered'], ['delivered', 'Delivered'], ['invoiced', 'Invoiced'], ['cancelled', 'Cancelled']].map(function (x) { return { key: x[0], label: x[1], rows: rows[x[0]], empty: 'None.' + x[1].toLowerCase() + ' orders in this period.' }; }));
+    $('oList').innerHTML = secList('o', [['open', 'Open'], ['part', 'Part delivered'], ['delivered', 'Delivered'], ['invoiced', 'Invoiced'], ['cancelled', 'Cancelled']].map(function (x) { return { key: x[0], label: x[1], rows: rows[x[0]], empty: 'None.' }; }));
     labelCells($('p-orders')); updateDateWords();
   }
   $('p-orders').addEventListener('input', function (e) {
@@ -2642,7 +2668,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       var input = { lines: orderRemaining(o, S.deliveries).filter(function (r) { return r.remaining > 0; }).map(function (r, i) { return { sku: r.sku, qty: $('dq' + i).value }; }) }, errs = checkDelivery(o, S.deliveries, input);
       if (errs.length) { var rems = orderRemaining(o, S.deliveries).filter(function (r) { return r.remaining > 0; }); showErrs('dnChecks', 'dn', 'before creating the delivery note', errs.map(function (x) { var k = rems.map(function (r) { return r.sku; }).indexOf(x.sku); return { text: x.text, field: k >= 0 ? 'dq' + k : 'dq0' }; }), true); return; }
       var d = buildDelivery(o, input, nextDocNumber('DN', +S.today.slice(0, 4), S.deliveries.map(function (x) { return x.number; })), S.today); S.deliveries.push(d); S.oPanel = null;
-      jumpTo('deliveries', d.number, okMsg('Delivery note ' + esc(d.number) + ' created for order ' + esc(o.number) + '. It is Ready to despatch.')); return;
+      jumpTo('deliveries', d.number, okMsg('Delivery note ' + esc(d.number) + ' created.')); return;
     }
     if (a === 'cancelsave') {
       var why = $('oWhy').value.trim(); if (!why) { showErrs('ocChecks', 'oc', 'before cancelling', [{ text: 'Enter a reason for cancelling the order.', field: 'oWhy' }], true); return; }
@@ -2650,10 +2676,10 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       if (hasDn) {
         var cut = []; o.lines.forEach(function (l) { var done = orderLineDone(o, S.deliveries, l.sku); if (done < l.qty) cut.push((l.qty - done) + ' x ' + l.sku); l.qty = done; });
         o.lines = o.lines.filter(function (l) { return l.qty > 0; }); histEv(o, 'The rest of the order was cancelled by ' + S.user.name + ' (' + cut.join(', ') + '). Reason: ' + why);
-        S.oPanel = null; S.oWhy = ''; renderAll(); $('oStatus').innerHTML = okMsg('The undelivered quantity on ' + esc(o.number) + ' is cancelled. What was delivered stays on the order.');
+        S.oPanel = null; S.oWhy = ''; renderAll(); $('oStatus').innerHTML = okMsg('Order ' + esc(o.number) + ' cancelled for the undelivered quantity.');
       } else {
         o.cancelled = { date: S.today, by: S.user.name, reason: why }; S.oPanel = null; S.oWhy = ''; S.secOpen = S.secOpen || {}; S.secOpen['o-cancelled'] = true; renderAll();
-        $('oStatus').innerHTML = okMsg('Order ' + esc(o.number) + ' cancelled. It keeps its number and shows under Cancelled.');
+        $('oStatus').innerHTML = okMsg('Order ' + esc(o.number) + ' cancelled.');
       }
     }
   });
@@ -2676,7 +2702,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       if (del) ev.push({ date: d.deliveredDate, text: 'Marked as delivered. Received by ' + d.receivedBy + '.' });
       if (inv) ev.push({ date: inv.issueDate, html: 'Invoice ' + jumpBtn('log', inv.number) + ' generated from this delivery note.' });
       var body = '<p class="meta lmeta">' + meta + '</p>' + chainHtml('delivery', d) + tbl + (d.invoice ? '<p class="small stnote">Invoiced on ' + jumpBtn('log', d.invoice) + '.</p>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + panel + histHtml(ev);
-      rows[del ? 'delivered' : 'ready'].push(wrow(d.number, ' data-dn="' + esc(d.number) + '"' + (open ? ' open' : ''), d.number, formatUK(d.date), d.client.name, items + (items === 1 ? ' item' : ' items'), '<span class="pill ' + DPILL[d.status] + '">' + d.status + '</span>', body));
+      rows[del ? 'delivered' : 'ready'].push(wrow(d.number, ' data-dn="' + esc(d.number) + '"' + (open ? ' open' : ''), d.number, formatUK(d.date), d.client.name, items + (items === 1 ? ' item' : ' items'), '<span class="pill ' + DPILL[d.status] + '">' + d.status + '</span>', body) + (del && !d.invoice ? chkLine('delivered, not invoiced', 'data-openrow="' + esc(d.number) + '"', can('issueInvoice')) : ''));
     });
     kpiRow('delNeeds', 'Deliveries summary', [{ tab: 'deliveries', sec: 'sec-d-ready', n: rows.ready.length, label: 'Ready to despatch', attn: true }, { tab: 'deliveries', sec: 'sec-d-delivered', n: rows.delivered.length, label: 'Delivered' }],
       rows.ready.length + ' ready to despatch, ' + rows.delivered.length + ' delivered.' + (wait ? ' ' + wait + ' waiting to be invoiced.' : ''));
@@ -2702,7 +2728,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
   /* the invoice is never typed: it copies the delivery note's client and lines, with prices from the product list */
   function generateInvoice(d) {
     if (!can('issueInvoice')) { showDenied('deliveries'); return; }
-    var c = ctx(), input = invoiceInputFromDelivery(d, S.today), errs = checkInvoice(input, c), lk = lockProblem(S.reviews, S.today);
+    var c = ctx(), input = invoiceInputFromDelivery(d, S.today, S.orders.filter(function (o) { return o.number === d.order; })[0]), errs = checkInvoice(input, c), lk = lockProblem(S.reviews, S.today);
     if (d.invoice) { $('dStatus').innerHTML = badMsg('Not generated. ' + esc(d.number) + ' is already on ' + esc(d.invoice) + '.'); return; }
     if (errs.length || lk) { $('dStatus').innerHTML = badMsg('Not generated. No number was used. ' + esc(errs.length ? errs[0].text : lk)); return; }
     var year = +S.today.slice(0, 4), next = nextInvoiceNumber(year, S.counters[year] || 0, S.invoices.map(function (i) { return i.number; })), inv = buildInvoice(input, c, next.number), why = approvalReasons(inv, S.settings);
@@ -2710,11 +2736,11 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     if (why.length && can('approve')) inv.approval = { status: 'Approved', by: S.user.name, date: S.today, reasons: why, requestedBy: S.user.name };
     else if (why.length) { inv.approval = { status: 'Waiting', by: '', date: '', reasons: why, requestedBy: S.user.name, requestedOn: S.today }; histEv(inv, 'Asked the owner to approve it (' + S.user.name + '): ' + why.join('; ')); }
     S.invoices.push(inv); S.counters[year] = next.seq; d.invoice = inv.number;
-    jumpTo('log', inv.number, okMsg('Invoice ' + esc(inv.number) + ' generated from ' + esc(d.number) + ' (' + esc(inv.docType) + ') for ' + esc(inv.client.name) + ': ' + money(inv.totals.gross) + '. Due ' + formatUK(inv.dueDate) + '. ' + (isWaiting(inv) ? 'It is waiting for the owner to approve it (' + esc(why.join('; ')) + '). It cannot be sent until then.' : 'Not sent yet: choose Mark as sent when it goes out.')));
+    jumpTo('log', inv.number, okMsg('Invoice ' + esc(inv.number) + ' generated.'));
   }
 
   /* ---------- credit notes: their own section. They are asked for from an invoice and approved here ---------- */
-  var CPILL = { 'Waiting for approval': 'check', 'Changes requested': 'check', 'Approved': 'home', 'Declined': 'low', 'Withdrawn': 'low' };
+  var CPILL = { 'Waiting for approval': 'low', 'Changes requested': 'low', 'Approved': 'home', 'Declined': 'low', 'Withdrawn': 'low' };
   function cnEvents(c) {
     var ev = [{ date: c.date, text: 'Requested by ' + (c.by || 'the clerk') + ' for ' + money(c.amountPence) + '. Reason: ' + (c.reason || 'none given') + '.' }].concat((c.hist || []).map(function (e) { return { date: e.date, text: e.text }; }));
     if (c.closed) ev.push({ date: c.date, text: c.status + ' by ' + c.by + '. Reason: ' + c.why });
@@ -2730,7 +2756,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       if (st === 'Approved' && c.approval && c.approval.by) note = '<p class="small stnote">Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + '. It reduces what is owed on ' + esc(c.invoice) + '.</p>';
     } else note = '<p class="small stnote">' + esc(c.status) + ' by ' + esc(c.by) + ', ' + formatUK(c.date) + '. Reason: ' + esc(c.why) + '</p>';
     var body = '<p class="meta lmeta">Credit amount incl. VAT ' + money(c.amountPence) + ' &middot; of which VAT ' + money(c.vatPence || 0) + '</p><p class="small">Credits invoice ' + jumpBtn('log', c.invoice) + '. Reason: ' + esc(c.reason || '') + (c.by ? ' Asked by ' + esc(c.by) + ' on ' + formatUK(c.date) + '.' : '') + '</p>' + (inv ? chainHtml('credit', c) : '') + note + (inv && !c.closed ? '<div class="preview">' + renderCreditNoteHtml(c, inv) + '</div>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + histHtml(cnEvents(c));
-    return { st: st, row: wrow(c.id, ' data-cn="' + esc(c.id) + '"', cnLbl(c.id), formatUK(c.date), inv ? inv.client.name : '', money(c.amountPence), '<span class="pill ' + CPILL[st] + '">' + (st === 'Waiting for approval' || st === 'Changes requested' ? '&#9888; ' : '') + st + '</span>', body) };
+    return { st: st, row: wrow(c.id, ' data-cn="' + esc(c.id) + '"', cnLbl(c.id), formatUK(c.date), inv ? inv.client.name : '', money(c.amountPence), '<span class="pill ' + CPILL[st] + '">' + st + '</span>', body) + (st === 'Waiting for approval' ? chkLine('waiting for approval', 'data-openrow="' + esc(c.id) + '"', can('approve')) : st === 'Changes requested' ? chkLine('changes requested', 'data-openrow="' + esc(c.id) + '"', can('creditNote')) : '') };
   }
   function renderCredits() {
     renderPer('cn');
@@ -2739,7 +2765,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       if (!inR(c.date)) return; var r = cnRow(c); rows[key[r.st]].push(r.row);
     });
     kpiRow('nNeeds', 'Credit notes summary', [{ tab: 'credits', sec: 'sec-cn-waiting', n: rows.waiting.length, label: 'Waiting for approval', attn: true }, { tab: 'credits', sec: 'sec-cn-changes', n: rows.changes.length, label: 'Changes requested', attn: true }, { tab: 'credits', sec: 'sec-cn-approved', n: rows.approved.length, label: 'Approved' }, { tab: 'credits', sec: 'sec-cn-declined', n: rows.declined.length, label: 'Declined' }],
-      rows.waiting.length ? rows.waiting.length + (rows.waiting.length === 1 ? ' credit note is' : ' credit notes are') + ' waiting for the owner.' : 'No credit notes are waiting.');
+      rows.waiting.length ? rows.waiting.length + (rows.waiting.length === 1 ? ' credit note is' : ' credit notes are') + ' waiting for the owner.' : 'None waiting for approval.');
     $('nList').innerHTML = secList('cn', [{ key: 'waiting', label: 'Waiting for approval', rows: rows.waiting, empty: 'None.' }, { key: 'changes', label: 'Changes requested', rows: rows.changes, empty: 'None.' }, { key: 'approved', label: 'Approved', rows: rows.approved, empty: 'None.' }, { key: 'declined', label: 'Declined', rows: rows.declined, empty: 'None.' }]);
     labelCells($('p-credits'));
   }
@@ -2750,7 +2776,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     if (!/^CN-/.test(c.id)) { var old = c.id; c.id = nextDocNumber('CN', +S.today.slice(0, 4), S.payments.filter(isCreditNote).map(function (p) { return p.id; }).concat(S.cnClosed.map(function (x) { return x.id; }))); if (S.wopen) delete S.wopen[old]; id = c.id; }
     histEv(c, 'Approved by ' + S.user.name + '. Numbered ' + c.id + '.');
     S.secOpen = S.secOpen || {}; S.secOpen['cn-approved'] = true; S.wopen = S.wopen || {}; S.wopen[id] = true; renderAll();
-    $('nStatus').innerHTML = okMsg('Credit note ' + esc(id) + ' approved by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. It now reduces what is owed on ' + esc(c.invoice) + '.');
+    $('nStatus').innerHTML = okMsg('Credit note ' + esc(id) + ' approved.');
   }
   $('nList').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-ca]'); if (!b) return; var a = b.getAttribute('data-ca'), id = b.getAttribute('data-c');
@@ -2789,7 +2815,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       $('stLimit').value = (st.approvalThresholdPence / 100).toFixed(2);
       $('stCdPct').value = st.cashDiscount ? st.cashDiscount.pct : ''; $('stCdDays').value = st.cashDiscount ? st.cashDiscount.days : '';
     }
-    $('ruleH').textContent = 'Discount rules (' + nR + ')'; $('costH').textContent = 'Expected sales and regular costs (' + nA + ')';
+    $('ruleH').innerHTML = 'Discount rules <span class="cnt">(' + nR + ')</span>'; $('costH').innerHTML = 'Expected sales and regular costs <span class="cnt">(' + nA + ')</span>';
     $('ruleAddWrap').innerHTML = own ? addBtn('addrule', 'Add a rule') : '';
     $('costAddWrap').innerHTML = own ? addBtn('addcost', 'Add a forecast line') : '';
     var blankRule = { id: '', kind: 'trade', label: '', pct: '', reason: '', minQty: '', clientIds: [] }, blankCost = { id: '', kind: 'out', label: '', source: 'Owner estimate', amountPence: 0, freq: 'monthly', start: S.today };
@@ -2797,12 +2823,12 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
       st.discountRules.map(function (r) {
         var key = 'rule|' + r.id;
         return arow(key, esc(r.label), esc(ruleWho(r)) + '. ' + r.pct + '% off. Reason on the invoice: ' + esc(r.reason), editBtn(key, r.label), epanel(ruleFields(r, false), { label: 'Edit ' + r.label, extra: '<button type="button" data-eremove>Remove rule</button>' }));
-      }).join('') || '<p class="hint">No discount rules. Add one if you give a trade or volume discount.</p>';
+      }).join('') || '<p class="hint">None.</p>';
     $('costList').innerHTML = (S.edit === 'addcost' ? '<div class="arow open addrow">' + epanel(costFields(blankCost), { label: 'Add a forecast line', save: 'Add line' }) + '</div>' : '') +
       st.assumptions.map(function (a) {
         var key = 'cost|' + a.id;
         return arow(key, esc(a.label || 'Unnamed line'), (a.kind === 'in' ? 'Receipt' : 'Payment') + ' of ' + money(a.amountPence) + ', ' + esc(a.freq) + ', from ' + formatUK(a.start) + '. Source: ' + esc(a.source), editBtn(key, a.label || 'line'), epanel(costFields(a), { label: 'Edit ' + a.label, extra: '<button type="button" data-eremove>Remove line</button>' }));
-      }).join('') || '<p class="hint">No lines yet. Add rent, wages or expected sales.</p>';
+      }).join('') || '<p class="hint">None.</p>';
     labelCells($('p-settings'));
   }
   var SET_FIELDS = [[/approval limit/i, 'stLimit'], [/early payment discount/i, 'stCdPct'], [/quantity/i, 'ef-minQty'], [/reason|say why/i, 'ef-reason'], [/percentage/i, 'ef-pct'], [/name the/i, 'ef-label'], [/amount/i, 'ef-amount'], [/date/i, 'ef-start'], [/how often/i, 'ef-freq']];
@@ -2891,15 +2917,15 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     $('uNeeds').innerHTML = '<div class="card needs"><p class="sumline">' + S.users.length + ' people: ' + act + ' active, ' + inv + ' invited, ' + rem + ' removed.</p></div>';
     $('uAddWrap').innerHTML = addBtn('adduser', 'Invite someone');
     var urows = S.users.map(function (u) {
-      var removed = u.status === 'Removed', key = 'user|' + u.email, pill = '<span class="pill ' + (u.status === 'Active' ? 'home' : u.status === 'Invited' ? 'check' : 'none') + '">' + u.status + '</span>';
+      var removed = u.status === 'Removed', key = 'user|' + u.email, pill = '<span class="pill ' + (u.status === 'Active' ? 'home' : u.status === 'Invited' ? 'low' : 'none') + '">' + u.status + '</span>';
       var lastOwner = hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(S.users, u.email) === 0, me = !!S.user && S.user.email === u.email, open = S.edit === key || S.confirm === u.email;
       var act2;
       if (removed) act2 = '<span class="lockwhy">Removed. Blocked from signing in.</span>';
-      else act2 = editBtn(key, u.name) + (me ? '<span class="lockwhy">This is you</span>' : lastOwner ? '<span class="lockwhy">The only Owner</span>' : '<button type="button" class="small" data-remove-user="' + esc(u.email) + '" aria-label="Remove access for ' + esc(u.name) + '">Remove</button>');
+      else act2 = editBtn(key, u.name);
       var row = '<tr data-key="' + esc(key) + '"' + (open ? ' class="open"' : '') + '><td><span class="atitle">' + esc(u.name) + '</span></td><td>' + esc(u.email) + '</td><td>' + esc(rolesLabel(u)) + '</td><td>' + pill + '</td><td>' + (u.lastActive ? formatUK(u.lastActive) : 'Never') + '</td><td><div class="aact">' + act2 + '</div></td></tr>';
       var panel = '';
       if (S.confirm === u.email) panel = '<div class="epanel"><div class="confirmbar"><span>Remove ' + esc(u.name) + '? They are blocked straight away.</span><button type="button" class="primary" id="uYes">Remove</button><button type="button" id="uNo">Keep</button></div></div>';
-      else if (S.edit === key && !removed) panel = epanel(userRolesPanel(u, false), { label: 'Edit ' + u.name, extra: lastOwner ? '<span class="lockwhy">The only Owner cannot be removed.</span>' : '' });
+      else if (S.edit === key && !removed) panel = epanel(userRolesPanel(u, false), { label: 'Edit ' + u.name, extra: lastOwner ? '<span class="lockwhy">The only Owner cannot be removed.</span>' : me ? '<span class="lockwhy">This is you.</span>' : '<button type="button" class="small" data-remove-user="' + esc(u.email) + '" aria-label="Remove access for ' + esc(u.name) + '">Remove</button>' });
       return row + (panel ? '<tr class="epr"><td colspan="6">' + panel + '</td></tr>' : '');
     }).join('');
     $('uList').innerHTML = (S.edit === 'adduser' ? '<div class="arow open addrow">' + epanel(userRolesPanel(null, true), { label: 'Invite someone', save: 'Send invite' }).replace('data-esave', 'id="invBtn" data-esave') + '</div>' : '') +
@@ -2966,7 +2992,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
         '<td>' + chasedCell + '</td>' +
         '<td>' + (!over || !live || !can('sendReminders') ? '&ndash;' : '<div class="imgbtns"><button type="button" class="small" data-agerem="' + esc(r.number) + '">Send reminder</button><button type="button" class="small" data-agecall="' + esc(r.number) + '">Log call</button></div>') + '</td></tr>';
     }).join('') || '<tr><td colspan="7">None.</td></tr>';
-    $('ageSum').textContent = 'Invoices (' + ag.rows.length + ')';
+    $('ageSum').innerHTML = 'Invoices <span class="cnt">(' + ag.rows.length + ')</span>';
     renderChase();
     labelCells($('p-ageing'));
   }
@@ -2997,7 +3023,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
   $('chaseDraft').addEventListener('click', function () {
     if (!can('sendReminders') || !S.chase) return;
     var n = S.chase.invoice, rem = reminderFor(n);
-    $('chaseStatus').innerHTML = '<span style="color:var(--good)">&#10003; Draft created in Gmail for ' + esc(rem.inv.client.name) + ' (' + esc(rem.inv.client.email) + ').</span>';
+    $('chaseStatus').innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created.</span>';
   });
   $('chaseSent').addEventListener('click', function () {
     if (!can('sendReminders') || !S.chase) return;
@@ -3076,10 +3102,10 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     return (r.from === mr.from && r.to === mr.to) ? null : r;
   }
   function packLabel() { var c = packCustom(); return c ? c.label : monthLabel(S.month); }
-  function packMe() { var c = packCustom(); return buildMonthEnd({ month: S.month, period: c ? { from: c.from, to: c.to, label: c.label } : undefined, today: S.today, invoices: repInv(), numbered: S.invoices, payments: S.payments, bills: S.bills, clients: ctx().clients, adjustments: S.adjustments }); }
+  function packMe() { var c = packCustom(); return buildMonthEnd({ sentOnly: true, month: S.month, period: c ? { from: c.from, to: c.to, label: c.label } : undefined, today: S.today, invoices: repInv(), numbered: S.invoices, payments: S.payments, bills: S.bills, clients: ctx().clients, adjustments: S.adjustments }); }
   /* A reviewed pack is a snapshot: the figures as they stood on the day it was reviewed. */
   function snapshotFor(month, asOf) {
-    return buildMonthEnd({ month: month, today: asOf, invoices: repInv(), numbered: S.invoices, payments: S.payments.filter(function (p) { return p.date <= asOf; }), bills: S.bills, clients: ctx().clients, adjustments: S.adjustments.filter(function (a) { return a.date <= asOf; }) });
+    return buildMonthEnd({ sentOnly: true, month: month, today: asOf, invoices: repInv(), numbered: S.invoices, payments: S.payments.filter(function (p) { return p.date <= asOf; }), bills: S.bills, clients: ctx().clients, adjustments: S.adjustments.filter(function (a) { return a.date <= asOf; }) });
   }
   function packNow() { var rv = packCustom() ? null : S.reviews[S.month]; if (rv && !rv.snapshot) rv.snapshot = snapshotFor(S.month, rv.date); return rv ? rv.snapshot : packMe(); }
   function renderPack() {
@@ -3089,7 +3115,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     $('packHist').innerHTML = histHtml(pev, 'packHistLog');
     $('packTitle').textContent = rv ? 'Locked pack, reviewed ' + formatUK(rv.date) + ' by ' + rv.by : 'Month-end pack';
     var kpf = kfOf('pack'), nFix = me.total - me.ready;
-    kpiRow('kNeeds', 'Month-end pack summary', [{ tab: 'pack', filter: 'ready', n: me.ready, label: 'Ready' }, { tab: 'pack', filter: 'fix', n: nFix, label: 'Check', attn: true }], rv ? 'Reviewed by ' + esc(rv.by) + ' on ' + formatUK(rv.date) + (rv.early ? ', closed early' : '') + ': figures frozen.' : me.ready + ' of ' + me.rows.length + ' items ready for ' + packLabel() + (nFix ? ', ' + nFix + (nFix === 1 ? ' needs a fix.' : ' need a fix.') : ', none need a fix.'));
+    kpiRow('kNeeds', 'Month-end pack summary', [{ tab: 'pack', filter: 'ready', n: me.ready, label: 'Ready' }, { tab: 'pack', filter: 'fix', n: nFix, label: 'Check', attn: true }], rv ? 'Reviewed by ' + esc(rv.by) + ' on ' + formatUK(rv.date) + (rv.early ? ', closed early' : '') + ': locked.' : me.ready + ' of ' + me.rows.length + ' items ready for ' + packLabel() + (nFix ? ', ' + nFix + ' to check.' : ', none to check.'));
     kfRow('kfs-pack', 'pack', 'items', kpf === 'ready' ? me.ready : nFix, me.total);
     $('packHead').textContent = rv ? 'Pack as reviewed' : (acct ? 'Month-end pack for review' : 'Preview: what goes to your accountant');
     $('packBody').innerHTML = me.rows.filter(function (r) { return !kpf || (kpf === 'ready' ? r.status === 'Ready' : r.status !== 'Ready'); }).map(function (r) {
@@ -3101,9 +3127,9 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     if (!$('packStatus').getAttribute('data-done') || rv) { $('packStatus').removeAttribute('data-done'); $('packStatus').textContent = rv ? '' : ''; }
     var may = can('reviewPack');
     $('revText').textContent = rv ? 'Reviewed by ' + rv.by + ' on ' + formatUK(rv.date) + (rv.note ? '. ' + rv.note : '') + '.' : (!may ? 'The owner or the accountant reviews the pack.' : '');
-    $('revNoteL').textContent = early ? 'Reason for closing early' : 'Reason to go ahead';
+    $('revNoteL').textContent = early ? 'Reason for locking early' : 'Reason to go ahead';
     $('revNoteF').hidden = !!rv || !may || !(early || first); $('markReviewed').hidden = !!rv || !may;
-    $('markReviewed').textContent = early ? 'Close month early' : 'Mark as reviewed';
+    $('markReviewed').textContent = 'Lock month';
     var pb = S.packBack[S.month], isOwner = hasRole(S.user, 'owner');
     $('markReviewed').hidden = !!rv || !may || !!pb; if (pb) $('revNoteF').hidden = true;
     $('backSec').hidden = !!rv || !may || (!pb && isOwner);
@@ -3124,7 +3150,7 @@ tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 3px #111D36}
     S.adjustments.filter(function (a) { return a.month === S.month; }).forEach(function (a) { rows.push([a.date, 'Adjustment', a.amountPence, a.reason, a.by]); });
     rows = rows.filter(function (r) { return !rv || r[1] === 'Adjustment' || r[0] > rv.date; });
     rows.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; });
-    $('adjBody').innerHTML = rows.map(function (r) { return '<tr><td>' + formatUK(r[0]) + '</td><td>' + esc(r[1]) + '</td><td class="n">' + money(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>'; }).join('') || '<tr><td colspan="5">No changes since the review.</td></tr>';
+    $('adjBody').innerHTML = rows.map(function (r) { return '<tr><td>' + formatUK(r[0]) + '</td><td>' + esc(r[1]) + '</td><td class="n">' + money(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>'; }).join('') || '<tr><td colspan="5">None.</td></tr>';
     $('adjDet').hidden = !can('adjustPack');
     labelCells($('p-pack'));
   }

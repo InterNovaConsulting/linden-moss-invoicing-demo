@@ -521,11 +521,11 @@ function menuMarkReviewed() {
   var note = '', month = monthOf(todayIso_()), early = todayIso_() < reviewFrom(month);
   var r = buildReports_();
   if (early) {
-    var e = ui.prompt('Close the month early', 'Review opens on ' + formatUK(reviewFrom(month)) + '. Enter a reason to close it now.', ui.ButtonSet.OK_CANCEL);
+    var e = ui.prompt('Lock month', 'Locking opens on ' + formatUK(reviewFrom(month)) + '. Enter a reason for locking early.', ui.ButtonSet.OK_CANCEL);
     if (e.getSelectedButton() !== ui.Button.OK) return null;
     note = e.getResponseText();
   } else if (r.pack.ready < r.pack.total) {
-    var a = ui.prompt('Mark as reviewed', r.pack.total - r.pack.ready + ' item(s) to check. Enter a reason to go ahead.', ui.ButtonSet.OK_CANCEL);
+    var a = ui.prompt('Lock month', r.pack.total - r.pack.ready + ' item(s) to check. Enter a reason to go ahead.', ui.ButtonSet.OK_CANCEL);
     if (a.getSelectedButton() !== ui.Button.OK) return null;
     note = a.getResponseText();
   }

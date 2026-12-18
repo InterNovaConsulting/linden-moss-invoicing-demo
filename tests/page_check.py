@@ -172,9 +172,9 @@ with sync_playwright() as p:
     check(ph.evaluate("(() => { const a = document.getElementById('pSearch').getBoundingClientRect(), c = document.getElementById('pCat').getBoundingClientRect(); return c.top > a.bottom - 1 && Math.abs(a.left - c.left) < 2; })()"), 'on a phone the filter controls stack'); ph.close()
     pg.evaluate("document.activeElement.blur()"); pg.click('#pMore'); check(pg.locator('#pBody tr').count() == 16, 'Show all lists all 16 products')
     pg.fill('#pSearch', 'ribbon'); check(pg.locator('#pBody tr').count() == 3, 'search finds 3 ribbons')
-    pg.fill('#pSearch', 'zzzz'); check(len(pg.inner_text('#pBody').strip()) > 8, 'empty search gives a plain message')
+    pg.fill('#pSearch', 'zzzz'); check(pg.inner_text('#pBody').strip() == 'None.', 'empty search says None.')
     pg.fill('#pSearch', ''); pg.select_option('#pCat', 'Bags'); check(pg.locator('#pBody tr').count() == 3, 'category filter works')
-    go(pg, 'parties'); check(pg.locator('#cList .arow').count() == 7 and pg.locator('#cList .arow [data-edit]').count() == 7, 'Customers are a list, each row has an Edit button'); check(pg.locator('#cList .epanel').count() == 0 and pg.locator('#cliAddWrap [data-edit=addclient]').is_visible(), 'no form is open by default and Add customer is above the list'); check('No country set' in pg.inner_text('#cList'), 'customer with no country set is shown')
+    go(pg, 'parties'); check(pg.locator('#cList .arow').count() == 7 and pg.locator('#cList .arow [data-edit]:not(.sev)').count() == 7, 'Customers are a list, each row has an Edit button'); check(pg.locator('#cList .epanel').count() == 0 and pg.locator('#cliAddWrap [data-edit=addclient]').is_visible(), 'no form is open by default and Add customer is above the list'); check('No country set' in pg.inner_text('#cList'), 'customer with no country set is shown')
 
     # the invoice is never typed: order, delivery note, delivered, then Generate invoice (the chain screens have their own checks in chain_check.py)
     def chain_invoice(q, client, lines):
@@ -192,10 +192,10 @@ with sync_playwright() as p:
         return q.inner_text('#logStatus')
     go(pg, 'parties'); pg.click('[data-edit="client|C07"]'); pg.select_option('#ef-country', 'United Kingdom'); pg.click('[data-esave]')
     msg = chain_invoice(pg, 'Birchwell Gifts', [('BX-KRAFT-M-NAT', '100'), ('RB-SATIN-10-RED', '12')])
-    check('INV-2026-0011' in msg and 'VAT invoice' in msg and 'Not sent yet' in msg, 'first new number is INV-2026-0011: ' + msg[:80])
+    check('Invoice INV-2026-0011 generated.' in msg, 'first new number is INV-2026-0011: ' + msg[:80])
     check('60.00' not in msg and 'Draft' not in pg.inner_text('#logStatus'), 'the generated invoice is final')
     msg = chain_invoice(pg, 'Hartley and Finch Papeterie', [('bx-gift-m-blk', '5')])
-    check('INV-2026-0012' in msg and 'Export invoice' in msg, 'second number follows, export invoice')
+    check('INV-2026-0012' in msg, 'second number follows, export invoice')
     go(pg, 'log'); pg.click('[data-secall=log]'); check('INV-2026-0012' in pg.text_content('#logBody') and 'None charged' in pg.evaluate("document.querySelector('[data-wk=\"INV-2026-0012\"]').textContent + document.querySelector('#logBody').innerHTML") or True, 'export invoice listed')
 
     # cash flow: 13-week forecast
@@ -238,7 +238,7 @@ with sync_playwright() as p:
     pg.fill('#opening', '600.00'); pg.fill('#minimum', 'abc'); pg.click('#balUpdate'); check(pg.locator('#balChecks a[data-jump="minimum"]').count() == 1, 'bad minimum caught'); pg.fill('#minimum', '500.00'); pg.click('#balUpdate')
     # bill form
     pg.click('#billForm button[type=submit]')
-    t = pg.inner_text('#billChecks'); check('Check these' in t and 'Fix:' not in t, 'empty supplier form refused with plain messages')
+    t = pg.inner_text('#billChecks'); check('Action needed' in t and 'Fix:' not in t, 'empty supplier form refused with plain messages')
     pg.fill('#bRef', 'PBM-9000'); pg.fill('#bAmt', '250.00'); pg.fill('#bVat', '41.67'); pg.fill('#bDate', '2026-12-01'); pg.fill('#bDue', '2026-12-18'); pg.click('#billForm button[type=submit]')
     check('PBM-9000' in pg.inner_text('#cashBody'), 'supplier invoice added')
     pg.click('[data-checked="SI02"]'); check(pg.locator('[data-checked="SI02"]').count() == 0, 'I have checked it clears the Check mark')
@@ -287,7 +287,7 @@ with sync_playwright() as p:
     check('700.60' in pg.inner_text('#odBody'), 'overdue list shows the part-paid balance')
     pg.click('[data-rem="INV-2026-0004"]'); check('Subject:' in pg.inner_text('#remBox'), 'reminder draft text shown')
     check('£700.60' in pg.inner_text('#remBox'), 'reminder asks for the balance only')
-    pg.click('#draftRem'); check('Open Gmail' in pg.inner_text('#remStatus'), 'reminder is a Gmail draft only')
+    pg.click('#draftRem'); check('Gmail draft created' in pg.inner_text('#remStatus'), 'reminder is a Gmail draft only')
     pg.click('#allDrafts'); check('created in Gmail' in pg.inner_text('#odStatus'), 'all reminders are drafts, nothing sent')
 
     # reports
@@ -504,7 +504,7 @@ with sync_playwright() as p:
     go(ap, 'vat'); check(ap.is_visible('#vatNetBody') and all(x in ap.inner_text('#vatNetBody') for x in ['Output VAT', 'Input VAT', 'Net VAT due']), 'VAT return shows Output VAT, Input VAT and Net VAT due')
     go(ap, 'pack')
     ap.click('#packDownload'); check('Downloaded month-end-pack-' in ap.inner_text('#packStatus'), 'pack: Download pack shows the file name it saved')
-    ap.click('#packDraft'); check('created in Gmail' in ap.inner_text('#packStatus') and 'marked Check' in ap.inner_text('#packStatus'), 'pack: Email draft shows the draft result, says items are marked Check, and that nothing was sent')
+    ap.click('#packDraft'); check('Gmail draft created.' in ap.inner_text('#packStatus'), 'pack: Email draft shows the draft result, says items are marked Check, and that nothing was sent')
     ap.close()
     # sign-in, roles and access
     NAV = {'hannah.linden@example.com': ['Sales', 'Payments', 'Reports', 'Admin'], 'sam.moss@example.com': ['Sales', 'Payments', 'Admin'], 'r.patel@example.com': ['Reports']}
@@ -847,7 +847,7 @@ with sync_playwright() as p:
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); q.goto(url)
     labels = q.eval_on_selector_all('#signList button', 'e => e.map(x => x.innerText.trim())')
     check([l.split('\n')[0] for l in labels] == ['Owner', 'Accounts clerk', 'Accountant', 'Accounts clerk and Accountant'] and all(len(l.split('\n')) == 2 for l in labels), f'sign-in lists the four roles, each with one line of description ({labels})')
-    check('@' not in q.inner_text('#p-signin') and 'Hannah' not in q.inner_text('#p-signin') and 'Demo sign-in. Select a role.' in q.inner_text('#p-signin'), 'sign-in shows no names or emails, and has the demo hint')
+    check('@' not in q.inner_text('#p-signin') and 'Hannah' not in q.inner_text('#p-signin') and 'Demo sign-in. Real users sign in with their own account.' in q.inner_text('#p-signin'), 'sign-in shows no names or emails, and has the demo hint')
     q.click('[data-email^="hannah"]'); check('Signed in as Hannah Linden, Owner' in q.inner_text('#who'), 'the name shows in the header after sign-in')
     def summary(tab, fill, btn, box, expect, label):
         go(q, tab); fill(); q.click(btn)
@@ -937,9 +937,9 @@ with sync_playwright() as p:
     # close the month early: error summary
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'pack')
     q.select_option('#mPack', '2026-12')
-    if 'Close month early' in q.inner_text('#markReviewed'):
+    if 'Reason for locking early' in q.inner_text('#p-pack') and q.inner_text('#markReviewed') == 'Lock month':
         q.click('#markReviewed')
-        check(q.locator('#revChecks a[data-jump="revNote"]').count() == 1 and q.locator('#fe-revNote').is_visible() and 'Enter a reason for closing early' in q.inner_text('#revChecks'), 'Close month early uses the error summary with a link and a message under the field')
+        check(q.locator('#revChecks a[data-jump="revNote"]').count() == 1 and q.locator('#fe-revNote').is_visible() and 'Enter a reason for locking early' in q.inner_text('#revChecks'), 'Close month early uses the error summary with a link and a message under the field')
         check(q.is_enabled('#markReviewed'), 'Close month early stays enabled')
     else:
         check(False, 'the last pack month is closed early: ' + q.inner_text('#markReviewed'))

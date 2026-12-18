@@ -376,7 +376,7 @@ function buildInvoice(input, ctx, number) {
     if (skuText === '' && String(ln.qty || '').trim() === '') return;
     var prod = findByKey(ctx.products, 'sku', skuText);
     var qty = parseQty(ln.qty).value, list = prod.pricePence, unit = list, dis = null;
-    var rule = bestDiscountRule(ctx.settings, client.id, qty);
+    var rule = bestDiscountRule(ctx.settings, client.id, Math.max(qty, Number(ln.qualifyQty) || 0));
     if (rule) { dis = { pct: rule.pct, reason: rule.reason, kind: rule.kind, ruleId: rule.id }; }
     var a = lineAmounts(qty, unit, prod.vatRate, chargeVat);
     if (dis) { var dnet = Math.round(qty * list * (100 - dis.pct) / 100), dvat = chargeVat ? vatPence(dnet, prod.vatRate) : 0; a = { net: dnet, vat: dvat, gross: dnet + dvat }; }
@@ -466,14 +466,14 @@ function renderInvoiceHtml(inv) {
 function renderCreditNoteHtml(c, inv) {
   var addr = inv && inv.client.address ? String(inv.client.address).split('|').map(escapeHtml).join('<br>') + '<br>' : '';
   return '<div class="inv">' + invStyle_() +
-    '<div class="top"><div><h2>Credit note</h2><div><strong>' + escapeHtml(c.id) + '</strong></div><div>Date of issue: ' + formatUK(c.date) + '</div><div>Against invoice: <strong>' + escapeHtml(c.invoice) + '</strong></div></div>' +
+    '<div class="top"><div><h2>Credit note</h2><div><strong>' + escapeHtml(creditNoteLabel(c)) + '</strong></div><div>Date of issue: ' + formatUK(c.date) + '</div><div>Against invoice: <strong>' + escapeHtml(c.invoice) + '</strong></div></div>' +
     '<div><strong>' + escapeHtml(COMPANY.name) + '</strong><br>' + COMPANY.address.map(escapeHtml).join('<br>') + '<br>' + escapeHtml(COMPANY.vatNo) + '</div></div>' +
     '<div><strong>Credit to</strong><br>' + escapeHtml(inv ? inv.client.name : '') + '<br>' + addr + escapeHtml(inv ? inv.client.country : '') + '</div>' +
     '<p><strong>Reason:</strong> ' + escapeHtml(c.reason || '') + '</p>' +
     '<table class="tot" style="width:100%;max-width:440px;margin-left:auto"><tbody><tr><td>Total credited excl. VAT</td><td class="n">' + formatMoney(c.netPence) + '</td></tr>' +
     '<tr><td>Total VAT credited</td><td class="n">' + formatMoney(c.vatPence) + '</td></tr>' +
     '<tr class="grand"><td>Total credited incl. VAT</td><td class="n">' + formatMoney(c.amountPence) + '</td></tr></tbody></table>' +
-    '<p class="small">This credit note reduces the amount owed on ' + escapeHtml(c.invoice) + '.</p></div>';
+    (/^CN-/.test(String(c.id)) ? '<p class="small">This credit note reduces the amount owed on ' + escapeHtml(c.invoice) + '.</p>' : '') + '</div>';
 }
 
 /* ---------- Cash flow ---------- */
@@ -745,8 +745,10 @@ function checkMarkDelivered(input, today) {
   return errs;
 }
 /** The invoice is never typed: it copies the delivery note's client and lines. */
-function invoiceInputFromDelivery(dn, today) {
-  return { clientId: dn.clientId, issueDate: today, lines: dn.lines.map(function (l) { return { sku: l.sku, qty: String(l.qty) }; }) };
+function invoiceInputFromDelivery(dn, today, order) {
+  /* A volume discount qualifies on the quantity ordered, so a part delivery of a large order still gets it. */
+  function ordered(sku) { var t = 0; ((order && order.lines) || []).forEach(function (l) { if (l.sku === sku) t += Number(l.qty) || 0; }); return t; }
+  return { clientId: dn.clientId, issueDate: today, lines: dn.lines.map(function (l) { return (order ? { sku: l.sku, qty: String(l.qty), qualifyQty: ordered(l.sku) } : { sku: l.sku, qty: String(l.qty) }); }) };
 }
 
 /* ---------- Owner settings: approval limit, discount rules, early payment discount, expected sales and regular costs ---------- */
@@ -917,7 +919,7 @@ function reviewPack(opts) {
   if (reviews[m]) return { ok: false, problems: ['This pack was already reviewed on ' + formatUK(reviews[m].date) + '.'], reviews: reviews };
   var early = opts.today < reviewFrom(m);
   if (early && !opts.early) return { ok: false, problems: ['Wait until ' + formatUK(reviewFrom(m)) + ' to review this pack, or close the month early with a reason.'], reviews: reviews };
-  if (early && !String(opts.note || '').trim()) return { ok: false, problems: ['Enter a reason for closing early.'], reviews: reviews };
+  if (early && !String(opts.note || '').trim()) return { ok: false, problems: ['Enter a reason for locking early.'], reviews: reviews };
   var todo = opts.me.total - opts.me.ready, note = String(opts.note || '').trim();
   if (todo > 0 && !note) return { ok: false, problems: ['Enter a reason to go ahead: ' + todo + (todo === 1 ? ' item' : ' items') + ' to check.'], reviews: reviews };
   var out = {}; Object.keys(reviews).forEach(function (k) { out[k] = reviews[k]; });
@@ -1128,36 +1130,36 @@ function buildMonthEnd(opts) {
   var nums = inv.map(function (i) { return i.number; });
   var np = findNumberProblems((opts.numbered || opts.invoices).map(function (i) { return i.number; }));
   rows.push({ item: 'Sales invoices generated', source: 'Invoices', detail: inv.length + (inv.length === 1 ? ' invoice' : ' invoices'),
-    status: np.length ? 'Check' : 'Ready', note: np.length ? 'Look at the invoice numbers: ' + np[0] : 'Numbers run without gaps or repeats.' });
+    status: np.length ? 'Check' : 'Ready', note: np.length ? 'Invoice numbers: ' + np[0] : 'Invoice numbers: no gaps' });
   var pay = (opts.payments || []).filter(function (p) { return inPeriod(p.date, P) && !isCreditNote(p) && !p.pending; });
   var payTotal = 0; pay.forEach(function (p) { payTotal += p.amountPence; });
   var orphan = pay.filter(function (p) { return !findByKey(opts.invoices, 'number', p.invoice); });
   rows.push({ item: 'Payments received', source: 'Payments', detail: pay.length + (pay.length === 1 ? ' payment, ' : ' payments, ') + formatMoney(payTotal),
-    status: orphan.length ? 'Check' : 'Ready', note: orphan.length ? 'Match or remove ' + orphan.length + ' payment(s) with no invoice.' : 'Every payment is matched to an invoice.' });
+    status: orphan.length ? 'Check' : 'Ready', note: orphan.length ? 'Payments: ' + orphan.length + ' with no invoice' : 'Payments: all matched' });
   var vs = buildVatSummary(opts.invoices, P, opts.bills, opts.payments);
-  rows.push({ item: 'VAT return', source: 'Reports', detail: wordP + (one ? ' only' : '') + ': Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: one ? 'These are the figures for ' + wordP + ' alone. The VAT return covers the whole quarter, see the VAT return tab. Rates are those in the Product list.' : 'These are the figures for ' + wordP + '. Rates are those in the Product list.' });
-  var ag = buildAgeing(opts.invoices, opts.payments, asAt);
+  rows.push({ item: 'VAT return', source: 'Reports', detail: wordP + (one ? ' only' : '') + ': Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: '' });
+  var ag = buildAgeing(opts.sentOnly ? opts.invoices.filter(function (i) { return !!i.sentAt && i.sentAt <= asAt; }) : opts.invoices, opts.payments, asAt);
   var old = { count: ag.bands['61-90'].count + ag.bands['90+'].count, pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
   rows.push({ item: 'Aged debtors', source: 'Reports', detail: ag.rows.length + ' open, ' + formatMoney(ag.totalPence),
-    status: old.count ? 'Check' : 'Ready', note: old.count ? 'Decide what to do about ' + old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue (' + formatMoney(old.pence) + ').' : 'None over 60 days.' });
+    status: old.count ? 'Check' : 'Ready', note: old.count ? old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue, ' + formatMoney(old.pence) : 'None over 60 days' });
   var bills = (opts.bills || []).filter(function (b) { return inPeriod(b.due, P); });
   var unsure = past ? [] : bills.filter(function (b) { return b.check; });
   rows.push({ item: 'Supplier invoices', source: 'Cash flow', detail: bills.length + (bills.length === 1 ? ' invoice' : ' invoices') + ' due ' + when,
-    status: unsure.length ? 'Check' : 'Ready', note: unsure.length ? 'Confirm ' + unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' marked Check.' : (past ? 'Not checked again for a period that has ended.' : 'No amounts marked Check.') });
+    status: unsure.length ? 'Check' : 'Ready', note: unsure.length ? unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' to check' : (past ? '' : 'No amounts to check') });
   var noCountry = past ? [] : (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
   rows.push({ item: 'Customer details', source: 'Customers and suppliers', detail: (opts.clients || []).length + ' customers',
-    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'Set a country for ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : (past ? 'Not checked again for a period that has ended.' : 'Every customer has a country.') });
+    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'No country: ' + noCountry.map(function (c) { return c.name; }).join(', ') : (past ? '' : 'All have a country') });
   var cns = (opts.payments || []).filter(function (p) { return inPeriod(p.date, P) && isCreditNote(p) && !p.pending; }), adj = (opts.adjustments || []).filter(function (a) { return (one ? a.month === m : inPeriod(a.date, P)); });
   var cnTotal = 0; cns.forEach(function (p) { cnTotal += p.amountPence; });
   var adjTotal = 0; adj.forEach(function (a) { adjTotal += a.amountPence; });
   var noReason = cns.concat(adj).filter(function (x) { return !String(x.reason || '').trim(); });
   rows.push({ item: 'Credit notes and adjustments', source: 'Credit notes, Month-end pack', detail: cns.length + (cns.length === 1 ? ' credit note, ' : ' credit notes, ') + formatMoney(cnTotal) + '; ' + adj.length + (adj.length === 1 ? ' adjustment, ' : ' adjustments, ') + formatMoney(adjTotal),
-    status: noReason.length ? 'Check' : 'Ready', note: noReason.length ? 'Add a reason to ' + noReason.length + ' item(s).' : (cns.length + adj.length ? 'Each one has a reason.' : 'None ' + when + '.') });
+    status: noReason.length ? 'Check' : 'Ready', note: noReason.length ? noReason.length + (noReason.length === 1 ? ' item' : ' items') + ' with no reason' : (cns.length + adj.length ? 'All have a reason' : 'None') });
   var heldInv = (opts.numbered || opts.invoices).filter(function (i) { return isHeld(i) && !i.void && inPeriod(i.issueDate, P); });
   var heldCn = (opts.payments || []).filter(function (p) { return isCreditNote(p) && p.pending && inPeriod(p.date, P); });
   var nHeld = heldInv.length + heldCn.length;
   rows.push({ item: 'Waiting for approval', source: 'Invoices', detail: nHeld + (nHeld === 1 ? ' item' : ' items'),
-    status: nHeld ? 'Check' : 'Ready', note: nHeld ? 'The owner approves, requests changes to or voids ' + (nHeld === 1 ? 'it' : 'them') + ', or the clerk withdraws ' + (nHeld === 1 ? 'it' : 'them') + '. Until then ' + (nHeld === 1 ? 'it is' : 'they are') + ' left out of this pack.' : 'None.' });
+    status: nHeld ? 'Check' : 'Ready', note: nHeld ? 'Left out of this pack' : 'None' });
   var ready = rows.filter(function (r) { return r.status === 'Ready'; }).length;
   return { month: m, rows: rows, ready: ready, total: rows.length };
 }
@@ -1307,7 +1309,7 @@ var ALL_TABS = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', '
 var ROLE_DEFS = {
   owner: {
     label: 'Owner',
-    sees: 'Everything, including Users and access and Settings.',
+    sees: 'Everything, including Users and Settings.',
     does: 'Approves work, sets the rules and runs the reports.',
     tabs: ALL_TABS.concat(['users', 'settings']),
     actions: ['issueInvoice', 'recordPayment', 'editProducts', 'editPrices', 'editClients', 'sendReminders', 'editCash', 'markCall', 'viewReports', 'downloadPack', 'emailPack', 'reviewPack', 'adjustPack', 'creditNote', 'manageUsers', 'approve', 'voidInvoice', 'markSent', 'quotes', 'settings']

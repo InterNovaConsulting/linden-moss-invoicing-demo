@@ -21,7 +21,7 @@ with sync_playwright() as p:
                 pg.click('[data-perkey="pay"][data-quick="lastMonth"]'); pg.wait_for_timeout(100)
                 n1 = pg.locator('#payBody tr').count()
                 pg.evaluate("document.getElementById('payDet').open = true")
-                cnt = pg.inner_text('#paySum')
+                cnt = pg.text_content('#paySum')
                 if f'({n1})' not in cnt: bad.append(f'Payments summary count does not follow the period: {cnt} vs {n1} rows')
                 if n1 >= n0 and n0 > 1: bad.append(f'Last month did not narrow the payments list ({n0} -> {n1})')
                 pg.fill('#payTo', '2020-01-01'); pg.fill('#payFrom', '2026-02-01'); pg.keyboard.press('Tab'); pg.wait_for_timeout(100)

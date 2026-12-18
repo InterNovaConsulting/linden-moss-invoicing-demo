@@ -670,7 +670,7 @@ test('address on the invoice page, and no tax point', () => {
 test('review: only on or after the last day of the month, or closed early with a reason', () => {
   const me = { total: 7, ready: 7 };
   assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {} }).problems[0], /Wait until 31 Dec 2026/);
-  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: '' }).problems[0], /Enter a reason for closing early/);
+  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: '' }).problems[0], /Enter a reason for locking early/);
   assert.equal(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: 'Year end audit' }).ok, true);
   const ok = C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-31', reviews: {} }); assert.equal(ok.ok, true); assert.equal(ok.reviews['2026-12'].early, false); assert.equal(ok.reviews['2026-12'].snapshot.total, 7);
   assert.equal(C.reviewPack({ month: '2026-11', me, by: 'A', today: '2026-12-14', reviews: {} }).ok, true, 'a past month can be reviewed');
@@ -707,6 +707,11 @@ test('discount rules: best single rule, shown as a Discount line with percent an
   const vol = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '500', price: '' }] }, c2, 'X');
   assert.equal(vol.lines[0].discountPct, 5); assert.equal(vol.lines[0].discountKind, 'volume');
   assert.equal(C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '499', price: '' }] }, c2, 'X').lines[0].discountPence, undefined);
+  // part delivery: the volume discount qualifies on the ordered quantity (300 of 600)
+  const dn = { clientId: 'C1', lines: [{ sku: 'AA-1', qty: 300 }] }, ord = { lines: [{ sku: 'AA-1', qty: 600 }] };
+  const part = C.buildInvoice(C.invoiceInputFromDelivery(dn, '2026-12-14', ord), c2, 'X').lines[0];
+  assert.equal(part.discountPct, 5); assert.equal(part.discountKind, 'volume');
+  assert.equal(C.buildInvoice(C.invoiceInputFromDelivery(dn, '2026-12-14'), c2, 'X').lines[0].discountPence, undefined);
 });
 test('approval limit: owner-set, default 5,000 pounds, over it waits', () => {
   const inv = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '9000', price: '' }] }, ctx, 'X');
@@ -899,4 +904,12 @@ test('cash flow periods: one forecast by day, week or month for any From and To 
   assert.equal(C.buildCashPeriods(Object.assign({}, base, { from: '2026-12-20', to: '2026-12-10' })).ok, false);
   assert.match(C.buildCashPeriods(Object.assign({}, base, { from: '2026-12-20', to: '2026-12-10' })).problems[0], /To date must be on or after the From date/);
   assert.equal(C.buildCashPeriods(Object.assign({}, base, { opening: 'abc' })).ok, false);
+});
+
+test('credit note document: Draft label, no DCN, owed line only after approval', () => {
+  const inv = { client: { name: 'A', address: '', country: 'United Kingdom' } };
+  const draft = C.renderCreditNoteHtml({ id: 'DCN-2026-0001', date: '2026-12-14', invoice: 'INV-2026-0001', reason: 'x', netPence: 100, vatPence: 20, amountPence: 120 }, inv);
+  assert.match(draft, /Draft/); assert.doesNotMatch(draft, /DCN/); assert.doesNotMatch(draft, /reduces the amount owed/);
+  const done = C.renderCreditNoteHtml({ id: 'CN-2026-0001', date: '2026-12-14', invoice: 'INV-2026-0001', reason: 'x', netPence: 100, vatPence: 20, amountPence: 120 }, inv);
+  assert.match(done, /CN-2026-0001/); assert.match(done, /reduces the amount owed/);
 });

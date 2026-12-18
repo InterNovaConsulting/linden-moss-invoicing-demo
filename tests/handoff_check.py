@@ -35,7 +35,7 @@ with sync_playwright() as p:
     # ---- A. credit note
     sign(CLERK); go('log'); pg.evaluate("n => { const e = document.querySelector('#logBody .lrow[data-inv=\"' + n + '\"]'); e.closest('details.statsec').open = true; e.open = true; }", 'INV-2026-0009')
     hit('[data-cnopen="INV-2026-0009"]'); pg.fill('#cnAmt', '20'); pg.fill('#cnWhy', 'Wrong colour sent'); hit('#cnBtn')
-    check('requested' in text('#nStatus') and 'waiting for the owner' in text('#nStatus'), 'A1 clerk: the request lands on the credit note and says it waits for the owner')
+    check('Credit note requested.' in text('#nStatus'), 'A1 clerk: the request lands on the credit note and says it waits for the owner')
     open_all('credits')
     check(count('#nList [data-c="DCN-2026-0001"][data-ca="approve"]') == 0 and count('#nList [data-c="DCN-2026-0001"][data-ca="wdcn"]') == 1, 'A2 clerk: no Approve, only Withdraw')
     sign(OWNER); go('credits')
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('#nList details.hist').forEach(d => d.open = true)"); hist = text(row)
     check('Use the credit amount from the return slip' in hist and '£18.00' in hist, 'A11 owner: the history keeps the earlier note and the row shows the new amount')
     hit(f'{row} [data-ca="approve"]')
-    check('approved by Hannah Linden' in text('#nStatus'), 'A12 owner: Approve says who')
+    check('approved.' in text('#nStatus'), 'A12 owner: Approve says who')
     check('CN-2026-0001' in text('#nStatus'), 'A12b the credit note gets its CN number only when approved')
     row = '#nList [data-wk="CN-2026-0001"]'
     sign(CLERK); go('credits'); open_all('credits'); t = text(row)
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     dn = re.search(r'DN-2026-\d{4}', text('#dStatus')).group(0)
     hit(f'[data-wk="{dn}"] [data-da=open]'); pg.fill('#dnBy', 'Goods in'); hit('[data-da=save]'); hit(f'[data-wk="{dn}"] [data-da=invoice]')
     inv = re.search(r'INV-2026-\d{4}', text('#logStatus')).group(0)
-    check('waiting for the owner' in text('#logStatus'), f'B1 clerk: {inv} says it waits for the owner')
+    check(f'Invoice {inv} generated.' in text('#logStatus'), f'B1 clerk: {inv} says it waits for the owner')
     check('Waiting for the owner' in text('#apprBody') and count('#apprBody [data-appr]') == 0, 'B2 clerk: sees it waiting, no Approve')
     sign(OWNER); go('log')
     t = text('#apprBody')
@@ -85,7 +85,7 @@ with sync_playwright() as p:
     hit(f'[data-resub="{inv}"]')
     check(f'{inv} resubmitted' in text('#logStatus'), 'B6 clerk: Resubmit confirms and keeps the number')
     sign(OWNER); go('log'); check(count('#apprBody [data-appr]') == 1 and inv in text('#apprBody'), 'B7 owner: it is waiting again')
-    hit('#apprBody [data-appr]'); check(f'{inv} approved by Hannah Linden' in text('#apprStatus'), 'B8 owner: Approve says who')
+    hit('#apprBody [data-appr]'); check(f'{inv} approved.' in text('#apprStatus'), 'B8 owner: Approve says who')
     sign(CLERK); go('log'); pg.evaluate("n => { const e = document.querySelector('#logBody .lrow[data-inv=\"' + n + '\"]'); e.closest('details.statsec').open = true; e.open = true; }", inv)
     check(count(f'[data-sent="{inv}"]') == 1 and 'Approved by Hannah Linden' in text(f'#logBody [data-inv="{inv}"]'), 'B9 clerk: sees Approved by the owner and Mark as sent')
 

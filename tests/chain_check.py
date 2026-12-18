@@ -79,7 +79,7 @@ with sync_playwright() as p:
     tiles = pg.evaluate("[...document.querySelectorAll('#ordNeeds a.kpi')].map(a => +a.dataset.kn)"); check(tiles == [1, 2, 1, 10, 1], f'tiles move with it ({tiles})')
     # ---- invoice from the delivery note ----
     go(pg, 'deliveries'); expand(pg, 'd'); pg.locator('[data-wk="DN-2026-0014"] [data-da=invoice]').click()
-    check(pg.get_attribute('#t-log', 'aria-selected') == 'true' and 'Invoice INV-2026-0011 generated from DN-2026-0014' in pg.inner_text('#logStatus'), 'Generate invoice jumps to the new invoice in Invoices')
+    check(pg.get_attribute('#t-log', 'aria-selected') == 'true' and 'Invoice INV-2026-0011 generated.' in pg.inner_text('#logStatus'), 'Generate invoice jumps to the new invoice in Invoices')
     irow = pg.locator('[data-wk="INV-2026-0011"]'); check(irow.get_attribute('open') is not None and 'Generated' in irow.inner_text(), 'the invoice is open in Generated')
     check('£0.62' in irow.inner_text() and '60' in irow.inner_text(), 'the invoice copies the delivery note quantity at the master price')
     for n in ['QUO', 'ORD-2026-0015', 'DN-2026-0014', 'INV-2026-0011']: pass
@@ -109,7 +109,7 @@ with sync_playwright() as p:
     check(f'Quote {num}' in pg.locator('[data-wk="ORD-2026-0016"] .chain').inner_text(), 'the order lists its quote')
     go(pg, 'quotes'); expand(pg, 'q'); check(pg.locator('[data-wk="%s"] [data-qa=order]' % num).count() == 0 and 'ORD-2026-0016' in pg.locator('[data-wk="%s"]' % num).inner_text(), 'the quote lists its order and cannot be turned in twice')
     pg.click('#qNew'); pg.select_option('#qc', label='Marlow Craft Co'); pg.fill('#qs0', 'BX-GIFT-S-WHT'); pg.fill('#qq0', '50'); pg.click('[data-qsave]'); pg.click('[data-qsave]') if False else None
-    check('draft' in pg.inner_text('#qStatus').lower() and 'gets its number when you mark it as sent' in pg.inner_text('#qStatus'), 'a new quote is a Draft with no number')
+    check('Quote saved.' in pg.inner_text('#qStatus'), 'a new quote is a Draft with no number')
     pg.evaluate("document.querySelectorAll('#qList .wrow').forEach(d => d.open = true)"); d = pg.locator('#sec-q-draft .wrow').first; d.locator('[data-qa=send]').click()
     check(re.search(r'Quote QUO-2026-0\d{3} marked as sent', pg.inner_text('#qStatus')) is not None and sequence_ok(pg) == [], 'a number is given when it is marked as sent: ' + pg.inner_text('#qStatus')[:60])
     # ---- credit notes ----

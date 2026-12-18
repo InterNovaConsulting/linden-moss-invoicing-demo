@@ -277,7 +277,7 @@ test('server: credit note needs a reason, is stored on Payments, and reduces wha
 test('server: reviewing a month locks it for new payments, credit notes still work, adjustments are owner only', () => {
   const h = loadApp({ user: 'r.patel@example.com' });
   assert.throws(() => h.app.reviewPack_('2026-12', 'Checked'), /Wait until 31 Dec 2026/);
-  assert.throws(() => h.app.reviewPack_('2026-12', '', true), /Enter a reason for closing early/);
+  assert.throws(() => h.app.reviewPack_('2026-12', '', true), /Enter a reason for locking early/);
   const rv = h.app.reviewPack_('2026-12', 'Checked the open items with Hannah', true);
   assert.equal(rv.by, 'R. Patel');
   assert.equal(h.sheets['Month-end reviews'].values.length, 2);

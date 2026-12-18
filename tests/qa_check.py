@@ -14,6 +14,19 @@ def login(b, who, w=1280):
 def go(pg, tab):
     pg.click('#r-' + ROLE[tab]); pg.click('#t-' + tab); pg.evaluate(YEAR, tab)
 def num(t): return float(re.sub(r'[^0-9.\-]', '', t))
+
+def agree(pg, label):
+    """Payments, Credit control, Aged debtors and the Month-end pack all read the same sent, unpaid invoices."""
+    pg.click('#r-pay'); pg.click('#t-record'); pg.evaluate(YEAR, 'record')
+    m = re.search(r'£([\d,]+\.\d\d) owed', pg.inner_text('#rNeeds')); pay = num(m.group(0)) if m else 0
+    pg.click('#r-reports'); pg.click('#t-ageing'); at = pg.inner_text('#aNeeds')
+    m = re.search(r'£([\d,]+\.\d\d) owed', at); age = num(m.group(0)) if m else 0
+    m = re.search(r'£([\d,]+\.\d\d) overdue', at); age_od = num(m.group(0)) if m else 0
+    pg.click('#r-pay'); pg.click('#t-overdue'); od = pg.inner_text('#oNeeds'); m = re.search(r'£([\d,]+\.\d\d)', od); cc = num(m.group(0)) if m else 0
+    pg.click('#r-reports'); pg.click('#t-pack'); pk = pg.evaluate("[...document.querySelectorAll('#packBody tr')].map(r => r.innerText).find(t => /^Aged debtors/.test(t.trim()))") or ''
+    m = re.search(r'£([\d,]+\.\d\d)', pk); pack = num(m.group(0)) if m else 0
+    check(abs(pay - age) < 0.01 and abs(age - pack) < 0.01, f'{label}: Payments, Aged debtors and the Month-end pack show the same owed total ({pay}, {age}, {pack})')
+    check(abs(cc - age_od) < 0.01 or (cc == 0 and age_od == 0), f'{label}: Credit control and Aged debtors show the same overdue total ({cc}, {age_od})')
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = login(b, 'hannah'); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -125,14 +138,69 @@ with sync_playwright() as p:
     dt = login(b, 'hannah'); dt.evaluate("document.getElementById('demo-tools').open = true")
     check('Pretend today is' in dt.inner_text('#demo-tools') and 'Set today' not in dt.inner_text('#demo-tools'), 'the demo tools label is "Pretend today is"')
     # ---- Part credited
-    pc = login(b, 'hannah'); pc.click('#r-sales'); pc.click('#t-log'); pc.evaluate(YEAR, 'log')
+    pc = login(b, 'hannah'); agree(pc, 'at start')
+    pc.click('#r-pay'); pc.click('#t-record'); pc.evaluate(YEAR, 'record'); pc.evaluate("document.querySelectorAll('#payList details').forEach(d => d.open = true)")
+    pc.locator('#payList [data-payopen]').first.click(); pc.fill('#pAmt', '10'); pc.click('#payBtn'); agree(pc, 'after a part payment')
+    pc.click('#r-sales'); pc.click('#t-log'); pc.evaluate(YEAR, 'log')
     pc.evaluate("document.querySelectorAll('#logBody details').forEach(d => d.open = true)")
     n = pc.evaluate("(() => { const r = [...document.querySelectorAll('#logBody details.wrow')].find(d => /Sent/.test(d.querySelector('.lst').textContent) && d.querySelector('[data-cnopen]')); return r && r.getAttribute('data-inv'); })()")
     if n:
         pc.click(f'#logBody [data-inv="{n}"] [data-cnopen]'); pc.fill('#cnAmt', '10'); pc.fill('#cnWhy', 'Damaged in transit'); pc.click('#cnBtn')
         pc.click('#t-log'); pc.evaluate(YEAR, 'log'); pc.evaluate("document.querySelectorAll('#logBody details').forEach(d => d.open = true)")
         stt = pc.evaluate("n => document.querySelector('#logBody [data-inv=\"' + n + '\"] .lst').textContent", n)
+        agree(pc, 'after a credit note')
         check('Part credited' in stt, f'a credit note on a sent, unpaid invoice shows the status Part credited ({stt.strip()})')
     else: check(False, 'a Sent invoice with Request credit note was found')
+
+    # ---- round 2 checks
+    r2 = login(b, 'hannah'); r2.click('#r-sales'); r2.click('#t-log'); r2.evaluate(YEAR, 'log')
+    dnum = r2.evaluate("(() => { const i = __demo.state().invoices.find(x => x.dn === 'DN-2026-0010'); return i && i.number; })()")
+    check(bool(dnum), 'DN-2026-0010 (delivered 11 Dec) is linked to its invoice')
+    if dnum:
+        r2.evaluate("document.querySelectorAll('#logBody details').forEach(d => d.open = false)")
+        r2.evaluate("n => { const d = document.querySelector('#logBody [data-inv=\"' + n + '\"]'); d.closest('details.statsec').open = true; d.open = true; }", dnum)
+        dt = r2.inner_text(f'#logBody [data-inv="{dnum}"] [data-invdoc]')
+        check('Delivery date: 11 Dec 2026' in dt, f'the invoice shows the delivered date from the delivery note ({re.findall("Delivery date: [^\n]*", dt)})')
+        check('Record payments' not in dt and 'Record payments' not in r2.inner_text(f'#logBody [data-inv="{dnum}"]'), 'the invoice carries no "Record payments in Payments" line')
+    # stray alert bars
+    check(r2.evaluate("[...document.querySelectorAll('.err:empty, .fielderr:empty')].every(e => getComputedStyle(e).display === 'none')"), 'empty alert bars are not drawn')
+    # empty lists say None. only, and counts show only on collapsed sections
+    TABS = [('sales', t) for t in ('quotes', 'orders', 'deliveries', 'log', 'credits')] + [('office', t) for t in ('product', 'parties', 'suppliers', 'settings', 'users')] + [('pay', 'record'), ('pay', 'overdue'), ('reports', 'cash'), ('reports', 'ageing')]
+    badE = []; badC = []
+    for role, t in TABS:
+        r2.click('#r-' + role); r2.click('#t-' + t); r2.evaluate(YEAR, t)
+        r2.evaluate("document.querySelectorAll('#main details').forEach(d => d.open = true)")
+        for e in r2.evaluate("[...document.querySelectorAll('.panel:not([hidden]) .secbody > p.hint')].map(e => e.textContent.trim())"):
+            if e != 'None.': badE.append((t, e))
+        for e in r2.evaluate("[...document.querySelectorAll('.panel:not([hidden]) :is(h1,h2,h3,summary)')].filter(e => e.offsetParent).map(e => e.innerText.trim().replace(/\\n/g, ' ')).filter(x => /\\(\\d+/.test(x))"):
+            badC.append((t, e))
+    check(not badE, f'every empty list says "None." only ({badE})')
+    check(not badC, f'counts show only on collapsed headings ({badC})')
+    # users: one Edit per row, Remove sits inside the opened row
+    r2.click('#r-office'); r2.click('#t-users')
+    check(r2.locator('#uList tbody [data-remove-user]').count() == 0 and r2.locator('#uList tbody tr [data-edit]').count() == 4, 'Maintain users: one Edit per row, no Remove on the row')
+    r2.click('#uList [data-edit^="user|sam"]'); check(r2.locator('#uList .epanel [data-remove-user]').count() == 1, 'Remove is inside the opened row')
+    r2.click('[data-edit="adduser"]') if r2.locator('[data-edit="adduser"]').count() else None
+    r2.click('#invBtn'); check(re.match(r'.*Action needed: \d things? to fix', r2.inner_text('#eChecks').replace('\n', ' ')) is not None, 'the error summary heading reads "Action needed: N things to fix"')
+    # no one-word warning pills; a Check sentence links to the fix
+    r2.click('#r-sales'); r2.click('#t-orders'); r2.evaluate(YEAR, 'orders'); r2.evaluate("document.querySelectorAll('#main details.statsec').forEach(d => d.open = true)")
+    wm = r2.evaluate("[...document.querySelectorAll('.pill')].filter(e => /^\\u26a0\\s*(Overdue|Delivered)$/.test(e.textContent.trim())).map(e => e.outerHTML).join(' ')")
+    check(wm == '', 'no warning mark on one-word status pills ' + wm[:300])
+    check(r2.locator('#oList .rowchk [data-fixtab=deliveries]').count() >= 1 and 'Check: delivered, not invoiced' in r2.inner_text('#oList'), 'a delivered order shows "Check: delivered, not invoiced" linking to Deliveries')
+    r2.click('#t-log'); r2.evaluate(YEAR, 'log')
+    r2.evaluate("document.querySelectorAll('#logBody details.statsec').forEach(d => d.open = true)")
+    od = r2.locator('#logBody .rowchk [data-fixtab=overdue]')
+    check(od.count() >= 1 and re.search(r'Check: overdue \d+ days?', r2.inner_text('#logBody')) is not None, 'an overdue invoice shows "Check: overdue N days" linking to Credit control')
+    # Lock month
+    r2.click('#r-reports'); r2.click('#t-pack')
+    check(r2.inner_text('#markReviewed') == 'Lock month' and 'Reason for locking early' in r2.inner_text('#p-pack'), 'Month-end pack: button "Lock month", field "Reason for locking early"')
+    check(re.search(r'\d+ to check', r2.inner_text('#kNeeds')) is not None, 'the Month-end summary says "N to check"')
+    # phone: Day, Week, Month on one row
+    ph2 = login(b, 'hannah', 390); ph2.click('#r-reports'); ph2.click('#t-cash')
+    tops = ph2.evaluate("[...document.querySelectorAll('#cashBy button')].map(b => Math.round(b.getBoundingClientRect().top))")
+    check(len(tops) == 3 and len(set(tops)) == 1, f'phone: Day, Week and Month sit on one row ({tops})')
+    ph2.evaluate("document.querySelectorAll('#cashBody details').forEach(d => d.open = true)")
+    br = ph2.evaluate("[...document.querySelectorAll('#cashBody td.n, #cashBody .t-week td, #cashBody .stat .v, #cashBody .wkcard dd')].filter(e => e.offsetParent && /-/.test(e.textContent)).filter(e => e.getBoundingClientRect().height > 1.9 * parseFloat(getComputedStyle(e).lineHeight || 20)).length")
+    check(br == 0, 'phone: amounts never break after a minus sign')
     check(not errs, f'no console errors ({errs})')
 print('\n'.join('FAIL ' + x for x in bad) if bad else 'ALL QA CHECKS PASSED'); raise SystemExit(1 if bad else 0)
