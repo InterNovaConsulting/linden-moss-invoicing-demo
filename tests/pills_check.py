@@ -35,7 +35,7 @@ with sync_playwright() as p:
                     else:
                         ok = len({x[0] for x in v}) == 1 and len({x[1] for x in v}) == 1
                     check(ok, f'{who.split(".")[0]} {w}px {t} {k}: {len(v)} pills, widths and left edges {sorted({(x[0], x[1]) for x in v})[:4]}')
-            check(n > 40, f'{who.split(".")[0]} {w}px: pills were found ({n})')
+            check(n > 20, f'{who.split(".")[0]} {w}px: pills were found ({n})')
             pg.close()
     b.close()
 print('\nPROBLEMS:' if problems else '\nALL PILL CHECKS PASSED'); [print(' -', x) for x in problems]

@@ -97,7 +97,7 @@ with sync_playwright() as p:
     for width, touch in ((1280, False), (390, True)):
         ctx = b.new_context(locale='en-GB', viewport={'width': width, 'height': 900}, has_touch=touch, is_mobile=touch)
         pg = ctx.new_page(); pg.goto(url); pg.click(f'[data-email="{OWNER}"]')
-        for tab, host in (('cash', '#cNeeds'), ('day', '#dNeeds'), ('ageing', '#aNeeds'), ('vat', '#vNeeds'), ('salesby', '#sNeeds')):
+        for tab, host in (('cash', '#cNeeds'), ('ageing', '#aNeeds'), ('vat', '#vNeeds'), ('salesby', '#sNeeds')):
             pg.click('#r-reports'); pg.click('#t-' + tab)
             r = pg.evaluate("(h) => { const c = document.querySelector(h); return {cls: c.className, lines: c.querySelectorAll('p.sumline').length, extra: c.querySelectorAll('h1,h2,h3,ul,ol,p:not(.sumline)').length, bar: getComputedStyle(c).borderLeftColor, txt: c.textContent.trim(), sent: (c.textContent.match(/[.!?](\\s|$)/g) || []).length}; }", host)
             check('needs' in r['cls'] and r['lines'] == 1 and r['extra'] == 0 and r['bar'] == 'rgb(49, 214, 207)' and r['txt'] != '' and r['sent'] <= 2, f'{width} {tab}: the summary box is one plain line with no heading and a turquoise bar ({r})')

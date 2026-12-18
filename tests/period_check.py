@@ -24,7 +24,7 @@ with sync_playwright() as p:
         check(len({tuple(v) for v in seen.values()}) >= 4, f'{tab}: the figures change with From and To ({len(seen)} periods tried)')
     # a partial month changes the pack figures (the To date is not ignored)
     setp(pg, 'pack', '2026-12-01', '2026-12-10'); t = txt(pg, '#p-pack')
-    check('Review and lock work on one whole month' in t, 'pack: a part month can be viewed but not locked')
+    check('Select one whole month to review.' in t, 'pack: a part month can be viewed but not locked')
     # a period that has ended: no live warnings
     setp(pg, 'pack', '2026-10-01', '2026-10-31'); t = txt(pg, '#p-pack')
     check('\u26a0' not in t and 'Set a country' not in t and 'Confirm' not in t, 'pack: a locked past month shows its final result, no live warnings')

@@ -183,7 +183,7 @@ test('price import: a bad list changes nothing, a good list updates the Product 
   const h = loadApp(); const before = JSON.stringify(h.sheets['Product list'].values);
   importSheet(h, 'Product code,Name,Category,Size,Colour,Unit price,VAT rate\nBX-A,Box,Gadgets,S,Red,0,\nBX-A,Box,Boxes,S,Red,1,20');
   const chk = h.app.menuCheckImport(); assert.equal(chk.ok, false); assert.match(h.log.alerts.pop(), /Data checks: 4 to fix/);
-  const r = h.app.menuApproveImport(); assert.equal(r.ok, false); assert.match(h.log.alerts.pop(), /Nothing was changed/);
+  const r = h.app.menuApproveImport(); assert.equal(r.ok, false); assert.match(h.log.alerts.pop(), /No changes made/);
   assert.equal(JSON.stringify(h.sheets['Product list'].values), before);
   importSheet(h, 'Product code,Name,Category,Size,Colour,Unit price,VAT rate\nbx-kraft-s-nat,Postal box kraft small,Boxes,20 x 15 x 8 cm,Natural,0.70,20\nBX-NEW,New box,Boxes,S,Red,1.10,20');
   const ok = h.app.menuApproveImport(); assert.equal(ok.ok, true); assert.equal(ok.added, 1); assert.equal(ok.updated, 1);
@@ -195,7 +195,7 @@ test('reports: ageing, VAT return, sales and month-end sheets are built from the
   assert.equal(r.ageing.bands['61-90'].count + r.ageing.bands['90+'].count, 1); assert.equal(r.ageing.bands['31-60'].pence, 77080);
   const ag = h.sheets['Aged debtors'].values; assert.equal(ag[0][0], 'Invoice no'); assert.equal(ag[1][0], 'INV-2026-0001'); assert.equal(ag[1][5], '61-90 days overdue');
   const pack = h.sheets['Month-end pack'].values; assert.equal(pack[0][3], 'Status'); assert.equal(pack.length, 9);
-  assert.equal(pack.find(x => x[0] === 'Aged debtors')[3], 'Needs a fix');
+  assert.equal(pack.find(x => x[0] === 'Aged debtors')[3], 'Check');
   assert.equal(h.sheets['VAT return'].values[0][1], '2026-12'); assert.equal(h.sheets['VAT return'].values.slice(-1)[0][0], 'Net VAT due'); assert.ok(h.sheets['VAT return'].values.some(v => v[0] === 'Output VAT') && h.sheets['VAT return'].values.some(v => v[0] === 'Input VAT'));
   h.app.menuBuildReports(); assert.match(h.log.alerts.pop(), /Month-end pack: \d of 8 items are ready/);
   assert.equal(h.log.sent, 0);
@@ -224,7 +224,7 @@ test('product images: Drive folder check finds missing files, wrong types, big f
 /* ---------- the server checks the role on every call ---------- */
 test('server: every entry point refuses a removed user, a stranger and the wrong role', () => {
   const calls = { menuCheckInvoice: 'issueInvoice', menuIssueInvoice: 'issueInvoice', menuSavePdf: 'issueInvoice', menuCreateDraft: 'issueInvoice', menuCheckNumbers: 'issueInvoice',
-    setupCashflowSheet: 'editCash', menuRecordPayment: 'recordPayment', menuReminderDrafts: 'sendReminders', menuCheckImport: 'editProducts', menuApproveImport: 'editProducts',
+    setupCashflowSheet: 'editCash', menuRecordPayment: 'recordPayment', menuReminderDrafts: 'sendReminders', menuCheckImport: 'editProducts', menuApproveImport: 'editPrices',
     menuCheckImages: 'editProducts', menuBuildReports: 'viewReports', menuDraftPackEmail: 'emailPack', menuCheckUsers: 'manageUsers' };
   for (const fn of Object.keys(calls)) {
     ['jo.reeve@example.com', 'stranger@example.com', ''].forEach(u => {
@@ -265,7 +265,7 @@ test('server: the Users tab is protected for the owner only', () => {
 test('server: credit note needs a reason, is stored on Payments, and reduces what is owed', () => {
   const h = loadApp({ user: 'sam.moss@example.com' });
   const inv = h.app.readInvoices_().find(i => h.app.outstandingPence(i, h.app.readPayments_()) > 0);
-  assert.throws(() => h.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: '' }), /Say why the invoice is being credited/);
+  assert.throws(() => h.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: '' }), /Enter a reason for the credit note/);
   const before = h.app.outstandingPence(inv, h.app.readPayments_());
   const c = h.app.creditNote_({ invoice: inv.number, amount: '1.00', reason: 'Damaged in transit' });
   assert.equal(c.method, 'Credit note');
@@ -277,7 +277,7 @@ test('server: credit note needs a reason, is stored on Payments, and reduces wha
 test('server: reviewing a month locks it for new payments, credit notes still work, adjustments are owner only', () => {
   const h = loadApp({ user: 'r.patel@example.com' });
   assert.throws(() => h.app.reviewPack_('2026-12', 'Checked'), /Wait until 31 Dec 2026/);
-  assert.throws(() => h.app.reviewPack_('2026-12', '', true), /Say why the month is closing/);
+  assert.throws(() => h.app.reviewPack_('2026-12', '', true), /Enter a reason for closing early/);
   const rv = h.app.reviewPack_('2026-12', 'Checked the open items with Hannah', true);
   assert.equal(rv.by, 'R. Patel');
   assert.equal(h.sheets['Month-end reviews'].values.length, 2);
@@ -289,6 +289,6 @@ test('server: reviewing a month locks it for new payments, credit notes still wo
   assert.throws(() => clerk.app.reviewPack_('2026-12', 'x'), /You don't have access/);
   assert.throws(() => h.app.adjustPack_('2026-12', '5.00', 'x'), /You don't have access/);
   const owner = loadApp({ user: 'hannah.linden@example.com' });
-  assert.throws(() => owner.app.adjustPack_('2026-12', '5.00', ''), /Say why the pack is being adjusted/);
+  assert.throws(() => owner.app.adjustPack_('2026-12', '5.00', ''), /Enter a reason for the adjustment/);
   assert.equal(owner.app.adjustPack_('2026-12', '5.00', 'Bank fee').amountPence, 500);
 });

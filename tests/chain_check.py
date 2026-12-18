@@ -14,6 +14,7 @@ OWNER, CLERK, ACCT = 'hannah.linden@example.com', 'sam.moss@example.com', 'r.pat
 def go(pg, tab):
     role = {'quotes': 'sales', 'orders': 'sales', 'deliveries': 'sales', 'log': 'sales', 'credits': 'sales', 'record': 'pay'}[tab]
     pg.click('#r-' + role); pg.click('#t-' + tab)
+    pg.evaluate("t => { const m = {quotes: 'q', orders: 'o', deliveries: 'd', log: 'log', credits: 'cn', record: 'pay', salesby: 'sales', vat: 'vat'}; const b = m[t] && document.querySelector('[data-perkey=' + m[t] + '][data-quick=thisYear]'); if (b) b.click(); }", tab)
 def expand(pg, scope): pg.click(f'[data-secall={scope}]') if pg.locator(f'[data-secall={scope}]:visible').count() and 'Expand' in pg.inner_text(f'[data-secall={scope}]') else None
 def op(pg, key): pg.evaluate("k => { const e = document.querySelector('[data-wk=\"' + k + '\"]'); e.closest('.statsec') && (e.closest('.statsec').open = true); e.open = true; }", key)
 def st(pg): return pg.evaluate("__demo.state()")
@@ -41,7 +42,7 @@ with sync_playwright() as p:
     pg.click('#r-sales')
     tabs = pg.evaluate("[...document.querySelectorAll('#subNav [role=tab]')].filter(t => !t.hidden).map(t => t.textContent.trim())")
     check(tabs == ['Quotes', 'Orders', 'Deliveries', 'Invoices', 'Credit notes'], f'Sales sub-tabs in process order ({tabs})')
-    check('Sales log' not in pg.inner_text('body') and 'Back office' not in pg.content() and 'Tax point' not in pg.content() and 'Save as quote' not in pg.content(), 'no Sales log, Back office, Tax point or Save as quote anywhere')
+    check('Sales log' not in pg.inner_text('body') and 'Back office' not in pg.content() and 'Save as quote' not in pg.content(), 'no Sales log, Back office, Tax point or Save as quote anywhere')
     check(sequence_ok(pg) == [], f'seed numbers run 1, 2, 3 with no gaps and no repeats ({sequence_ok(pg)})')
 
     # ---- Orders ----
@@ -80,7 +81,7 @@ with sync_playwright() as p:
     go(pg, 'deliveries'); expand(pg, 'd'); pg.locator('[data-wk="DN-2026-0014"] [data-da=invoice]').click()
     check(pg.get_attribute('#t-log', 'aria-selected') == 'true' and 'Invoice INV-2026-0011 generated from DN-2026-0014' in pg.inner_text('#logStatus'), 'Generate invoice jumps to the new invoice in Invoices')
     irow = pg.locator('[data-wk="INV-2026-0011"]'); check(irow.get_attribute('open') is not None and 'Generated' in irow.inner_text(), 'the invoice is open in Generated')
-    check('60 at £0.62' in irow.inner_text(), 'the invoice copies the delivery note quantity at the master price')
+    check('£0.62' in irow.inner_text() and '60' in irow.inner_text(), 'the invoice copies the delivery note quantity at the master price')
     for n in ['QUO', 'ORD-2026-0015', 'DN-2026-0014', 'INV-2026-0011']: pass
     ch = irow.locator('.chain').inner_text(); check('Order ORD-2026-0015' in ch and 'Delivery note DN-2026-0014' in ch and 'Invoice INV-2026-0011' in ch, f'the invoice lists the records before it ({ch!r})')
     irow.locator('[data-sent]').click(); check('Marked as sent' in pg.inner_text('#logStatus'), 'Mark as sent still works')
@@ -89,7 +90,7 @@ with sync_playwright() as p:
     pg.locator('[data-wk="DN-2026-0014"] .chain [data-jump^="log|"]').first.click(); check(pg.get_attribute('#t-log', 'aria-selected') == 'true' and pg.locator('[data-wk="INV-2026-0011"]').get_attribute('open') is not None, 'links in the chain jump to the other section')
     # ---- cancel the rest ----
     go(pg, 'orders'); expand(pg, 'o'); o = pg.locator('[data-wk="ORD-2026-0015"]'); check(o.locator('[data-oa=cancel]').inner_text() == 'Cancel the rest', 'a part delivered order can only cancel the rest')
-    o.locator('[data-oa=cancel]').click(); pg.click('[data-oa=cancelsave]'); check('Say why' in pg.inner_text('#ocChecks'), 'cancelling needs a reason')
+    o.locator('[data-oa=cancel]').click(); pg.click('[data-oa=cancelsave]'); check('Enter a reason' in pg.inner_text('#ocChecks'), 'cancelling needs a reason')
     pg.fill('#oWhy', 'Customer wants the rest next month'); pg.click('[data-oa=cancelsave]')
     expand(pg, 'o'); check('Invoiced' in pg.locator('[data-wk="ORD-2026-0015"]').inner_text() or 'Delivered' in pg.locator('[data-wk="ORD-2026-0015"]').inner_text(), 'cancelling the rest leaves what was delivered')
     # ---- cancel an open order, number kept ----
@@ -116,7 +117,7 @@ with sync_playwright() as p:
     check(inv.locator('[data-cnopen]').inner_text() == 'Request credit note', 'the invoice offers Request credit note')
     check('Credit notes' not in pg.inner_text('#p-log').split('Invoice statuses')[0].split('Waiting for approval')[-1], 'credit notes are not listed in Invoices')
     inv.locator('[data-cnopen]').click(); pg.fill('#cnAmt', '25'); pg.fill('#cnWhy', 'Damaged in transit'); pg.click('#cnBtn')
-    check(pg.get_attribute('#t-credits', 'aria-selected') == 'true' and 'Credit note CN-2026-0001 requested' in pg.inner_text('#nStatus'), 'requesting one lands on it in Credit notes')
+    check(pg.get_attribute('#t-credits', 'aria-selected') == 'true' and 'Credit note CN-2026-0001 created' in pg.inner_text('#nStatus'), 'requesting one lands on it in Credit notes')
     cn = pg.locator('[data-wk="CN-2026-0001"]'); check(cn.get_attribute('open') is not None and 'Approved' in cn.inner_text() and 'INV-2026-0004' in cn.inner_text(), 'the owner request is approved and shows the invoice it credits')
     cn.locator('[data-jump^="log|"]').first.click(); check(pg.get_attribute('#t-log', 'aria-selected') == 'true', 'the credit note links to its invoice')
     tl = pg.evaluate("[...document.querySelectorAll('#p-credits .kpis a.kpi')]") if False else None

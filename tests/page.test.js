@@ -44,7 +44,7 @@ test('logo comes from the one shared file, header and footer', () => {
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'assets', 'products', 'BX-KRAFT-M-NAT.jpg')), 'photos sit beside docs/index.html');
 });
 test('only palette colours are used', () => {
-  const ok = new Set(['#111D36', '#007B80', '#31D6CF', '#F5D698', '#FDF7EA', '#4C68B7', '#F2F5FA', '#E0F9F8', '#B7F1EE', '#262626', '#FFFFFF', '#FFF', '#9B2335', '#FBEEF0', '#DBDDE1']);
+  const ok = new Set(['#111D36', '#007B80', '#31D6CF', '#F5D698', '#FDF7EA', '#4C68B7', '#F2F5FA', '#E0F9F8', '#B7F1EE', '#262626', '#FFFFFF', '#FFF', '#9B2335', '#FBEEF0', '#F5E9EB', '#DBDDE1']);
   const found = (html.replace(/<script>\s*var SEED[\s\S]*?<\/script>/, '').match(/#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b/g) || []).map(x => x.toUpperCase()).filter(x => !/^#[0-9]+$/.test(x));
   const bad = [...new Set(found.filter(x => !ok.has(x)))]; assert.deepEqual(bad, []);
 });

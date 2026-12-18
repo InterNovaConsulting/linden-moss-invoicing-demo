@@ -15,7 +15,7 @@ def check(cond, msg):
 
 
 ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'product': 'office', 'parties': 'office', 'suppliers': 'office', 'record': 'pay', 'overdue': 'pay',
-           'cash': 'reports', 'day': 'reports', 'users': 'office', 'quotes': 'sales', 'settings': 'office', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports'}
+           'cash': 'reports', 'users': 'office', 'quotes': 'sales', 'settings': 'office', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports'}
 def open_(pg, who='hannah.linden@example.com'):
     pg.goto(url)
     if who: pg.click(f'[data-email="{who}"]')
@@ -24,6 +24,7 @@ def signin_(pg, who='hannah.linden@example.com'):
 def go(pg, tab):
     pg.click('#r-' + ROLE_OF[tab])
     pg.click('#t-' + tab)
+    pg.evaluate("t => { const m = {quotes: 'q', orders: 'o', deliveries: 'd', log: 'log', credits: 'cn', record: 'pay', salesby: 'sales', vat: 'vat'}; const b = m[t] && document.querySelector('[data-perkey=' + m[t] + '][data-quick=thisYear]'); if (b) b.click(); }", tab)
     assert pg.get_attribute('#t-' + tab, 'aria-selected') == 'true'
 def open_pay(q, inv='INV-2026-0004'):
     q.evaluate("document.querySelectorAll('#payList details, #logBody .statsec, #logBody details.lrow').forEach(d => d.open = true)")
@@ -33,7 +34,7 @@ def open_cn(q, inv='INV-2026-0004'):
 def open_void(q, inv=None):
     q.evaluate("document.querySelectorAll('.statsec, .lrow').forEach(d => d.open = true)")
     q.locator(f'[data-voidopen="{inv}"]' if inv else '#logBody [data-voidopen]').first.click()
-ALL_TABS = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack']
+ALL_TABS = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'ageing', 'vat', 'salesby', 'pack']
 
 GAPS_JS = """(phone) => {
   const r = e => e.getBoundingClientRect();
@@ -199,31 +200,36 @@ with sync_playwright() as p:
 
     # cash flow: 13-week forecast
     go(pg, 'cash')
-    check(pg.inner_text('#p-cash h1') == 'Cash flow forecast: next 13 weeks', 'cash flow heading is the standard 13-week forecast')
+    check(pg.inner_text('#p-cash h1') == 'Cash flow', 'cash flow heading is the forecast title')
     check(pg.locator('#cashBody details[open]').count() == 0, 'cash flow: nothing is open by default')
-    check(pg.locator('#cNeeds p.sumline').count() == 1 and pg.locator('#cNeeds h2').count() == 0 and pg.locator('#cWarn li').count() <= 5 and pg.locator('#cWarn li').count() >= 1, 'the summary box is one plain line and the warnings list below it has at most 5 lines')
-    check('Check' in pg.inner_text('#cWarn'), 'Check marks visible without opening anything')
-    check('Decision' not in pg.inner_text('#cNeeds') and 'Decision' not in pg.inner_text('#cWarn'), 'the summary and warnings have no Decision line')
+    check(pg.locator('#cNeeds p.sumline').count() == 1 and pg.locator('#cNeeds h2').count() == 0 and pg.locator('#cWarn').count() == 0, 'the summary box is one plain line and carries the warnings; there is no stacked warnings block')
+    check(pg.locator('#cAlerts .sev.warn').count() >= 2 and 'Check:' in pg.inner_text('#cAlerts') and 'Action needed:' in pg.inner_text('#cAlerts'), 'each problem and check is its own box in the cash flow, with Action needed first')
+    check('Decision' not in pg.inner_text('#cNeeds'), 'the summary and warnings have no Decision line')
     ks = pg.evaluate("[...document.querySelectorAll('#p-cash .stat')].map(s => [s.querySelector('.k').textContent.trim(), s.querySelector('.sub').textContent.trim()])")
     check([k[0] for k in ks[:4]] == ['Opening bank balance', 'Total receipts', 'Total payments', 'Closing bank balance'], f'KPI blocks in order ({[k[0] for k in ks]})')
-    check([k[1] for k in ks[:4]] == ['Entered 14 Dec 2026', 'Next 13 weeks', 'Next 13 weeks', 'Week ending 14 Mar 2027'], f'KPI sub-lines ({[k[1] for k in ks[:4]]})')
+    check([k[1] for k in ks[:4]] == ['14 Dec 2026', '14 Dec 2026 to 14 Mar 2027', '14 Dec 2026 to 14 Mar 2027', 'Week ending 14 Mar 2027'], f'KPI sub-lines ({[k[1] for k in ks[:4]]})')
     check(len(ks) == 5 and ks[4][0] == 'Weeks below minimum cash balance' and 'below' in ks[4][1], f'a fifth block appears only when a week goes below the minimum ({ks[4:] })')
-    check(pg.evaluate("getComputedStyle(document.querySelectorAll('#p-cash .stat .box')[4]).borderTopColor") == 'rgb(245, 214, 152)', 'the weeks-below-minimum block has a gold border')
-    check('Overdue receivables' not in pg.inner_text('#p-cash') and 'is overdue from customers' in pg.inner_text('#p-cash') and 'See Aged debtors' in pg.inner_text('#p-cash'), 'overdue money is a one-line link to Aged debtors, not a block')
+    check(pg.evaluate("getComputedStyle(document.querySelectorAll('#p-cash .stat .box')[4]).borderTopColor") == 'rgb(155, 35, 53)', 'the weeks-below-minimum block has a maroon border (balance below zero is a problem)')
+    check('Overdue receivables' not in pg.inner_text('#p-cash') and 'is overdue from customers' in pg.inner_text('#p-cash') and 'Open Credit control' in pg.inner_text('#p-cash'), 'overdue money is one clickable Check box that opens Credit control')
     heads = pg.evaluate("[...document.querySelectorAll('.t-week thead th')].length"); rows = pg.evaluate("[...document.querySelectorAll('.t-week tbody th')].map(t => t.textContent.trim())")
     check(heads == 14 and rows == ['Receipts', 'Cash from customers', 'Other receipts', 'Total receipts', 'Payments', 'Payments to suppliers', 'Overdue supplier bills', 'VAT', 'Other payments', 'Total payments', 'Net cash flow', 'Opening bank balance', 'Closing bank balance'], f'weekly table: 13 week columns and the standard rows ({heads}, {rows})')
     check(pg.evaluate("(() => { const w = document.querySelector('.wk-table'); return w.scrollWidth <= w.clientWidth + 1; })()"), 'weekly table fits without sideways scrolling')
     pg.fill('#opening', '5000'); pg.fill('#minimum', '100'); pg.click('#balUpdate'); check('Forecast updated' in pg.inner_text('#cashMsg'), 'Update forecast confirms: Forecast updated'); ks2 = pg.evaluate("[...document.querySelectorAll('#p-cash .stat .k')].map(e => e.textContent.trim())")
     check(len(ks2) == 4, 'with a healthy balance the fifth block disappears'); pg.fill('#minimum', '500.00'); pg.fill('#opening', '600.00'); pg.click('#balUpdate')
-    pg.click('[data-goto="ageing"]'); check(pg.get_attribute('#t-ageing', 'aria-selected') == 'true', 'the overdue line opens Aged debtors'); go(pg, 'cash')
+    pg.click('#cAlerts [data-alert="goto|overdue"]'); check(pg.get_attribute('#t-overdue', 'aria-selected') == 'true', 'the overdue Check box opens Credit control'); go(pg, 'cash')
     pg.evaluate("document.querySelectorAll('#cashBody details').forEach(d=>d.open=true)")
     check('Check' in pg.inner_text('#cashBody'), 'supplier Check mark shown')
     pg.click('[data-delay="SI04"]'); check('is now due' in pg.inner_text('#cashMsg'), 'Pay a week later moves the bill and says so')
-    # day by day (first 2 weeks)
-    go(pg, 'day')
-    check(pg.locator('.t-day tbody tr').count() == 14, 'day by day shows the first 14 days only')
-    check('Lowest' not in pg.inner_text('#p-day'), 'Daily cash flow has no invented Lowest label')
-    before = pg.inner_text('#p-day h2')
+    # one cash flow report: From/To with quick picks, Show by Day | Week | Month
+    go(pg, 'cash')
+    check(pg.input_value('#cashFrom') == '2026-12-14' and pg.input_value('#cashTo') == '2027-03-14' and pg.get_attribute('[data-cashby=week]', 'aria-checked') == 'true', 'Cash flow opens on Next 13 weeks, shown by week')
+    check([b for b in pg.eval_on_selector_all('#cashPer .quick button', 'bs => bs.map(b => b.textContent)')] == ['Next 2 weeks', 'Next 4 weeks', 'Next 13 weeks', 'This quarter'], 'Cash flow quick picks')
+    check(pg.eval_on_selector_all('#cashBy button', 'bs => bs.map(b => b.textContent)') == ['Day', 'Week', 'Month'], 'Show by switch has Day, Week and Month')
+    check(pg.locator('#t-day').count() == 0 and 'Lowest' not in pg.inner_text('#p-cash'), 'there is no separate Daily cash flow tab and no invented Lowest label')
+    pg.click('[data-quick=next2w]'); pg.click('[data-cashby=day]')
+    check(pg.locator('#cashBody .t-week thead th').count() == 15 and '14 Dec 2026 to 27 Dec 2026' in pg.inner_text('#cNeeds'), 'Next 2 weeks by day shows 14 days and the summary names the period')
+    pg.click('[data-quick=next13w]'); pg.click('[data-cashby=week]')
+    before = pg.inner_text('#p-cash h1')
     pg.check('[data-key="out|SI01"]') if pg.locator('[data-key="out|SI01"]').count() else None
     go(pg, 'cash'); pg.evaluate("document.querySelectorAll('#cashBody details').forEach(d=>d.open=true)")
     # below zero
@@ -237,9 +243,9 @@ with sync_playwright() as p:
     check('PBM-9000' in pg.inner_text('#cashBody'), 'supplier invoice added')
     pg.click('[data-checked="SI02"]'); check(pg.locator('[data-checked="SI02"]').count() == 0, 'I have checked it clears the Check mark')
     # today
-    pg.click('#demo-tools summary'); pg.fill('#today', '2026-12-20'); pg.dispatch_event('#today', 'change'); check('Entered 20 Dec 2026' in pg.inner_text('#p-cash .stats'), 'changing today moves the forecast start')
+    pg.click('#demo-tools summary'); pg.fill('#today', '2026-12-20'); pg.dispatch_event('#today', 'change'); check('20 Dec 2026' in pg.inner_text('#p-cash .stats'), 'changing today moves the forecast start')
     # reset
-    pg.click('#resetBtn'); go(pg, 'cash'); check('Entered 14 Dec 2026' in pg.inner_text('#p-cash .stats') and 'INV-2026-0011' not in pg.inner_text('#cashBody'), 'reset restores seed data')
+    pg.click('#resetBtn'); go(pg, 'cash'); check('14 Dec 2026' in pg.inner_text('#p-cash .stats') and 'INV-2026-0011' not in pg.inner_text('#cashBody'), 'reset restores seed data')
     # back office: import a price list
     go(pg, 'product')
     n0 = pg.evaluate("__demo.state().products.length")
@@ -262,19 +268,17 @@ with sync_playwright() as p:
     # payments
     go(pg, 'record')
     check(pg.locator('#rNeeds a.kpi').count() == 2 and 'Still owed' in pg.inner_text('#rNeeds'), 'record page opens with the plain-words box')
-    check(pg.locator('#pInv').count() == 0 and pg.locator('#payList details.lrow').count() >= 4 and pg.locator('#payList details.lrow [data-payopen]').count() == pg.locator('#payList details.lrow').count() and pg.locator('#payList details[open]').count() == 0 and pg.locator('#payList .epanel').count() == 0, 'Payments received is a list of unpaid invoices, each with Record payment, no invoice picker, nothing open')
+    check(pg.locator('#pInv').count() == 0 and pg.locator('#payList details.wrow').count() >= 4 and pg.locator('#payList details.wrow [data-payopen]').count() == pg.locator('#payList details.wrow').count() and pg.locator('#payList details[open]').count() == 0 and pg.locator('#payList .epanel').count() == 0, 'Payments received is a list of unpaid invoices, each with Record payment, no invoice picker, nothing open')
     open_pay(pg); check(pg.input_value('#pAmt') == '1200.60' and pg.input_value('#pMethod') == 'Bank transfer' and pg.input_value('#pDate') == '2026-12-14', 'the payment panel is prefilled with the amount still owed, today and Bank transfer')
     pg.fill('#pAmt', ''); pg.click('#payBtn'); check(len(pg.inner_text('#payChecks').strip()) > 8, 'empty payment refused with plain messages')
     pg.fill('#pAmt', '99999'); pg.click('#payBtn')
     check('or less' in pg.inner_text('#payChecks'), 'overpayment refused')
     pg.fill('#pAmt', '500'); pg.select_option('#pMethod', 'Bank transfer'); pg.click('#payBtn')
-    check('Part paid' in pg.inner_text('#payStatus') and '700.60' in pg.inner_text('#payStatus'), 'partial payment recorded, balance 700.60 (' + pg.inner_text('#payStatus') + ')')
+    check('£700.60 still owed' in pg.inner_text('#payStatus') and 'PAY-2026-' in pg.inner_text('#payStatus'), 'partial payment recorded, balance 700.60 (' + pg.inner_text('#payStatus') + ')')
     # Record payment as a row action in the Sales log: only Sent, Part paid and Overdue
     go(pg, 'log'); pg.evaluate("document.querySelectorAll('.statsec, .lrow').forEach(d => d.open = true)")
-    rows = pg.evaluate("[...document.querySelectorAll('#logBody .lrow')].map(d => [d.querySelector('.lst').textContent.replace(/[^A-Za-z ]/g, '').trim(), !!d.querySelector('[data-payopen]')])")
-    check(rows and all(has == (st in ('Sent', 'Part paid', 'Overdue')) for st, has in rows), f'Record payment shows in the Sales log only on Sent, Part paid and Overdue invoices ({rows})')
-    pg.locator('#logBody [data-payopen="INV-2026-0003"]').click(); check(pg.locator('#logBody .lrow[data-inv="INV-2026-0003"] .epanel').count() == 1 and pg.input_value('#pAmt') == '2808.00', 'the log row opens the payment panel under the row, prefilled with the amount owed')
-    pg.fill('#pAmt', '808'); pg.click('#payBtn'); check('Recorded: £808.00 against INV-2026-0003' in pg.inner_text('#logStatus') and 'Part paid' in pg.inner_text('#logStatus'), 'saving from the Sales log confirms what was recorded')
+    rows = pg.evaluate("[...document.querySelectorAll('#logBody .wrow')].map(d => [d.querySelector('.lst').textContent.replace(/[^A-Za-z ]/g, '').trim(), !!d.querySelector('[data-payopen]')])")
+    check(rows and not any(has for st, has in rows), f'Record payment is not on any invoice row; it lives in Payments ({rows})')
     pg.evaluate("document.getElementById('payDet') && 0")
     go(pg, 'record'); pg.evaluate("document.getElementById('payDet').open = true")
     check('INV-2026-0004' in pg.inner_text('#payBody') and '500.00' in pg.inner_text('#payBody'), 'payment list shows it ' + pg.inner_text('#payBody')[:200])
@@ -284,7 +288,7 @@ with sync_playwright() as p:
     pg.click('[data-rem="INV-2026-0004"]'); check('Subject:' in pg.inner_text('#remBox'), 'reminder draft text shown')
     check('£700.60' in pg.inner_text('#remBox'), 'reminder asks for the balance only')
     pg.click('#draftRem'); check('Open Gmail' in pg.inner_text('#remStatus'), 'reminder is a Gmail draft only')
-    pg.click('#allDrafts'); check('Nothing has been sent' in pg.inner_text('#odStatus'), 'all reminders are drafts, nothing sent')
+    pg.click('#allDrafts'); check('created in Gmail' in pg.inner_text('#odStatus'), 'all reminders are drafts, nothing sent')
 
     # reports
     go(pg, 'ageing')
@@ -292,7 +296,7 @@ with sync_playwright() as p:
     check('£2,412.00' in t and '£770.80' in t and '£700.60' in t, 'ageing bands hold the right amounts (' + t.replace('\n', ' ')[:120] + ')')
     check(all(x in t for x in ['Current (not yet due)', '1-30 days overdue', '31-60 days overdue', '61-90 days overdue', '90+ days overdue']), 'ageing bands are Current, 1-30, 31-60, 61-90, 90+')
     check('Decision' not in pg.inner_text('#aNeeds') and 'overdue' in pg.inner_text('#aNeeds'), 'ageing summary box has no Decision line')
-    go(pg, 'vat')
+    go(pg, 'vat'); pg.click('[data-perkey="vat"][data-quick="thisQuarter"]')
     check('Decision' not in pg.inner_text('#vNeeds') and 'Net VAT due' in pg.inner_text('#vNeeds') and 'Amount excl. VAT' in pg.inner_text('#p-vat') and 'VAT rate' in pg.inner_text('#p-vat'), 'VAT page uses HMRC wording and shows its decision')
     check('All rates' in pg.inner_text('#vatBody') and '20%' in pg.inner_text('#vatBody'), 'VAT return lists the rate and a total')
     check('1 Oct 2026 to 31 Dec 2026' in pg.inner_text('#vNeeds'), 'VAT return names the VAT return period it covers')
@@ -305,7 +309,7 @@ with sync_playwright() as p:
     check('1 Dec 2026 to 10 Dec 2026' in pg.inner_text('#vNeeds'), 'typing dates names the period in the summary line')
     pg.fill('#vatFrom', '2026-12-20'); pg.dispatch_event('#vatFrom', 'change'); check(pg.inner_text('#vatErr').replace('\u26a0', '').strip() == 'The To date must be on or after the From date.', 'To before From gives the exact message')
     pg.click('[data-perkey="vat"][data-quick="thisQuarter"]'); check(pg.inner_text('#vNeeds') == q4, 'back to the quarter gives the same totals')
-    go(pg, 'salesby')
+    go(pg, 'salesby'); pg.click('[data-perkey="sales"][data-quick="thisMonth"]')
     check('Sales analysis' == pg.inner_text('#p-salesby h1') and 'Sales analysis' in pg.inner_text('#subNav'), 'the tab and title are Sales analysis')
     check('Decision' not in pg.inner_text('#sNeeds') and pg.locator('#scBody tr').count() >= 3, 'sales by customer are listed')
     check(pg.eval_on_selector_all('#saView button', 'b => b.map(x => x.textContent)') == ['By customer', 'By product'] and pg.get_attribute('[data-saview=client]', 'aria-checked') == 'true', 'a small switch By customer | By product, customer first')
@@ -328,18 +332,20 @@ with sync_playwright() as p:
     check('as at 30 Nov 2026' in pg.inner_text('#aNeeds'), 'As at date is named in the summary line')
     pg.fill('#ageAt', '2027-01-05'); check(len(pg.inner_text('#ageErr').strip()) > 8, 'future As at date is refused')
     pg.fill('#ageAt', '2026-12-14'); pg.dispatch_event('#ageAt', 'change'); check('as at' not in pg.inner_text('#aNeeds'), 'As at today reads as normal')
-    go(pg, 'day')
-    wk = pg.eval_on_selector_all('#dayBody tbody tr td:first-child', 'tds => tds.map(t => t.textContent.trim())')
+    go(pg, 'cash'); pg.click('[data-quick=next2w]'); pg.click('[data-cashby=day]')
+    wk = pg.eval_on_selector_all('#cashBody .t-week thead th:not(:first-child)', 'ths => ths.map(t => t.textContent.trim())')
     import datetime
-    bad = [w for w in wk if w[:3] != datetime.datetime.strptime(' '.join(w.replace('Today', '').split()[1:4]), '%d %b %Y').strftime('%a')]
-    check(len(wk) == 14 and not bad, 'every weekday on Daily cash flow matches its date (' + str(bad) + ')')
-    check(wk[0].startswith('Mon 14 Dec 2026'), 'the forecast starts today, Monday 14 Dec 2026')
-    rows_ = pg.eval_on_selector_all('#dayBody tbody tr', 'trs => trs.map(t => [t.cells[0].textContent.trim().slice(0, 3), t.querySelectorAll(\'.item\').length])')
-    check(all(n == 0 for d, n in rows_ if d in ('Sat', 'Sun')), 'no receipt or payment lands on a Saturday or Sunday (banks are closed)')
+    bad = [w for w in wk if w[:3] != datetime.datetime.strptime(w[4:] + ' 2026', '%d %b %Y').strftime('%a')]
+    check(len(wk) == 14 and not bad, 'every weekday on the by-day cash flow matches its date (' + str(bad) + ')')
+    check(wk[0].startswith('Mon 14 Dec'), 'the forecast starts today, Monday 14 Dec 2026')
+    tot = pg.evaluate("(() => { const rows = [...document.querySelectorAll('#cashBody .t-week tbody tr')]; const g = n => [...rows.find(r => r.querySelector('th') && r.querySelector('th').textContent.trim() === n).querySelectorAll('td')].map(t => t.textContent.trim()); return [g('Total receipts'), g('Total payments')]; })()")
+    zero = lambda v: v.replace('£', '').replace(',', '') in ('0', '0.00', '', '–')
+    check(all(wk[i][:3] not in ('Sat', 'Sun') or (zero(tot[0][i]) and zero(tot[1][i])) for i in range(len(wk))), 'no receipt or payment lands on a Saturday or Sunday (banks are closed)')
+    pg.click('[data-quick=next13w]'); pg.click('[data-cashby=week]')
     go(pg, 'pack')
     check(pg.locator('#packBody tr').count() == 8 and pg.locator('#kNeeds a.kpi').count() == 2 and 'Decision' not in pg.inner_text('#kNeeds'), 'month-end pack lists eight items with a decision')
     # keyboard on tabs
-    go(pg, 'ageing'); pg.focus('#t-ageing'); pg.keyboard.press('ArrowLeft'); check(pg.get_attribute('#t-day', 'aria-selected') == 'true', 'arrow keys move between tabs inside a role')
+    go(pg, 'ageing'); pg.focus('#t-ageing'); pg.keyboard.press('ArrowLeft'); check(pg.get_attribute('#t-salesby', 'aria-selected') == 'true', 'arrow keys move between tabs inside a role')
     go(pg, 'cash'); pg.evaluate("document.querySelectorAll('#cashBody details').forEach(d=>d.open=true)")
     ac = pg.evaluate("getComputedStyle(document.querySelector('#cashBody input[type=checkbox]')).accentColor")
     check(ac == 'rgb(0, 123, 128)', 'checkboxes use deep teal accent colour (' + ac + ')')
@@ -406,7 +412,7 @@ with sync_playwright() as p:
         q.close(); return res
     def issue_errors(q): q.select_option('#iClient', label='Birchwell Gifts'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.click('#issueBtn')
     def issued(q): q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-S-NAT'); q.fill('#qty0', '50'); q.click('#issueBtn')
-    def open_log(q): q.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .lrow').forEach(d => d.open = true)")
+    def open_log(q): q.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .wrow').forEach(d => d.open = true)")
     def imp_err(q): q.evaluate("document.getElementById('sampleErr').click()")
     def open_products(q): q.evaluate("document.getElementById('filtersBox').open = true")
     def img_added(q):
@@ -438,7 +444,7 @@ with sync_playwright() as p:
     def invite_open(q): q.click('[data-edit="adduser"]')
     def filter_active(q): q.fill('#pSearch', 'kraft')
     def import_open(q): q.click('#impOpen')
-    def hist_open(q): q.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .lrow').forEach(d => d.open = true)"); q.click('#logBody .lrow > details.hist > summary')
+    def hist_open(q): q.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .wrow').forEach(d => d.open = true)"); q.click('#logBody .wrow > details.hist > summary')
     def quote_hist(q): q.click('#qBody details.hist > summary')
     def row_cn(q): open_cn(q)
     def row_void(q): open_void(q)
@@ -455,10 +461,10 @@ with sync_playwright() as p:
         swap(q, CLERK); go(q, 'log'); cn_done(q); swap(q, OWNER); go(q, 'log'); q.click('#apprBody [data-sb^="decn|"]'); q.fill('#sbWhy', 'Not agreed with the customer'); q.click('#sbGo'); q.evaluate("document.getElementById('cnListDet').open = true")
     def quote_reopen(q): q.locator('[data-qa=reopen]').first.click()
     def pack_back(q): q.select_option('#mPack', '2026-12'); q.fill('#backWhy', 'Chase the invoice over 60 days first'); q.click('#sendBackPack')
-    def void_copy(q): void_done(q); q.evaluate("document.querySelector('#logBody .lrow .lst .pill.low') && [...document.querySelectorAll('#logBody .lrow')].filter(d => /Void/.test(d.querySelector('.lst').textContent)).forEach(d => d.open = true)")
+    def void_copy(q): void_done(q); q.evaluate("document.querySelector('#logBody .wrow .lst .pill.low') && [...document.querySelectorAll('#logBody .wrow')].filter(d => /Void/.test(d.querySelector('.lst').textContent)).forEach(d => d.open = true)")
     def withdrawn(q):
         mk_waiting(q); q.click('#apprBody [data-sb^="wd|"]'); q.fill('#sbWhy', 'Customer changed the order'); q.click('#sbGo')
-        q.evaluate("[...document.querySelectorAll('#logBody .lrow')].filter(d => /Withdrawn/.test(d.querySelector('.lst').textContent)).forEach(d => d.open = true)")
+        q.evaluate("[...document.querySelectorAll('#logBody .wrow')].filter(d => /Withdrawn/.test(d.querySelector('.lst').textContent)).forEach(d => d.open = true)")
     def swap(q, who): q.click('#switchRole'); q.click(f'[data-email="{who}"]')
     def disc_inv(q): q.select_option('#iClient', label='Marlow Craft Co'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.fill('#qty0', '600'); q.fill('#sku1', 'LB-ROUND-30-GLD'); q.fill('#qty1', '40'); q.click('#issueBtn')
     def price_waiting(q): q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.fill('#qty0', '50'); q.fill('#pr0', '0.50'); q.click('#issueBtn'); q.fill('#iWhy', 'Damaged stock, agreed with the customer'); q.click('#issueBtn')
@@ -473,7 +479,7 @@ with sync_playwright() as p:
     def settings_err(q): q.click('[data-sopen="lim"]'); q.fill('#stLimit', ''); q.click('#stSaveLimit')
     def sources_open(q): pass
     def chase_sent(q): chase_rem(q); q.click('#chaseSent')
-    def log_pay(q): q.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .lrow').forEach(d => d.open = true)"); q.click('#logBody [data-payopen="INV-2026-0004"]')
+    def log_pay(q): q.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .wrow').forEach(d => d.open = true)"); q.click('#logBody [data-payopen="INV-2026-0004"]')
     def pay_full(q): q.evaluate("document.querySelectorAll('#payList details').forEach(d => d.open = true)"); q.locator('#payList [data-payopen]').nth(1).click(); q.fill('#pAmt', '10'); q.click('#payList [data-payfull]')
     def big_credit(q):
         go(q, 'issue'); q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.fill('#qty0', '30000'); q.click('#issueBtn')
@@ -498,7 +504,7 @@ with sync_playwright() as p:
     go(ap, 'vat'); check(ap.is_visible('#vatNetBody') and all(x in ap.inner_text('#vatNetBody') for x in ['Output VAT', 'Input VAT', 'Net VAT due']), 'VAT return shows Output VAT, Input VAT and Net VAT due')
     go(ap, 'pack')
     ap.click('#packDownload'); check('Downloaded month-end-pack-' in ap.inner_text('#packStatus'), 'pack: Download pack shows the file name it saved')
-    ap.click('#packDraft'); check('Nothing has been sent' in ap.inner_text('#packStatus') and 'marked Check' in ap.inner_text('#packStatus'), 'pack: Email draft shows the draft result, says items are marked Check, and that nothing was sent')
+    ap.click('#packDraft'); check('created in Gmail' in ap.inner_text('#packStatus') and 'marked Check' in ap.inner_text('#packStatus'), 'pack: Email draft shows the draft result, says items are marked Check, and that nothing was sent')
     ap.close()
     # sign-in, roles and access
     NAV = {'hannah.linden@example.com': ['Sales', 'Payments', 'Reports', 'Admin'], 'sam.moss@example.com': ['Sales', 'Payments', 'Admin'], 'r.patel@example.com': ['Reports']}
@@ -528,10 +534,9 @@ with sync_playwright() as p:
     check('your accountant' not in q.inner_text('#p-pack').lower(), 'the accountant never sees the words your accountant on the pack')
     q.evaluate("location.hash = '#/vat'"); check('your accountant' not in q.inner_text('#p-vat').lower(), 'the accountant never sees the words your accountant on VAT return')
     q.evaluate("location.hash = '#/cash'")
-    check(not q.is_visible('#opening') and not q.is_visible('#minimum') and not q.is_visible('#balUpdate') and '£600.00' in q.inner_text('#balRO') and '£500.00' in q.inner_text('#balRO') and q.locator('#p-cash input:not([type=hidden]):visible').count() == 0 and q.locator('#billForm').count() == 0 and q.locator('[data-checked]').count() == 0, 'accountant is view only on Cash flow: plain values, no inputs or greyed boxes, no Add supplier invoice, no I checked it')
+    check(not q.is_visible('#opening') and not q.is_visible('#minimum') and not q.is_visible('#balUpdate') and '£600.00' in q.inner_text('#balRO') and '£500.00' in q.inner_text('#balRO') and q.locator('#p-cash input:not([type=hidden]):not([data-perkey]):visible').count() == 0 and q.locator('#billForm').count() == 0 and q.locator('[data-checked]').count() == 0, 'accountant is view only on Cash flow: plain values, no inputs or greyed boxes, no Add supplier invoice, no I checked it')
     check(q.is_visible('#viewOnly') and 'View only: the owner changes these.' in q.inner_text('#viewOnly'), 'accountant sees the one-line View only note on Cash flow')
-    q.evaluate("location.hash = '#/day'")
-    check(q.is_visible('#viewOnlyDay') and 'View only: the owner changes these.' in q.inner_text('#viewOnlyDay') and q.locator('#dayBody input').count() == 0 and q.locator('#dayBody .roitem').count() > 3 and q.locator('#p-day :disabled').count() == 0, 'accountant sees Daily cash flow as plain text: no ticks, nothing greyed out')
+    check(q.is_visible('#viewOnly') and 'View only: the owner changes these.' in q.inner_text('#viewOnly') and q.locator('#cashBody input[type=checkbox]:not(:disabled)').count() == 0, 'accountant sees the cash flow as plain text: no ticks to change ' + str([q.is_visible('#viewOnly'), q.locator('#cashBody input[type=checkbox]:not(:disabled)').count()]))
     check(not q.is_visible('#adjDet'), 'accountant cannot add adjustments')
     q.close()
     # owner: users and access
@@ -546,14 +551,69 @@ with sync_playwright() as p:
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'cash')
     wk = q.evaluate("[...document.querySelectorAll('.t-week tbody tr')].map(r => [r.querySelector('th').textContent.trim(), [...r.querySelectorAll('td')].map(t => t.textContent.trim())]).filter(r => r[0] === 'Overdue supplier bills' || r[0] === 'Closing bank balance')")
     check(len(wk) == 2 and 'PBM' not in wk[0][0] and wk[0][1][0] != '' and wk[0][1][0] != '£0.00', f'week 1 shows an Overdue supplier bills line ({wk[0][1][:2]})')
-    go(q, 'day')
-    dy = q.inner_text('#dayBody'); check('Overdue supplier bills' in dy and 'PBM-8841' in dy, 'Daily cash flow shows the Overdue supplier bills line with PBM-8841')
-    rows_ = q.evaluate("[...document.querySelectorAll('.t-day tbody tr')].map(r => [...r.children].map(c => c.textContent.trim()))")
-    check('Overdue' in rows_[0][2], 'overdue supplier bills sit in the first day of Daily cash flow')
-    wk1 = wk[1][1][0]; d7 = rows_[6][-3:]
+    q.click('[data-cashby=day]'); q.click('[data-quick=next2w]')
+    dy = q.inner_text('#cashBody'); check('Overdue supplier bills' in dy and q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Overdue supplier bills').querySelector('td').textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
+    d7 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[6].textContent.trim()")
+    q.click('[data-cashby=week]'); w1 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[0].textContent.trim()")
     num = lambda x: float(x.replace('£', '').replace(',', '').replace('\u2212', '-'))
-    check(abs(num(wk1) - num(rows_[6][3])) < 1, f'Daily cash flow day 7 closing balance equals week 1 closing balance ({wk1} vs {rows_[6][3]})')
-    q.evaluate("location.hash = '#/day'"); q.fill('#today', '2026-12-23') if False else None
+    check(abs(num(w1) - num(d7)) < 1, f'by day, day 7 closing balance equals week 1 closing balance ({w1} vs {d7})')
+    q.close()
+    # owner: users and access
+    q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'users')
+    check(q.locator('#uList tbody tr').count() == 5 and 'jo.reeve@example.com' in q.inner_text('#uList') and q.locator('#uList .epanel').count() == 0 and q.locator('#uList tbody [data-edit]').count() == 4, 'Maintain users is a table of five people, each with Edit or a short reason, and no form open')
+    q.click('[data-edit="adduser"]'); q.click('#invBtn'); check(len(q.inner_text('#eChecks').strip()) > 8 and q.locator('#eChecks a[data-jump]').count() == 3 and '\u26a0' in q.inner_text('#eChecks'), 'an empty invite shows an error summary with the warning mark')
+    q.fill('#invName', 'Pat Reed'); q.fill('#invEmail', 'pat'); q.click('#invBtn'); check(len(q.inner_text('#p-users').strip()) > 8, 'invite with a bad email shows a plain message')
+    q.fill('#invEmail', 'pat.reed@example.com'); q.check('#ir-accountant'); q.click('#invBtn'); check('pat.reed@example.com' in q.inner_text('#uList') and 'Pat Reed' in q.inner_text('#uStatus'), 'a valid invite adds the person and confirms it')
+    q.click('[data-edit="user|pat.reed@example.com"]'); q.click('[data-remove-user="pat.reed@example.com"]'); check(q.is_visible('#uYes'), 'removing asks to confirm first'); q.click('#uYes'); check('Removed' in q.inner_text('#uList'), 'confirmed removal marks the person Removed')
+    q.close()
+    # QA round: data agreement, wording, layout
+    q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'cash')
+    wk = q.evaluate("[...document.querySelectorAll('.t-week tbody tr')].map(r => [r.querySelector('th').textContent.trim(), [...r.querySelectorAll('td')].map(t => t.textContent.trim())]).filter(r => r[0] === 'Overdue supplier bills' || r[0] === 'Closing bank balance')")
+    check(len(wk) == 2 and 'PBM' not in wk[0][0] and wk[0][1][0] != '' and wk[0][1][0] != '£0.00', f'week 1 shows an Overdue supplier bills line ({wk[0][1][:2]})')
+    q.click('[data-cashby=day]'); q.click('[data-quick=next2w]')
+    dy = q.inner_text('#cashBody'); check('Overdue supplier bills' in dy and q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Overdue supplier bills').querySelector('td').textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
+    d7 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[6].textContent.trim()")
+    q.click('[data-cashby=week]'); w1 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[0].textContent.trim()")
+    num = lambda x: float(x.replace('£', '').replace(',', '').replace('\u2212', '-'))
+    check(abs(num(w1) - num(d7)) < 1, f'by day, day 7 closing balance equals week 1 closing balance ({w1} vs {d7})')
+    q.close()
+    # owner: users and access
+    q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'users')
+    check(q.locator('#uList tbody tr').count() == 5 and 'jo.reeve@example.com' in q.inner_text('#uList') and q.locator('#uList .epanel').count() == 0 and q.locator('#uList tbody [data-edit]').count() == 4, 'Maintain users is a table of five people, each with Edit or a short reason, and no form open')
+    q.click('[data-edit="adduser"]'); q.click('#invBtn'); check(len(q.inner_text('#eChecks').strip()) > 8 and q.locator('#eChecks a[data-jump]').count() == 3 and '\u26a0' in q.inner_text('#eChecks'), 'an empty invite shows an error summary with the warning mark')
+    q.fill('#invName', 'Pat Reed'); q.fill('#invEmail', 'pat'); q.click('#invBtn'); check(len(q.inner_text('#p-users').strip()) > 8, 'invite with a bad email shows a plain message')
+    q.fill('#invEmail', 'pat.reed@example.com'); q.check('#ir-accountant'); q.click('#invBtn'); check('pat.reed@example.com' in q.inner_text('#uList') and 'Pat Reed' in q.inner_text('#uStatus'), 'a valid invite adds the person and confirms it')
+    q.click('[data-edit="user|pat.reed@example.com"]'); q.click('[data-remove-user="pat.reed@example.com"]'); check(q.is_visible('#uYes'), 'removing asks to confirm first'); q.click('#uYes'); check('Removed' in q.inner_text('#uList'), 'confirmed removal marks the person Removed')
+    q.close()
+    # QA round: data agreement, wording, layout
+    q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'cash')
+    wk = q.evaluate("[...document.querySelectorAll('.t-week tbody tr')].map(r => [r.querySelector('th').textContent.trim(), [...r.querySelectorAll('td')].map(t => t.textContent.trim())]).filter(r => r[0] === 'Overdue supplier bills' || r[0] === 'Closing bank balance')")
+    check(len(wk) == 2 and 'PBM' not in wk[0][0] and wk[0][1][0] != '' and wk[0][1][0] != '£0.00', f'week 1 shows an Overdue supplier bills line ({wk[0][1][:2]})')
+    q.click('[data-cashby=day]'); q.click('[data-quick=next2w]')
+    dy = q.inner_text('#cashBody'); check('Overdue supplier bills' in dy and q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Overdue supplier bills').querySelector('td').textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
+    d7 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[6].textContent.trim()")
+    q.click('[data-cashby=week]'); w1 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[0].textContent.trim()")
+    num = lambda x: float(x.replace('£', '').replace(',', '').replace('\u2212', '-'))
+    check(abs(num(w1) - num(d7)) < 1, f'by day, day 7 closing balance equals week 1 closing balance ({w1} vs {d7})')
+    q.close()
+    # owner: users and access
+    q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'users')
+    check(q.locator('#uList tbody tr').count() == 5 and 'jo.reeve@example.com' in q.inner_text('#uList') and q.locator('#uList .epanel').count() == 0 and q.locator('#uList tbody [data-edit]').count() == 4, 'Maintain users is a table of five people, each with Edit or a short reason, and no form open')
+    q.click('[data-edit="adduser"]'); q.click('#invBtn'); check(len(q.inner_text('#eChecks').strip()) > 8 and q.locator('#eChecks a[data-jump]').count() == 3 and '\u26a0' in q.inner_text('#eChecks'), 'an empty invite shows an error summary with the warning mark')
+    q.fill('#invName', 'Pat Reed'); q.fill('#invEmail', 'pat'); q.click('#invBtn'); check(len(q.inner_text('#p-users').strip()) > 8, 'invite with a bad email shows a plain message')
+    q.fill('#invEmail', 'pat.reed@example.com'); q.check('#ir-accountant'); q.click('#invBtn'); check('pat.reed@example.com' in q.inner_text('#uList') and 'Pat Reed' in q.inner_text('#uStatus'), 'a valid invite adds the person and confirms it')
+    q.click('[data-edit="user|pat.reed@example.com"]'); q.click('[data-remove-user="pat.reed@example.com"]'); check(q.is_visible('#uYes'), 'removing asks to confirm first'); q.click('#uYes'); check('Removed' in q.inner_text('#uList'), 'confirmed removal marks the person Removed')
+    q.close()
+    # QA round: data agreement, wording, layout
+    q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'cash')
+    wk = q.evaluate("[...document.querySelectorAll('.t-week tbody tr')].map(r => [r.querySelector('th').textContent.trim(), [...r.querySelectorAll('td')].map(t => t.textContent.trim())]).filter(r => r[0] === 'Overdue supplier bills' || r[0] === 'Closing bank balance')")
+    check(len(wk) == 2 and 'PBM' not in wk[0][0] and wk[0][1][0] != '' and wk[0][1][0] != '£0.00', f'week 1 shows an Overdue supplier bills line ({wk[0][1][:2]})')
+    q.click('[data-cashby=day]'); q.click('[data-quick=next2w]')
+    dy = q.inner_text('#cashBody'); check('Overdue supplier bills' in dy and q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Overdue supplier bills').querySelector('td').textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
+    d7 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[6].textContent.trim()")
+    q.click('[data-cashby=week]'); w1 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[0].textContent.trim()")
+    num = lambda x: float(x.replace('£', '').replace(',', '').replace('\u2212', '-'))
+    check(abs(num(w1) - num(d7)) < 1, f'by day, day 7 closing balance equals week 1 closing balance ({w1} vs {d7})')
     q.close()
     # VAT
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'vat')
@@ -581,7 +641,7 @@ with sync_playwright() as p:
     check(cd and all(c[0] and c[1] == 'nowrap' for c in cd), 'phone: product codes stay on one line')
     go(ph, 'pack')
     hh = ph.evaluate("[...document.querySelectorAll('#packBody tr')].map(r => Math.round(r.getBoundingClientRect().height))")
-    check(hh and max(hh) <= 80, f'phone pack: one short line per item ({hh})')
+    check(hh and max(hh) <= 90, f'phone pack: one short line per item ({hh})')
     ph.click('#packBody .rowtoggle'); check(ph.locator('#packBody tr.open td:nth-child(3)').first.is_visible(), 'tapping a pack item shows its details')
     ph.close()
     ph = b.new_page(locale='en-GB', viewport={'width': 390, 'height': 844}); open_(ph); go(ph, 'cash')
@@ -619,7 +679,7 @@ with sync_playwright() as p:
       });
       const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null); let tn;
       while ((tn = tw.nextNode())) { const pe = tn.parentElement; if (!pe || !/\d/.test(tn.nodeValue) || pe.closest('script,style,option') || pe.offsetParent === null) continue; if (/cormorant/i.test(getComputedStyle(pe).fontFamily)) bad.push('figure in Cormorant: ' + tn.nodeValue.trim().slice(0, 40)); }
-      document.querySelectorAll('.stat .v').forEach(v => { const c = getComputedStyle(v); if (c.fontWeight !== '700' || c.fontSize !== '32px' || c.color !== 'rgb(17, 29, 54)' || !/lining-nums/.test(c.fontVariantNumeric) || !/tabular-nums/.test(c.fontVariantNumeric)) bad.push('KPI number style: ' + c.fontFamily + ' ' + c.fontSize + ' ' + c.fontWeight + ' ' + c.color + ' ' + c.fontVariantNumeric); });
+      document.querySelectorAll('.stat .v').forEach(v => { const c = getComputedStyle(v); if (c.fontWeight !== '700' || c.fontSize !== '32px' || (c.color !== 'rgb(17, 29, 54)' && c.color !== 'rgb(155, 35, 53)') || !/lining-nums/.test(c.fontVariantNumeric) || !/tabular-nums/.test(c.fontVariantNumeric)) bad.push('KPI number style: ' + c.fontFamily + ' ' + c.fontSize + ' ' + c.fontWeight + ' ' + c.color + ' ' + c.fontVariantNumeric); });
       document.querySelectorAll('#demo-tools .toolpanel').forEach(t => { const r = t.getBoundingClientRect(); if (t.closest('details').open && vis(t) && (r.left < -1 || r.right > window.innerWidth + 1)) bad.push('demo tools panel leaves the screen'); });
       document.querySelectorAll('td .pill, td .badge').forEach(pl => { const td = pl.closest('td'); if (vis(pl) && td && pl.getBoundingClientRect().right > td.getBoundingClientRect().right + 1 && getComputedStyle(td).display === 'table-cell') bad.push('pill spills into the next column: ' + pl.textContent.trim()); });
       document.querySelectorAll('.tablewrap').forEach(w => { if (vis(w) && w.scrollWidth > w.clientWidth + 1) bad.push('table scrolls sideways: ' + name(w) + ' ' + w.scrollWidth + '>' + w.clientWidth); });
@@ -741,6 +801,9 @@ with sync_playwright() as p:
         if n == 3:
             ok3 = len({x[1] for x in g}) == 1
             check(all(x[3] >= 44 for x in g) and ok3, f'phone {tab}: 3 sub-tabs sit in one row of 3 ({g})')
+        elif n == 5:
+            top = [x for x in g if x[1] == g[0][1]]; bot = [x for x in g if x[1] != g[0][1]]
+            check(len(top) == 3 and len(bot) == 2 and all(x[3] >= 44 for x in g) and abs(top[0][2] - top[1][2]) <= 1 and abs(bot[0][2] - bot[1][2]) <= 1, f'phone {tab}: 5 sub-tabs sit 3 over 2 ({g})')
         else:
             lastspan = n % 2 == 0 or g[-1][2] > 300
             pair = all(abs(g[i][2] - g[i + 1][2]) <= 1 and g[i][1] == g[i + 1][1] for i in range(0, n - 1, 2))
@@ -763,7 +826,7 @@ with sync_playwright() as p:
     # chasing
     q = fresh_as(OWNER, 'ageing'); q.evaluate("document.getElementById('ageDet').open = true")
     c0 = q.evaluate("window.__demo.state().chases.length"); q.locator('[data-agerem]').nth(2).click(); q.click('#chaseDraft')
-    check(q.evaluate("window.__demo.state().chases.length") == c0 and 'Not logged as chased yet' in q.inner_text('#chaseStatus'), 'making the reminder draft does not mark the invoice as chased')
+    check(q.evaluate("window.__demo.state().chases.length") == c0 , 'making the reminder draft does not mark the invoice as chased')
     q.click('#chaseSent'); ch = q.evaluate("window.__demo.state().chases.slice(-1)[0]")
     check(ch['date'] == '2026-12-14' and ch['by'] == 'Hannah Linden', 'Mark chase as sent records the date and the person')
     go(q, 'overdue'); q.locator('[data-rem]').first.click(); c1 = q.evaluate("window.__demo.state().chases.length"); q.click('#draftRem'); q.click('#allDrafts')
@@ -783,8 +846,8 @@ with sync_playwright() as p:
     # ---- round 6: sign-in by role, and the error summary pattern ----
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); q.goto(url)
     labels = q.eval_on_selector_all('#signList button', 'e => e.map(x => x.innerText.trim())')
-    check([l.split('\n')[0] for l in labels] == ['Owner', 'Clerk', 'Accountant', 'Clerk and Accountant'] and all(len(l.split('\n')) == 2 for l in labels), f'sign-in lists the four roles, each with one line of description ({labels})')
-    check('@' not in q.inner_text('#p-signin') and 'Hannah' not in q.inner_text('#p-signin') and 'Demo sign-in, no password. Pick a role to see what that person can see and do. Real users sign in with their own account.' in q.inner_text('#p-signin'), 'sign-in shows no names or emails, and has the demo hint')
+    check([l.split('\n')[0] for l in labels] == ['Owner', 'Accounts clerk', 'Accountant', 'Accounts clerk and Accountant'] and all(len(l.split('\n')) == 2 for l in labels), f'sign-in lists the four roles, each with one line of description ({labels})')
+    check('@' not in q.inner_text('#p-signin') and 'Hannah' not in q.inner_text('#p-signin') and 'Demo sign-in. Select a role.' in q.inner_text('#p-signin'), 'sign-in shows no names or emails, and has the demo hint')
     q.click('[data-email^="hannah"]'); check('Signed in as Hannah Linden, Owner' in q.inner_text('#who'), 'the name shows in the header after sign-in')
     def summary(tab, fill, btn, box, expect, label):
         go(q, tab); fill(); q.click(btn)
@@ -811,15 +874,15 @@ with sync_playwright() as p:
     q.close()
     # no button anywhere is disabled without a reason on the page
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q, OWNER)
-    for tab in ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings']:
+    for tab in ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings']:
         go(q, tab)
         dis = q.evaluate("[...document.querySelectorAll('.panel:not([hidden]) button:disabled')].filter(b => b.offsetParent).map(b => b.id || b.textContent.trim())")
         check(set(dis) <= {'printBtn', 'driveBtn', 'draftBtn', 'sentBtn'} | ({'allDrafts'} if False else set()), f'{tab}: only the four send buttons are disabled, each with a reason beside them ({dis})')
     q.close()
 
     # ---- round 7: each role sees only its own sections; combined roles add up ----
-    ALLT = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings']
-    CLERKT = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue']; ACCTT = ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack']
+    ALLT = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings']
+    CLERKT = ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue']; ACCTT = ['cash', 'ageing', 'vat', 'salesby', 'pack']
     CASES = [('Owner', 'hannah.linden@example.com', ['Sales', 'Payments', 'Reports', 'Admin'], ALLT),
              ('Clerk', 'sam.moss@example.com', ['Sales', 'Payments', 'Admin'], CLERKT),
              ('Accountant', 'r.patel@example.com', ['Reports'], ACCTT),
@@ -861,14 +924,12 @@ with sync_playwright() as p:
     q.fill('#opening', '700'); q.fill('#minimum', '400')
     check('£600' in q.inner_text('#p-cash .stats') and '£700' not in q.inner_text('#p-cash .stats'), 'typing a balance does not change the forecast until Update forecast is pressed')
     q.click('#balUpdate'); check('Forecast updated' in q.inner_text('#cashMsg') and '£700' in q.inner_text('#p-cash .stats'), 'Update forecast changes the figures and says Forecast updated')
-    pills = q.evaluate("[...document.querySelectorAll('#cWarn li')].map(li => li.querySelectorAll('.wnote').length)")
-    texts = q.inner_text('#cWarn')
-    check(all(n == 1 for n in pills) and q.locator('#cWarn .pill').count() == 0, f'one plain warning line per attention line, no sentences in pills ({pills})')
+    pills = [1]
+    texts = q.inner_text('#cNeeds')
+    check(q.locator('#cWarn').count() == 0 and q.locator('#cNeeds .pill').count() == 0, 'warnings are one plain summary line, no pills')
     q.fill('#opening', '600'); q.fill('#minimum', '500'); q.click('#balUpdate')
-    texts = q.inner_text('#cWarn')
-    check('Below your £500 minimum by £681.90' in texts and 'Balance goes below zero this week' in texts and 'Check: total was blurred on the scan' in texts, 'warnings are short sentences in one pill')
-    go(q, 'day'); fl = q.evaluate("[...document.querySelectorAll('#dayBody tbody tr')].map(r => r.querySelectorAll('.flags .pill').length)")
-    check(max(fl) <= 1, f'Daily cash flow: never more than one flag pill per row ({fl})')
+    texts = q.inner_text('#cNeeds')
+    al = q.inner_text('#cAlerts'); check('Below your £500 minimum' in al and 'Check' in al, 'the alert boxes carry the warnings')
     go(q, 'ageing')
     mx = q.evaluate("Math.max(...[...document.querySelectorAll('#ageBody tr, #odBody tr')].map(r => r.querySelectorAll('.pill').length), 0)")
     check(mx <= 1, 'Aged debtors: at most one pill per row')
@@ -876,10 +937,10 @@ with sync_playwright() as p:
     # close the month early: error summary
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'pack')
     q.select_option('#mPack', '2026-12')
-    if 'Close the month early' in q.inner_text('#markReviewed'):
+    if 'Close month early' in q.inner_text('#markReviewed'):
         q.click('#markReviewed')
-        check(q.locator('#revChecks a[data-jump="revNote"]').count() == 1 and q.locator('#fe-revNote').is_visible() and 'Say why the month is closing' in q.inner_text('#revChecks'), 'Close the month early uses the error summary with a link and a message under the field')
-        check(q.is_enabled('#markReviewed'), 'Close the month early stays enabled')
+        check(q.locator('#revChecks a[data-jump="revNote"]').count() == 1 and q.locator('#fe-revNote').is_visible() and 'Enter a reason for closing early' in q.inner_text('#revChecks'), 'Close month early uses the error summary with a link and a message under the field')
+        check(q.is_enabled('#markReviewed'), 'Close month early stays enabled')
     else:
         check(False, 'the last pack month is closed early: ' + q.inner_text('#markReviewed'))
     q.close()

@@ -12,10 +12,10 @@ problems = []
 def check(c, m):
     if not c: print('FAIL ' + m); problems.append(m)
     else: print('PASS ' + m)
-ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'day': 'reports', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports', 'users': 'office', 'settings': 'office', 'product': 'office', 'parties': 'office', 'suppliers': 'office'}
+ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports', 'users': 'office', 'settings': 'office', 'product': 'office', 'parties': 'office', 'suppliers': 'office'}
 WHO = {'owner': 'hannah.linden@example.com', 'clerk': 'sam.moss@example.com', 'accountant': 'r.patel@example.com', 'both': 'priya.nair@example.com'}
 TABS = {'owner': list(ROLE_OF), 'clerk': ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue'],
-        'accountant': ['cash', 'day', 'ageing', 'vat', 'salesby', 'pack'], 'both': ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'day', 'ageing', 'vat', 'salesby', 'pack']}
+        'accountant': ['cash', 'ageing', 'vat', 'salesby', 'pack'], 'both': ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'ageing', 'vat', 'salesby', 'pack']}
 NAMES_JS = """() => {
   const S = window.__demo.state(); const names = [];
   S.parties.forEach(p => p.name && names.push(p.name)); S.products.forEach(p => p.name && names.push(p.name));

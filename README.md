@@ -11,7 +11,7 @@ The process comes first. On a real job I would agree this map with you in writin
 | **Sales** | Customer, product lines, quantities | Quote, then Order, then Delivery note, then Invoice, then Payment. A quote is turned into an order, an order into delivery notes (part deliveries are fine), a delivered delivery note into an invoice. Credit notes are asked for from an invoice and approved by the owner. | VAT invoice or Export invoice, PDF in Drive, Gmail draft | Every document gets its number only when it is final. Credit notes and large invoices wait for the owner. A Delivered delivery note is the only way to an invoice. |
 | **Maintain** | Supplier price list (CSV or paste), customer details | Import a price list, then clear the Data checks. Keep Country, Payment terms and Invoice folder up to date. | Product list, customer list | Approve import stays off until every check passes: repeated codes, missing VAT rate, price of zero or less, unknown category, unusual characters. |
 | **Payments** | Bank statement lines: invoice, date, amount, method | Record each payment against an invoice. Part payments are fine. List what is overdue. | Amount still owed per invoice, reminder drafts | Payment checks: real invoice, real date, not in the future, not more than is owed, not in a reviewed month. Reminders are drafts only. Nothing is sent. |
-| **Reports** (owner and accountant) | Invoices, payments, supplier invoices, opening balance | Cash flow forecast for 13 weeks, Daily cash flow, Aged debtors, VAT return, Sales analysis (By customer or By product), Month-end pack | One decision per page, and a pack for the accountant | The month-end pack marks each item Ready or Check, with the fix. Owner or accountant marks it as reviewed. That locks the month. |
+| **Reports** (owner and accountant) | Invoices, payments, supplier invoices, opening balance | Cash flow (any From and To, shown by day, week or month, 13 weeks by default), Aged debtors, VAT return, Sales analysis (By customer or By product), Month-end pack | One decision per page, and a pack for the accountant | The month-end pack marks each item Ready or Check, with the fix. Owner or accountant marks it as reviewed. That locks the month. |
 | **Access** (owner only) | Names and Google account emails | Invite, change a role, remove | Who can see and do what | Removed people are locked out on their next click. The last Owner cannot be removed. |
 
 The customer sees only what Sales sends: the invoice and any reminder, after the owner has read it.
@@ -62,19 +62,19 @@ There is no "Needs approval" tile because an approval step exists: items waiting
 
 ### The month-end pack is the end product
 
-1. **Preview.** The pack page shows exactly what the accountant gets: eight items, each Ready or Needs a fix, with the fix as a plain sentence beside it. The eighth, Waiting for approval, lists invoices and credit notes the owner has not dealt with yet. It never blocks the pack. On a phone each item is one line. Tap it for the details.
+1. **Preview.** The pack page shows exactly what the accountant gets: eight items, each Ready or Check, with the fix as a plain sentence beside it. The eighth, Waiting for approval, lists invoices and credit notes the owner has not dealt with yet. It never blocks the pack. On a phone each item is one line. Tap it for the details.
 2. **Mark as reviewed.** The owner or the accountant presses it, but only on or after the last day of the month ("You can review this pack from 31 Dec 2026"). To close sooner, use "Close the month early". It needs a reason. If an item still says Check, they must write why it is fine to go ahead.
 3. **Lock.** After review the pack is a snapshot: every figure is frozen as it was at review. The page title becomes "Locked pack, reviewed 5 Nov 2026 by R. Patel" and Preview and Heads up wording goes. No invoice or payment can be dated in that month. The page says why, with a "Fix:".
 4. **Later changes.** Only a credit note or an adjustment, each with its reason. They are listed under "Changes after review" and counted in the pack. Only the owner adds an adjustment.
 
 ### Report periods
 
-Every figure on Sales analysis, the VAT return and the Month-end pack follows the From and To dates. The pack can be viewed for any range, but Review and lock work only on one whole calendar month. A period that has ended shows its final result: Aged debtors are as at its last day, and the live data checks (customer countries, supplier amounts marked Check) are not repeated for it. Cash flow and Daily cash flow are forecasts from today, so they have no period. Invoice, order and quote lists show current statuses for the documents dated in the period.
+Every figure on Sales analysis, the VAT return and the Month-end pack follows the From and To dates. The pack can be viewed for any range, but Review and lock work only on one whole calendar month. A period that has ended shows its final result: Aged debtors are as at its last day, and the live data checks (customer countries, supplier amounts marked Check) are not repeated for it. Cash flow is a forecast from today, so they have no period. Invoice, order and quote lists show current statuses for the documents dated in the period.
 
 - **Sales analysis:** From and To dates with quick picks (This month, Last month, This quarter, Last quarter, This year). By customer or By product. The summary line names the period.
 - **VAT return:** From and To dates with quick picks for the VAT return quarters (calendar quarters in this demo: Jan to Mar, Apr to Jun, Jul to Sep, Oct to Dec). Linden and Moss are invented, so check your own VAT stagger with your accountant.
 - **Aged debtors:** an "As at" date. Only invoices issued by then and payments received by then count. Reminder buttons show for today only. Buckets are Current (not yet due), 1-30, 31-60, 61-90 and 90+ days overdue.
-- **Cash flow forecast:** starts from today and runs 13 weeks. Money due on a weekend or a UK bank holiday (25 Dec, 26 Dec, 1 Jan and the substitute days) settles on the next working day, in or out, because banks are closed. Overdue supplier bills are their own line, "Overdue supplier bills", in the first period of both Cash flow and Daily cash flow, and both views use the same figures. VAT paid out is Net VAT due.
+- **Cash flow forecast:** starts from today and runs 13 weeks. Money due on a weekend or a UK bank holiday (25 Dec, 26 Dec, 1 Jan and the substitute days) settles on the next working day, in or out, because banks are closed. Overdue supplier bills are their own line, "Overdue supplier bills", in the first period of Cash flow (by day, week or month), and every view uses the same figures. VAT paid out is Net VAT due.
 
 Each report page opens with a plain-words summary box. The box has no "Decision:" or "Use this to" line. A short instruction appears only where the page would be unclear without it (for example "Check these totals before they go to your accountant."). Each page has its controls on the same page:
 - Cash flow: whether to chase customers sooner, delay a payment, or arrange a short-term facility. The page links to Aged debtors and has a "Pay a week later" button on each supplier bill.
@@ -90,14 +90,14 @@ An invented small trading company sells packaging and craft materials to shops. 
 1. **Sales:** Quotes, Orders, Deliveries, Invoices and Credit notes, each with tiles, status sections, a From and To filter and a History log.
 2. **Maintain:** Maintain products (with Import a price list and Data checks), Maintain customers (customers and suppliers), Maintain users and Maintain settings (owner only).
 3. **Payments:** Payments received, Credit control.
-4. **Reports:** Cash flow, Daily cash flow, Aged debtors, VAT return, Sales analysis, Month-end pack.
+4. **Reports:** Cash flow, Aged debtors, VAT return, Sales analysis, Month-end pack.
 
 
 **Web demo only:** the quote, order, delivery note, invoice generation, credit note, Settings, approval and void screens exist in the web demo and in the tested shared logic (`src/Core.gs`). The Apps Script version in `src/Code.gs` still has its earlier Issue menu and is not modelled on the chain.
 
 Quotes and orders: select a customer (a searchable list), then select products (also searchable) and type quantities. Each line shows Quantity, Unit price, VAT rate and Amount excl. VAT. The invoice ends with Total excl. VAT, VAT and Total incl. VAT. UK customers get a VAT invoice. EU and other overseas customers get an Export invoice (the country list and its VAT treatment sit in one table in src/Core.gs). The number (INV-2026-0046 style) is given only when you press Issue. A styled preview can be printed to PDF.
 
-Cash flow: the standard UK 13-week forecast. Other receipts and Other payments come from the expected sales and regular costs the owner sets in Settings (here weekly walk-in sales, rent, wages and insurance), moved off weekends and bank holidays. VAT is the Net VAT due for the quarter, due one month and seven days after it ends. "Where the figures come from" lists every line with its source (a Sales invoice, a Supplier invoice, a Setting, or the VAT return). Closing = opening + receipts - payments in every week. Weeks run across the page: Receipts (Cash from customers, Other receipts, Total receipts), Payments (Payments to suppliers, VAT, Other payments, Total payments), Net cash flow, Opening bank balance and Closing bank balance. A Minimum cash balance (500.00 here) flags any week that closes below it. Daily cash flow shows the first 2 weeks with tick-as-paid. Ticking an invoice records a payment for what is still owed. On phones each week is a stacked card.
+Cash flow: the standard UK 13-week forecast. Other receipts and Other payments come from the expected sales and regular costs the owner sets in Settings (here weekly walk-in sales, rent, wages and insurance), moved off weekends and bank holidays. VAT is the Net VAT due for the quarter, due one month and seven days after it ends. "Where the figures come from" lists every line with its source (a Sales invoice, a Supplier invoice, a Setting, or the VAT return). Closing = opening + receipts - payments in every week. Weeks run across the page: Receipts (Cash from customers, Other receipts, Total receipts), Payments (Payments to suppliers, VAT, Other payments, Total payments), Net cash flow, Opening bank balance and Closing bank balance. A Minimum cash balance (500.00 here) flags any week that closes below it. Choose Show by Day to see each day, with tick-as-paid. Ticking an invoice records a payment for what is still owed. On phones each week is a stacked card.
 
 Open `docs/index.html` in any browser (the pictures and logo are copied into `docs/assets/` when you build). Nothing is sent or saved. The small "Demo tools" link at the bottom right of the footer opens "Demo date is" and "Reset data".
 
@@ -121,6 +121,13 @@ The wording follows HMRC's list of what a VAT invoice must show. Source: https:/
 | Aged debtors buckets | Current (not yet due), 1-30, 31-60, 61-90, 90+ days overdue | Source: https://www.xero.com/us/guides/accounts-receivable-aging-report/ (read on 12 Dec 2026), which lists current, 1 to 30, 31 to 60, 61 to 90 and 90+. |
 | VAT return | Output VAT, Input VAT, Net VAT due | Output VAT is VAT on sales. Input VAT is VAT on supplier bills. Net VAT due is the difference. The cash flow VAT payment uses Net VAT due. |
 | Cash flow warning | Weeks below minimum cash balance, Minimum cash balance reached | Counts the weeks that close under the minimum you set. No invented labels such as "Lowest point". |
+| Alert levels | Action needed (maroon), Check (gold), Info (blue) | One severity system. The headline carries the colour, the detail below is black. Each item is its own box, Action needed first. Every item opens the place where it is handled; if the role cannot act it says "The owner can change this." |
+| Invoice dates | Delivery date, Tax point | The printed invoice shows the Delivery date from the delivery note. Tax point appears only when the invoice date is more than 14 days after the delivery date. |
+| Invoice status | Part credited | A credit note has been approved and nothing has been paid yet. |
+| Credit notes | Draft until approved, then CN-2026-0001 | Declined or withdrawn requests never take a CN number. |
+| VAT return boxes | Box 1 to Box 9 | The HMRC box numbers, with Net VAT due in Box 5. |
+| Payments | Payments received | Recorded in Payments only, not from the Invoices list. Owed means invoices that have been sent and are not fully paid. |
+| Prices | Owner only | Only the owner changes unit price and VAT rate. The clerk sees "Only the owner can change prices." Changes apply to new quotes and orders only and are logged in the product History. |
 | VAT invoice | Customer name and address, Date of issue | HMRC's list (VATREC5010, re-read 12 Dec 2026) asks for the customer's name and address, and the date of issue. The invoice carries the date of issue and the due date. |
 | Bank holidays | England and Wales, 2026 and 2027 | From the gov.uk bank holidays page, read on 12 Dec 2026. Update the list each year. |
 | Access | Owner, Accounts clerk, Accountant | Three roles. |
@@ -138,9 +145,9 @@ Rule applied: use the word an accountant, HMRC, Sage UK or Xero UK would use. So
 | Invoices (was Sales log) | Sales invoices | Sage, Xero | Yes |
 | Credit control (was Overdue and reminders) | Credit control | Sage UK | Yes |
 | Payments received (was Record a payment) | Payments received | Sage, Xero | Yes |
-| Generate invoice (was Generate invoice) | Generate invoice | Xero, Sage | Yes |
+| Generate invoice (kept) | Generate invoice | Xero, Sage | Yes |
 | Aged debtors (was Aged receivables) | Aged debtors | Sage UK help; Xero UK uses "Aged Receivables Summary", Sage UK is the closer match | Yes |
-| Daily cash flow (was Day by day) | Cash flow by day | Plain forecast wording | Yes |
+| Cash flow (was Cash flow and Daily cash flow) | One Cash flow tab with From, To and Show by Day, Week or Month | One report with a date filter, like Sales analysis | Yes |
 | Demo date (was Pretend today) | Not an accounting term, a demo control | n/a | Yes |
 | VAT return (was VAT summary) | VAT Return | HMRC | Yes |
 | Early payment discount (was Cash discount) | Early payment discount (HMRC: prompt payment discount) | HMRC | Yes |
@@ -151,7 +158,7 @@ Rule applied: use the word an accountant, HMRC, Sage UK or Xero UK would use. So
 | Statuses: Draft, Sent, Accepted, Declined, Expired, Open, Part delivered, Delivered, Invoiced, Cancelled, Part paid, Paid, Overdue, Credited, Void | Same | Sage, Xero | No |
 | Generated | Generated (status after Generate invoice) | Business owner's choice | No |
 | Waiting for approval, Changes requested, Approved, Withdrawn | Approval workflow wording | Xero "Awaiting approval" | No |
-| Still owed, Needs a fix | Plain English | n/a | No |
+| Still owed, Check | Plain English | n/a | No |
 | Month-end pack | Month-end pack | ICAEW | No |
 | Review and lock, Close the month early | Lock period / period close | Sage, Xero | No |
 | Cash flow forecast, Opening bank balance, Closing bank balance, Net cash flow, Total receipts, Total payments | Same | Standard forecast layout | No |
@@ -168,7 +175,7 @@ Not in scope: returns, statements, purchase orders and stock.
 
 Main buttons (Issue invoice, Save, Save payment, Make a credit note, Void invoice, Approve import, Send invite) are never greyed out. If something is missing when you press one, an error summary appears at the top of the page. It lists each problem with a link to its field, and each field also shows its own message (the GOV.UK pattern). The few buttons that must stay off (Print, Save PDF, Gmail draft and Mark as sent before an invoice is issued, Draft all reminders when nothing is overdue, view-only fields for the accountant) have the reason written next to them. `00-sign-in`, `01-issue-errors`, `01b-payment-errors` and `01b/01c` on the phone show this.
 
-Every save says so. Customer country: "Saved: Germany for Hartley and Finch". Opening and minimum balance: change them, press **Update forecast**, and it says "Forecast updated" (nothing changes until you press it). Mark as sent: "Marked as sent, 14 Dec 2026 by Sam Moss". Older messages are cleared first. The month-end "Close the month early" and "Add an adjustment" use the same error summary as the other forms. The accountant's Daily cash flow and Cash flow pages show plain values, not greyed-out boxes, with one line on top: "View only: the owner changes these." (Only the owner can change them today; the clerk has no Reports tab.) Status pills hold one short sentence and there is one pill per row, for example "Check: total was blurred on the scan", "Below your £500 minimum by £681.90", "Balance goes below zero this week" and "Chased 14 Dec by Sam Moss". Each form says "All fields are required unless they say (optional)".
+Every save says so. Customer country: "Saved: Germany for Hartley and Finch". Opening and minimum balance: change them, press **Update forecast**, and it says "Forecast updated" (nothing changes until you press it). Mark as sent: "Marked as sent, 14 Dec 2026 by Sam Moss". Older messages are cleared first. The month-end "Close the month early" and "Add an adjustment" use the same error summary as the other forms. The accountant's Cash flow page shows plain values, not greyed-out boxes, with one line on top: "View only: the owner changes these." (Only the owner can change them today; the clerk has no Reports tab.) Status pills hold one short sentence and there is one pill per row, for example "Check: total was blurred on the scan", "Below your £500 minimum by £681.90", "Balance goes below zero this week" and "Chased 14 Dec by Sam Moss". Each form says "All fields are required unless they say (optional)".
 
 **Request changes.** Next to Approve, the owner has Request changes. It asks for a reason (required, with the error summary if empty). The item goes back to the clerk as "Changes requested: [reason]". The clerk presses Edit and resubmit, changes it (an invoice keeps its number), and it waits for approval again. Credit notes work the same way.
 
@@ -228,7 +235,7 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 
 ## How it was tested
 
-- `npm test` runs 140 Node tests, including a scan that no message starts with "Fix:" or "Problem:" (including a palette-only check, a no-demo-wording check and a logo check): money rounding, VAT (half-penny cases, zero and reduced rates, bad rates), invoice numbering (1,000 in a row, lost counter, new year, gaps and repeats), dates (leap days, UK clock changes, bad dates, UK order), the checks and their "Fix:" messages, the 13-day balance (hand-worked cases, overdue, paid, below zero, bad items, random sums), payments (part payments, overpayment refused), ageing bands and their edges, VAT return and sales-by sums, and every price list import check.
+- `npm test` runs 145 Node tests, including a scan that no message starts with "Fix:" or "Problem:" (including a palette-only check, a no-demo-wording check and a logo check): money rounding, VAT (half-penny cases, zero and reduced rates, bad rates), invoice numbering (1,000 in a row, lost counter, new year, gaps and repeats), dates (leap days, UK clock changes, bad dates, UK order), the checks and their "Fix:" messages, the 13-day balance (hand-worked cases, overdue, paid, below zero, bad items, random sums), payments (part payments, overpayment refused), ageing bands and their edges, VAT return and sales-by sums, and every price list import check.
 - Apps Script code runs against **mocks** of Sheets, Lock, Drive and Gmail. It has **never been run in a real Google account**. The Gmail draft step is mock-tested only. Sheet formulas are checked as text only.
 - Access tests: each role sees only its own tabs, a blocked page opened by web address is refused, a removed person is locked out, a role change works on the next click, and every Apps Script entry point refuses the wrong role.
 - Life cycle tests: statuses, credit notes (reason and amount checks), review, lock and adjustments, on both the page and the Apps Script mocks.
@@ -280,7 +287,7 @@ The supplier list here is seeded sample rows. No real PDF reading happens. How i
 - **Rows.** One collapsed row per record with the number first. Opening a row shows the details, the actions for that record and its History log. One edit panel is open at a time.
 - **Words.** "Select a ..." for every pick (never "Choose"). British spelling, dates as 14 Dec 2026, money as £1,234.50. Every message is one plain sentence that says what to do. No button is greyed out without a reason beside it.
 - **Searchable lists.** Customer, product and supplier pickers are one searchable select: type to filter, arrow keys and Enter to pick, the product description includes the colour ("Gift box with lid, small, White").
-- **Periods.** Every report has always-visible From and To dates, quick picks that fill both, and the message "The To date must be on or after the From date." Cash flow and Daily cash flow use fixed windows, and Aged debtors keeps its single "As at" date.
+- **Periods.** Every report has always-visible From and To dates, quick picks that fill both, and the message "The To date must be on or after the From date." Cash flow takes From and To with quick picks (Next 2 weeks, Next 4 weeks, Next 13 weeks, This quarter), and Aged debtors keeps its single "As at" date.
 - **Sales analysis.** A By customer or By product switch. The summary line follows the view.
 - **Toasts.** Every save confirmation names the record and its number, for example "Order ORD-2026-0012 created".
 - **Colour.** Tab focus keeps a white inner ring in addition to the gold outer ring. The spec asked for gold only; the white ring is kept because it keeps the focus visible on the navy bar.

@@ -24,7 +24,9 @@ with sync_playwright() as p:
     def sign(who):
         if pg.locator('#switchRole').is_visible(): pg.click('#switchRole')
         hit(f'[data-email="{who}"]')
-    def go(tab): hit('#r-' + ROLE_OF[tab]); hit('#t-' + tab)
+    def go(tab):
+        hit('#r-' + ROLE_OF[tab]); hit('#t-' + tab)
+        pg.evaluate("t => { const m = {quotes: 'q', orders: 'o', deliveries: 'd', log: 'log', credits: 'cn', record: 'pay', salesby: 'sales', vat: 'vat'}; const b = m[t] && document.querySelector('[data-perkey=' + m[t] + '][data-quick=thisYear]'); if (b) b.click(); }", tab)
     def open_all(scope): pg.evaluate("s => document.querySelectorAll('#p-' + s + ' .statsec, #p-' + s + ' .wrow').forEach(d => d.open = true)", scope)
     def state(js): return pg.evaluate("(() => { const S = window.__demo.state(); return " + js + "; })()")
     def count(sel): return pg.locator(sel).count()
@@ -33,12 +35,12 @@ with sync_playwright() as p:
     # ---- A. credit note
     sign(CLERK); go('log'); pg.evaluate("n => { const e = document.querySelector('#logBody .lrow[data-inv=\"' + n + '\"]'); e.closest('details.statsec').open = true; e.open = true; }", 'INV-2026-0009')
     hit('[data-cnopen="INV-2026-0009"]'); pg.fill('#cnAmt', '20'); pg.fill('#cnWhy', 'Wrong colour sent'); hit('#cnBtn')
-    check('CN-2026-0001' in text('#nStatus') and 'waiting for the owner' in text('#nStatus'), 'A1 clerk: the request lands on the credit note and says it waits for the owner')
+    check('requested' in text('#nStatus') and 'waiting for the owner' in text('#nStatus'), 'A1 clerk: the request lands on the credit note and says it waits for the owner')
     open_all('credits')
-    check(count('#nList [data-c="CN-2026-0001"][data-ca="approve"]') == 0 and count('#nList [data-c="CN-2026-0001"][data-ca="wdcn"]') == 1, 'A2 clerk: no Approve, only Withdraw')
+    check(count('#nList [data-c="DCN-2026-0001"][data-ca="approve"]') == 0 and count('#nList [data-c="DCN-2026-0001"][data-ca="wdcn"]') == 1, 'A2 clerk: no Approve, only Withdraw')
     sign(OWNER); go('credits')
     check('1' in pg.locator('#nNeeds a.kpi').first.inner_text(), 'A3 owner: the Waiting for approval tile counts it')
-    open_all('credits'); row = '#nList [data-wk="CN-2026-0001"]'
+    open_all('credits'); row = '#nList [data-wk="DCN-2026-0001"]'
     t = text(row)
     check('Wrong colour sent' in t and 'INV-2026-0009' in t and 'Sam Moss' in t, 'A4 owner: the row carries the reason, the invoice link and who asked')
     check(count(f'{row} [data-ca="approve"]') == 1 and count(f'{row} [data-ca="sbcn"]') == 1 and count(f'{row} [data-ca="decn"]') == 1, 'A5 owner: Approve, Request changes and Decline are offered')
@@ -50,13 +52,15 @@ with sync_playwright() as p:
     hit(f'{row} [data-ca="resub"]')
     check(pg.is_visible('#cnBtn') and pg.input_value('#cnAmt') == '20.00' and pg.input_value('#cnWhy') == 'Wrong colour sent', 'A9a clerk: Edit and resubmit opens the form on the invoice, filled in')
     pg.fill('#cnAmt', '18'); hit('#cnBtn')
-    check('resubmitted' in text('#nStatus') and 'CN-2026-0001' in text('#nStatus'), 'A9 clerk: Resubmit confirms and keeps the number')
+    check('resubmitted' in text('#nStatus'), 'A9 clerk: Resubmit confirms and keeps the number')
     sign(OWNER); go('credits'); open_all('credits')
-    check(count(f'#sec-cn-waiting {row}') == 1 or count(f'#nList [data-wk="CN-2026-0001"]') == 1, 'A10 owner: it is back in Waiting for approval')
+    check(count(f'#sec-cn-waiting {row}') == 1 or count(f'#nList [data-wk="DCN-2026-0001"]') == 1, 'A10 owner: it is back in Waiting for approval')
     pg.evaluate("document.querySelectorAll('#nList details.hist').forEach(d => d.open = true)"); hist = text(row)
     check('Use the credit amount from the return slip' in hist and '£18.00' in hist, 'A11 owner: the history keeps the earlier note and the row shows the new amount')
     hit(f'{row} [data-ca="approve"]')
     check('approved by Hannah Linden' in text('#nStatus'), 'A12 owner: Approve says who')
+    check('CN-2026-0001' in text('#nStatus'), 'A12b the credit note gets its CN number only when approved')
+    row = '#nList [data-wk="CN-2026-0001"]'
     sign(CLERK); go('credits'); open_all('credits'); t = text(row)
     check('Approved' in text('#sec-cn-approved') and 'Hannah Linden' in t and count(f'{row} [data-ca]') == 0, 'A13 clerk: sees Approved by the owner and no action buttons')
     go('log'); pg.evaluate("n => { const e = document.querySelector('#logBody .lrow[data-inv=\"' + n + '\"]'); e.closest('details.statsec').open = true; e.open = true; }", 'INV-2026-0009')

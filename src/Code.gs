@@ -344,7 +344,7 @@ function menuCreateDraft() {
   if (resp.getSelectedButton() !== ui.Button.OK) return;
   try {
     createInvoiceDraft_(resp.getResponseText().trim());
-    ui.alert('Draft created', 'Open Gmail > Drafts to read it and press Send yourself. Nothing has been sent.', ui.ButtonSet.OK);
+    ui.alert('Draft created', 'Draft saved in Gmail > Drafts.', ui.ButtonSet.OK);
   } catch (e) {
     ui.alert('No draft made', e.message, ui.ButtonSet.OK);
   }
@@ -357,7 +357,7 @@ function menuCheckNumbers() {
   var ui = SpreadsheetApp.getUi();
   var nums = readTable_(SpreadsheetApp.getActive().getSheetByName(SHEET.register)).map(function (r) { return r['Invoice no']; });
   var probs = findNumberProblems(nums);
-  ui.alert(probs.length ? 'Please look at these' : 'Numbers look fine',
+  ui.alert(probs.length ? 'Check these' : 'Numbers look fine',
     probs.length ? probs.map(function (p) { return p.type + ': ' + p.number; }).join('\n') + '\nA gap may be a deleted row: put it back, or note why in a comment.' : 'No repeats and no gaps.', ui.ButtonSet.OK);
 }
 
@@ -521,11 +521,11 @@ function menuMarkReviewed() {
   var note = '', month = monthOf(todayIso_()), early = todayIso_() < reviewFrom(month);
   var r = buildReports_();
   if (early) {
-    var e = ui.prompt('Close the month early', 'You can review this pack from ' + formatUK(reviewFrom(month)) + '. To close it now, write why.', ui.ButtonSet.OK_CANCEL);
+    var e = ui.prompt('Close the month early', 'Review opens on ' + formatUK(reviewFrom(month)) + '. Enter a reason to close it now.', ui.ButtonSet.OK_CANCEL);
     if (e.getSelectedButton() !== ui.Button.OK) return null;
     note = e.getResponseText();
   } else if (r.pack.ready < r.pack.total) {
-    var a = ui.prompt('Mark as reviewed', r.pack.total - r.pack.ready + ' item(s) still need a fix. Write why it is fine to go ahead.', ui.ButtonSet.OK_CANCEL);
+    var a = ui.prompt('Mark as reviewed', r.pack.total - r.pack.ready + ' item(s) to check. Enter a reason to go ahead.', ui.ButtonSet.OK_CANCEL);
     if (a.getSelectedButton() !== ui.Button.OK) return null;
     note = a.getResponseText();
   }
@@ -585,7 +585,7 @@ function menuReminderDrafts() {
   var ui = SpreadsheetApp.getUi();
   var r = createReminderDrafts_();
   ui.alert(r.made.length ? 'Reminder drafts made' : 'No reminders needed',
-    (r.made.length ? r.made.length + ' draft(s) are in Gmail > Drafts. Read each one and press Send yourself. Nothing has been sent.\n' + r.made.join(', ') : 'Nothing is overdue.') +
+    (r.made.length ? r.made.length + ' draft(s) saved in Gmail > Drafts.\n' + r.made.join(', ') : 'None overdue.') +
     (r.skipped.length ? '\nNo email address for: ' + r.skipped.join(', ') + '. Add one on the Maintain customers tab.' : ''), ui.ButtonSet.OK);
   return r;
 }
@@ -637,11 +637,11 @@ function approveImport_() {
 }
 
 function menuApproveImport() {
-  requireRole_('editProducts');
+  requireRole_('editPrices');
   var ui = SpreadsheetApp.getUi();
   var r = approveImport_();
   ui.alert(r.ok ? 'Price list updated' : 'Not imported',
-    r.ok ? r.added + ' added, ' + r.updated + ' updated.' : r.problems.map(function (p) { return p.text; }).join('\n') + '\nNothing was changed.', ui.ButtonSet.OK);
+    r.ok ? r.added + ' added, ' + r.updated + ' updated.' : r.problems.map(function (p) { return p.text; }).join('\n') + '\nNo changes made.', ui.ButtonSet.OK);
   return r;
 }
 
@@ -705,7 +705,7 @@ function menuDraftPackEmail() {
   var to = PropertiesService.getScriptProperties().getProperty('ACCOUNTANT_EMAIL');
   if (!to) throw new Error('Add ACCOUNTANT_EMAIL under Project settings > Script properties.');
   GmailApp.createDraft(to, COMPANY.name + ': month-end pack', 'Hello,\n\nThe month-end pack is ready. All ' + r.pack.total + ' items have been checked. The VAT return, aged debtors and sales reports are in the spreadsheet.\n\nThank you,\n' + COMPANY.name);
-  ui.alert('Draft created', 'A draft is in Gmail > Drafts. Read it and press Send yourself. Nothing has been sent.', ui.ButtonSet.OK);
+  ui.alert('Draft created', 'Draft saved in Gmail > Drafts.', ui.ButtonSet.OK);
   return to;
 }
 

@@ -27,6 +27,7 @@ with sync_playwright() as p:
             (pg.locator(sel).first.tap if touch else pg.locator(sel).first.click)()
         def go(t):
             tap('#r-' + ROLE_OF[t]); tap('#t-' + t)
+            pg.evaluate("t => { const m = {quotes: 'q', orders: 'o', deliveries: 'd', log: 'log', credits: 'cn', record: 'pay', salesby: 'sales', vat: 'vat'}; const b = m[t] && document.querySelector('[data-perkey=' + m[t] + '][data-quick=thisYear]'); if (b) b.click(); }", t)
             if t == 'issue' and pg.locator('#invNew').is_visible(): tap('#invNew')
         go('settings'); check(not pg.evaluate("document.getElementById('ruleSec').open || document.getElementById('costSec').open") and re.search(r'\(\d+\)', pg.inner_text('#ruleSec > summary')) and re.search(r'\(\d+\)', pg.inner_text('#costSec > summary')), f'{L} settings: rules and regular costs are collapsed by default, with counts in the labels')
         check(pg.locator('#limRow [data-sopen]').is_visible() and pg.locator('#cdRow [data-sopen]').is_visible() and not pg.locator('#stSaveLimit').is_visible(), f'{L} settings: one row per setting with its value and Edit, no form open')
@@ -81,17 +82,14 @@ with sync_playwright() as p:
             tap(f'{lst} .epanel [data-ecancel]')
             check(pg.locator(f'{lst} .epanel').count() == 0, f'{L} {tab} {key}: Cancel closes the add form')
         # --- Record payment: row action in the Invoices list and the list on the Payments received screen
-        go('log'); pg.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .lrow').forEach(d => d.open = true)")
-        okp = pg.evaluate("[...document.querySelectorAll('#logBody .lrow')].every(d => { const st = d.querySelector('.lst').textContent.replace(/[^A-Za-z ]/g, '').trim(); return !!d.querySelector('[data-payopen]') === ['Sent', 'Part paid', 'Overdue'].includes(st); })")
-        check(okp, f'{L} Sales log: Record payment shows only on Sent, Part paid and Overdue invoices')
-        pg.evaluate("document.querySelectorAll('#logBody .statsec, #logBody details.lrow').forEach(d => d.open = true)"); tap('#logBody [data-payopen]')
-        check(pg.locator('#logBody .lrow[open] .epanel').count() == 1 and pg.input_value('#pAmt') != '' and pg.locator('#payBtn').inner_text() == 'Save payment' and pg.locator('#logBody .epanel [data-payfull]').count() == 1 and pg.locator('#pDate').count() == 1 and pg.locator('#pMethod').count() == 1, f'{L} Sales log: the payment panel is under its row with the owed amount, Pay in full, a date, a method and one Save')
-        tap('#logBody .epanel [data-ecancel]'); check(pg.locator('#logBody .epanel').count() == 0, f'{L} Sales log: Cancel closes the payment panel')
+        go('log'); pg.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .wrow').forEach(d => d.open = true)")
+        okp = pg.evaluate("[...document.querySelectorAll('#logBody .wrow')].every(d => { const st = d.querySelector('.lst').textContent.replace(/[^A-Za-z ]/g, '').trim(); return !d.querySelector('[data-payopen]'); })")
+        check(okp, f'{L} Invoices: no Record payment button (payments are recorded in Payments)')
         go('record')
-        n = pg.locator('#payList details.lrow').count()
-        check(n >= 3 and pg.locator('#pInv').count() == 0 and pg.locator('#payList details.lrow [data-payopen]').count() == n and pg.locator('#payList .epanel').count() == 0, f'{L} Payments received: a list of unpaid invoices, each with Record payment, no invoice picker ({n} rows)')
+        n = pg.locator('#payList details.wrow').count()
+        check(n >= 3 and pg.locator('#pInv').count() == 0 and pg.locator('#payList details.wrow [data-payopen]').count() == n and pg.locator('#payList .epanel').count() == 0, f'{L} Payments received: a list of unpaid invoices, each with Record payment, no invoice picker ({n} rows)')
         pg.evaluate("document.querySelectorAll('#payList details').forEach(d => d.open = true)"); tap('#payList [data-payopen]'); check(pg.locator('#payList .epanel').count() == 1 and pg.input_value('#pAmt') != '', f'{L} Payments received: the row opens the same prefilled panel')
-        pg.evaluate("document.querySelectorAll('#payList details').forEach(d => d.open = true)"); tap('#payList details.lrow:nth-child(2) [data-payopen]'); check(pg.locator('#payList .epanel').count() == 1 and pg.locator('#payList details.lrow').nth(0).locator('.epanel').count() == 0, f'{L} Payments received: only one row is open at a time')
+        pg.evaluate("document.querySelectorAll('#payList details').forEach(d => d.open = true)"); tap('#payList details.wrow:nth-child(2) [data-payopen]'); check(pg.locator('#payList .epanel').count() == 1 and pg.locator('#payList details.wrow').nth(0).locator('.epanel').count() == 0, f'{L} Payments received: only one row is open at a time')
         tap('#payList .epanel [data-ecancel]')
         # --- locked row shows a reason, not Edit
         go('users'); tap('#uList [data-edit]')
@@ -106,11 +104,11 @@ with sync_playwright() as p:
             check(pg.evaluate("(() => { const a = document.getElementById('pSearch').getBoundingClientRect(), c = document.getElementById('pCat').getBoundingClientRect(); return c.top > a.bottom - 1; })()"), f'{L} products: filters stack on a phone')
         tap('#pClear'); check(pg.input_value('#pSearch') == '' and not pg.locator('#pClear').is_visible(), f'{L} products: Clear empties the filters')
         # --- History log: name, closed by default, count matches
-        go('log'); n = pg.locator('#logBody .lrow').count()
-        check(n >= 5 and pg.locator('#logBody .lrow > details.hist').count() == n, f'{L} Sales log: every invoice has a History log ({n})')
+        go('log'); n = pg.locator('#logBody .wrow').count()
+        check(n >= 5 and pg.locator('#logBody .wrow > details.hist').count() == n, f'{L} Sales log: every invoice has a History log ({n})')
         check(pg.evaluate("[...document.querySelectorAll('details.hist')].every(d => !d.open)"), f'{L} Sales log: every History log is closed by default')
-        pg.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .lrow').forEach(d => d.open = true)")
-        h = pg.locator('#logBody .lrow > details.hist').first
+        pg.evaluate("document.querySelectorAll('#logBody .statsec, #logBody .wrow').forEach(d => d.open = true)")
+        h = pg.locator('#logBody .wrow > details.hist').first
         t = h.locator('summary').inner_text(); cnt = h.locator('li').count()
         (h.locator('summary').tap if touch else h.locator('summary').click)()
         check(t == 'History log' and h.locator('li').count() == cnt and cnt >= 1, f'{L} Sales log: the History log opens on tap and lists its entries ({t})')

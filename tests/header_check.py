@@ -2,7 +2,7 @@
 import pathlib
 from playwright.sync_api import sync_playwright
 url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri()
-tabs = ['quotes','orders','deliveries','log','credits','product','parties','suppliers','record','overdue','cash','day','ageing','vat','salesby','pack','users','settings']
+tabs = ['quotes','orders','deliveries','log','credits','product','parties','suppliers','record','overdue','cash','ageing','vat','salesby','pack','users','settings']
 JS = """() => [...document.querySelectorAll('.panel:not([hidden]) thead th')].filter(e => e.offsetParent && !e.closest('[hidden]')).map(e => { const c = getComputedStyle(e); return [e.closest('table').className + ' ' + e.textContent.trim().slice(0, 20), c.backgroundColor, c.color, c.fontWeight]; })"""
 bad = []; n = 0
 with sync_playwright() as p:
