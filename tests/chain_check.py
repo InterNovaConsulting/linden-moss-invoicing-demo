@@ -52,7 +52,7 @@ with sync_playwright() as p:
     check(tiles == [['Open', 1], ['Part delivered', 1], ['Delivered', 1], ['Invoiced', 10], ['Cancelled', 1]], f'order tiles ({tiles})')
     check(sum(t[1] for t in tiles) == len(st(pg)['orders']), 'order tile counts add up to every order')
     check(pg.evaluate("[...document.querySelectorAll('#oList .statsec')].every(d => !d.open)") and pg.locator('#oList .statsec').count() == 5, 'five collapsed sections named after the statuses')
-    check(pg.is_visible('#oFrom') and pg.is_visible('#oTo') and '1 Jan 2026' in pg.inner_text('#oPer'), 'the From and To dates are always visible')
+    check(pg.is_visible('#oFrom') and pg.is_visible('#oTo') and pg.input_value('#oFrom') == '1 Jan 2026', 'the From and To dates are always visible')
     pg.click('#oNew'); pg.click('#oList [data-secall]') if False else None
     pg.click('[data-qsave]'); txt = pg.inner_text('#oChecks')
     check('Select a customer.' in txt and 'Add a product on line 1' in txt, f'empty order is refused in one plain sentence each ({txt!r})')

@@ -125,6 +125,8 @@ function normaliseDate(v) {
   var s = v.trim();
   var uk = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
   if (uk) return parseISODate(uk[3] + '-' + pad2(+uk[2]) + '-' + pad2(+uk[1]));
+  var tx = /^(\d{1,2}) ([A-Za-z]{3,9}) (\d{4})$/.exec(s);
+  if (tx) { var mi = MONTHS.map(function (m) { return m.toLowerCase(); }).indexOf(tx[2].slice(0, 3).toLowerCase()); if (mi >= 0) return parseISODate(tx[3] + '-' + pad2(mi + 1) + '-' + pad2(+tx[1])); }
   return parseISODate(s);
 }
 

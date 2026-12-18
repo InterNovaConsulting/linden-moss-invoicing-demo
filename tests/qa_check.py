@@ -86,10 +86,10 @@ with sync_playwright() as p:
     wc = pg.evaluate("[...document.querySelectorAll('.pill.check, .wnote:not(.good)')].map(e => getComputedStyle(e).backgroundColor)")
     check(all(c in ('rgba(245, 214, 152, 0.2)', 'rgb(253, 247, 234)') for c in wc), f'every Check pill or note on screen is gold ({set(wc)})')
     # each alert is clickable and opens its target
-    n_alerts = pg.locator('#cAlerts button.sev').count()
+    n_alerts = pg.locator('#cAlerts a.sev').count()
     check(n_alerts >= 3, f'alerts are clickable ({n_alerts})')
-    pg.click('#cAlerts button.sev.problem'); check(pg.locator('#cashBody .lowwk.hlcell, #cashBody .wkcard.hlcell').count() >= 1, 'Action needed: Balance goes below zero highlights that week')
-    pg.evaluate("document.querySelectorAll('#cAlerts button.sev.warn')[1].click()")
+    pg.click('#cAlerts a.sev.problem'); check(pg.locator('#cashBody .lowwk.hlcell, #cashBody .wkcard.hlcell').count() >= 1, 'Action needed: Balance goes below zero highlights that week')
+    pg.evaluate("document.querySelectorAll('#cAlerts a.sev.warn')[1].click()")
     check(pg.locator('#cashBody tr.hlrow').count() == 1, 'a scan Check opens that supplier invoice in place')
     pg.click('#cAlerts [data-alert="goto|overdue"]'); check(pg.get_attribute('#t-overdue', 'aria-selected') == 'true', 'the overdue Check opens Credit control')
     # accountant cannot act: boxes are not links and say who can
@@ -111,10 +111,10 @@ with sync_playwright() as p:
     # ---- Check and Action needed items go to their fix
     ow = login(b, 'hannah'); ow.click('#r-reports'); ow.click('#t-cash'); ow.click('[data-perkey=cash][data-quick=next13w]')
     ow.evaluate("document.querySelectorAll('#cashBody details').forEach(d => d.open = true)")
-    check(ow.locator('#cashBody tr.chkrow button[data-review]').count() >= 2 and ow.locator('#cashBody .pill.check').count() == 0, 'owner: each supplier invoice Check sentence is a button, and the status pill stays plain')
-    ow.click('#cashBody tr.chkrow button[data-review] >> nth=0'); check(ow.locator('#cashBody tr.epr').count() == 1, 'the supplier Check sentence opens that supplier invoice in place')
+    check(ow.locator('#cashBody tr.chkrow a[data-review]').count() >= 2 and ow.locator('#cashBody .pill.check').count() == 0, 'owner: each supplier invoice Check sentence is a link, and the status pill stays plain')
+    ow.click('#cashBody tr.chkrow a[data-review] >> nth=0'); check(ow.locator('#cashBody tr.epr').count() == 1, 'the supplier Check sentence opens that supplier invoice in place')
     ac = login(b, 'r.patel'); ac.click('#t-cash'); ac.evaluate("document.querySelectorAll('#cashBody details').forEach(d => d.open = true)")
-    check(ac.locator('#cashBody button[data-review]').count() == 0 and 'The owner can change this.' in ac.inner_text('#cashBody'), 'accountant: supplier Check sentence is plain text and says who can change it')
+    check(ac.locator('#cashBody tr.chkrow a[data-review]').count() == 0 and 'The owner can change this.' in ac.inner_text('#cashBody'), 'accountant: supplier Check sentence is plain text and says who can change it')
     ow.click('#r-sales'); ow.click('#t-log'); ow.evaluate(YEAR, 'log')
     ow.evaluate("document.querySelectorAll('#logBody details').forEach(d => d.open = true)")
     if ow.locator('#logBody [data-fixtab=overdue]').count():
@@ -193,7 +193,7 @@ with sync_playwright() as p:
     check(od.count() >= 1 and re.search(r'Check: overdue \d+ days?', r2.inner_text('#logBody')) is not None, 'an overdue invoice shows "Check: overdue N days" linking to Credit control')
     # Lock month
     r2.click('#r-reports'); r2.click('#t-pack')
-    check(re.search(r'\d+ to check', r2.inner_text('#kNeeds')) is not None, 'the Month-end summary says "N to check"')
+    check(re.search(r'\d+ not ready', r2.inner_text('#kNeeds')) is not None, 'the Month-end summary says "N not ready"')
     r2.evaluate("(() => { const b = document.querySelector('[data-perkey=pack][data-quick=lastMonth]'); b && b.click(); })()")
     check(r2.inner_text('#markReviewed') == 'Lock month' and 'Reason for locking early' not in r2.inner_text('#p-pack'), 'Month-end pack: button "Lock month", no early locking')
     # phone: Day, Week, Month on one row
