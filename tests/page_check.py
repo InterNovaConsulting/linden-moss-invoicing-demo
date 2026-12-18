@@ -44,7 +44,8 @@ GAPS_JS = """(phone) => {
     const h = sec.querySelector(':scope > h2');
     let prev = sec.previousElementSibling; while (prev && (prev.offsetParent === null || prev.classList.contains('toasted'))) prev = prev.previousElementSibling;
     if (h && prev && vis(sec)) out.above.push(Math.round((r(sec).top - r(prev).bottom) * 10) / 10);
-    if (h && h.nextElementSibling && vis(sec)) out.below.push(Math.round((r(h.nextElementSibling).top - r(h).bottom) * 10) / 10);
+    let nx = h && h.nextElementSibling; while (nx && !nx.getClientRects().length) nx = nx.nextElementSibling;
+    if (h && nx && vis(sec)) out.below.push(Math.round((r(nx).top - r(h).bottom) * 10) / 10);
   });
   document.querySelectorAll('.field').forEach(f => {
     if (!vis(f) || f.closest('.toolpanel')) return;
@@ -215,10 +216,10 @@ with sync_playwright() as p:
     check('Decision' not in pg.inner_text('#cNeeds'), 'the summary and warnings have no Decision line')
     ks = pg.evaluate("[...document.querySelectorAll('#p-cash .stat')].map(s => [s.querySelector('.k').textContent.trim(), s.querySelector('.sub').textContent.trim()])")
     check([k[0] for k in ks[:4]] == ['Opening bank balance', 'Total receipts', 'Total payments', 'Closing bank balance'], f'KPI blocks in order ({[k[0] for k in ks]})')
-    check([k[1] for k in ks[:4]] == ['14 Dec 2026', '14 Dec 2026 to 14 Mar 2027', '14 Dec 2026 to 14 Mar 2027', 'Week ending 14 Mar 2027'], f'KPI sub-lines ({[k[1] for k in ks[:4]]})')
+    check([k[1] for k in ks[:4]] == ['14 Dec 2026', '14 Dec 2026 to 14 Mar 2027', '14 Dec 2026 to 14 Mar 2027', 'Week ending Sun 14 Mar 2027'], f'KPI sub-lines ({[k[1] for k in ks[:4]]})')
     check(len(ks) == 5 and ks[4][0] == 'Week below minimum cash balance' and 'below' in ks[4][1], f'a fifth block appears only when a week goes below the minimum ({ks[4:] })')
     check(pg.evaluate("getComputedStyle(document.querySelectorAll('#p-cash .stat')[4]).borderTopColor") != 'rgb(245, 214, 152)', 'the weeks-below-minimum tile is not gold (gold is for Check items only)')
-    check('Overdue receivables' not in pg.inner_text('#p-cash') and 'is overdue from customers' in pg.inner_text('#p-cash') and 'Open Credit control' in pg.inner_text('#p-cash'), 'overdue money is one clickable Check box that opens Credit control')
+    check('Overdue receivables' not in pg.inner_text('#p-cash') and 'overdue from customers' in pg.inner_text('#p-cash') and pg.locator('#cAlerts a[data-alert="goto|overdue"]').count() == 1, 'overdue money is one clickable Check box that opens Credit control')
     heads = pg.evaluate("[...document.querySelectorAll('.t-week thead th')].length"); rows = pg.evaluate("[...document.querySelectorAll('.t-week tbody th')].map(t => t.textContent.trim())")
     check(heads == 14 and rows == ['Receipts', 'Cash from customers', 'Other receipts', 'Total receipts', 'Payments', 'Payments to suppliers', 'Overdue supplier bills', 'VAT', 'Other payments', 'Total payments', 'Net cash flow', 'Opening bank balance', 'Closing bank balance', 'Lowest balance in the week'], f'weekly table: 13 week columns and the standard rows ({heads}, {rows})')
     check(pg.evaluate("(() => { const w = document.querySelector('.wk-table'); return w.scrollWidth <= w.clientWidth + 1; })()"), 'weekly table fits without sideways scrolling')
@@ -504,7 +505,7 @@ with sync_playwright() as p:
     ap.evaluate("document.getElementById('ageDet').open = true")
     n_over = ap.locator('[data-agechase]').count()
     check(n_over >= 3 and ap.locator('.chkbtn,[data-agechase]').count() >= 3 and ap.locator('[data-agerem]').count() == 0, f'Aged debtors: each overdue row has one Chase button; the reminder and call sit inside ({n_over})')
-    t0 = ap.inner_text('#ageBody'); check('never chased' in t0 and 'Check' in t0, 'each overdue row shows a Check sentence that says when it was last chased')
+    t0 = ap.inner_text('#ageBody'); check('Never chased' in t0 and 'Check: Chase this invoice' in t0, 'each overdue row shows a Check sentence that says when it was last chased')
     sm = ap.inner_text('#aNeeds'); check(re.match(r'^£[\d,.]+ owed: £[\d,.]+ current, £[\d,.]+ overdue\.$', sm.strip()) is not None, 'ageing summary reads "£x owed: £y current, £z overdue." (' + sm[:160].replace(chr(10), ' ') + ')')
     chase_btn(ap, 'rem', 0).click(); check(ap.get_attribute('#t-ageing', 'aria-selected') == 'true' and ap.is_visible('#chaseBox') and 'Subject:' in ap.inner_text('#chaseBox'), 'Create reminder draft opens the draft in place and stays on Aged debtors')
     ap.click('#chaseClose')
@@ -938,7 +939,7 @@ with sync_playwright() as p:
     check(q.locator('#cWarn').count() == 0 and q.locator('#cNeeds .pill').count() == 0, 'warnings are one plain summary line, no pills')
     q.fill('#opening', '600'); q.fill('#minimum', '500'); q.click('#balUpdate')
     texts = q.inner_text('#cNeeds')
-    al = q.inner_text('#cAlerts'); check('Below your £500 minimum' in al and 'Check' in al, 'the alert boxes carry the warnings')
+    al = q.inner_text('#cAlerts'); check('Cover the £' in al and 'under your £500 minimum' in al and 'Check' in al, 'the alert boxes carry the warnings')
     go(q, 'ageing')
     mx = q.evaluate("Math.max(...[...document.querySelectorAll('#ageBody tr, #odBody tr')].map(r => r.querySelectorAll('.pill').length), 0)")
     check(mx <= 1, 'Aged debtors: at most one pill per row')

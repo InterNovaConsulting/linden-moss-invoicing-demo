@@ -163,7 +163,7 @@ def run(width, touch, label):
         step('Draft invoice generated.' in text('#logStatus'), 'a second large invoice waits for the owner')
         go('log'); open_all('log'); hit('[data-withdraw="DINV-2026-0002"]'); hit('#sbGo'); step('Enter the reason.' in text('#sbChecks'), 'Withdraw an invoice needs a reason')
         pg.fill('#sbWhy', 'Customer changed the order'); hit('#sbGo')
-        step('Draft withdrawn.' in text('#apprStatus'), 'Withdraw confirms')
+        step('Invoice withdrawn.' in text('#apprStatus'), 'Withdraw confirms')
         step('DINV-2026-0002' not in text('#sec-log-draft'), 'a withdrawn invoice leaves the approval list')
         open_row('DINV-2026-0002')
         step('Withdrawn' in text('#logBody') and 'Customer changed the order' in text('#logBody') and 'Void' not in row('DINV-2026-0002').locator(':scope > summary').inner_text(), 'the invoice shows Withdrawn (not Void) with reason, who and when')

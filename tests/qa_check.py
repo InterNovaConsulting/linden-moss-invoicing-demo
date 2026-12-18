@@ -96,8 +96,7 @@ with sync_playwright() as p:
     pa = login(b, 'r.patel'); pa.click('#t-cash') if False else None
     pa.click('#t-cash'); pa.wait_for_timeout(100)
     check(pa.locator('#cAlerts [data-alert^="week"], #cAlerts [data-alert^="bill"]').count() == 0 and 'The owner can change this.' in pa.inner_text('#cAlerts'), 'accountant: alerts that need the owner are not links and say so')
-    check(pa.locator('#cAlerts [data-alert^="goto"]').count() == 1, 'accountant: the overdue Check still opens Aged debtors')
-    pa.click('#cAlerts [data-alert^="goto"]'); check(pa.get_attribute('#t-ageing', 'aria-selected') == 'true', 'accountant: the overdue Check opens Aged debtors')
+    check(pa.locator('#cAlerts [data-alert^="goto"]').count() == 0 and 'The owner or clerk can chase this.' in pa.inner_text('#cAlerts'), 'accountant: the overdue Check says who can chase and is not a link')
     # pack check opens the record to fix
     pa.click('#t-pack'); pa.evaluate("document.querySelectorAll('[data-perkey=pack][data-quick=lastMonth]').forEach(b => b.click())")
     fixes = pa.locator('#packBody [data-fix]').count()
@@ -190,7 +189,7 @@ with sync_playwright() as p:
     r2.click('#t-log'); r2.evaluate(YEAR, 'log')
     r2.evaluate("document.querySelectorAll('#logBody details.statsec').forEach(d => d.open = true)")
     od = r2.locator('#logBody .rowchk [data-fixtab=overdue]')
-    check(od.count() >= 1 and re.search(r'Check: overdue \d+ days?', r2.inner_text('#logBody')) is not None, 'an overdue invoice shows "Check: overdue N days" linking to Credit control')
+    check(od.count() >= 1 and re.search(r'Check: Chase this invoice\s*Overdue \d+ days?\.', r2.inner_text('#logBody')) is not None, 'an overdue invoice shows "Check: Chase this invoice" (Overdue N days) linking to Credit control')
     # Lock month
     r2.click('#r-reports'); r2.click('#t-pack')
     check(re.search(r'\d+ not ready', r2.inner_text('#kNeeds')) is not None, 'the Month-end summary says "N not ready"')
