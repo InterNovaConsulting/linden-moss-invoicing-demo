@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 import os as _os
 exec(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'ss_shim.py')).read())
 root = pathlib.Path(__file__).resolve().parent.parent
-url = (root / 'docs' / 'index.html').as_uri()
+url = (root / 'docs' / 'index.html').as_uri() + '?today=2026-12-14'
 OWNER, CLERK, ACCT = 'hannah.linden@example.com', 'sam.moss@example.com', 'r.patel@example.com'
 ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'pack': 'reports'}
 problems = []
@@ -45,6 +45,7 @@ with sync_playwright() as p:
     open_all('credits'); row = '#nList [data-wk="DCN-2026-0001"]'
     t = text(row)
     check('Wrong colour sent' in t and 'INV-2026-0009' in t and 'Sam Moss' in t, 'A4 owner: the row carries the reason, the invoice link and who asked')
+    hit(f'{row} [data-ca="rv"]')
     check(count(f'{row} [data-ca="approve"]') == 1 and count(f'{row} [data-ca="sbcn"]') == 1 and count(f'{row} [data-ca="decn"]') == 1, 'A5 owner: Approve, Request changes and Decline are offered')
     hit(f'{row} [data-ca="sbcn"]'); pg.fill('#sbWhy', 'Use the credit amount from the return slip'); hit('#sbGo')
     check('Changes requested' in text('#nStatus') and 'Use the credit amount' in text('#nStatus'), 'A6 owner: Request changes confirms with the note')
@@ -59,7 +60,7 @@ with sync_playwright() as p:
     check(count(f'#sec-cn-waiting {row}') == 1 or count(f'#nList [data-wk="DCN-2026-0001"]') == 1, 'A10 owner: it is back in Waiting for approval')
     pg.evaluate("document.querySelectorAll('#nList details.hist').forEach(d => d.open = true)"); hist = text(row)
     check('Use the credit amount from the return slip' in hist and '£18.00' in hist, 'A11 owner: the history keeps the earlier note and the row shows the new amount')
-    hit(f'{row} [data-ca="approve"]')
+    hit(f'{row} [data-ca="rv"]'); hit(f'{row} [data-ca="approve"]')
     check('approved.' in text('#nStatus'), 'A12 owner: Approve says who')
     check('CN-2026-0001' in text('#nStatus'), 'A12b the credit note gets its CN number only when approved')
     row = '#nList [data-wk="CN-2026-0001"]'
@@ -74,20 +75,21 @@ with sync_playwright() as p:
     hit(f'[data-wk="{on}"] [data-oa=dn]'); hit('[data-oa=dnsave]')
     dn = re.search(r'DN-2026-\d{4}', text('#dStatus')).group(0)
     hit(f'[data-wk="{dn}"] [data-da=open]'); pg.fill('#dnBy', 'Goods in'); hit('[data-da=save]'); hit(f'[data-wk="{dn}"] [data-da=invoice]')
-    inv = re.search(r'INV-2026-\d{4}', text('#logStatus')).group(0)
-    check(f'Invoice {inv} generated.' in text('#logStatus'), f'B1 clerk: {inv} says it waits for the owner')
-    check('Waiting for the owner' in text('#apprBody') and count('#apprBody [data-appr]') == 0, 'B2 clerk: sees it waiting, no Approve')
-    sign(OWNER); go('log')
-    t = text('#apprBody')
-    check(inv in t and 'Sam Moss' in t and 'limit' in t.lower(), 'B3 owner: Waiting for approval shows the invoice, who asked and why it waits')
-    check(count('#apprBody [data-appr]') == 1 and count('#apprBody [data-sb^="inv|"]') == 1, 'B4 owner: Approve and Request changes are offered')
-    hit('#apprBody [data-sb^="inv|"]'); pg.fill('#sbWhy', 'Split into two deliveries'); hit('#sbGo')
+    inv = state("S.invoices.filter(i => /^DINV/.test(i.number))[0].number")
+    check('Draft invoice generated.' in text('#logStatus'), 'B1 clerk: the invoice is a draft with no number')
+    open_all('log'); check('Asked by' in text('#sec-log-waiting') and count('#logBody [data-appr]') == 0 and count('#logBody [data-rv]') == 0, 'B2 clerk: sees it waiting, no Approve')
+    sign(OWNER); go('log'); open_all('log')
+    t = text('#sec-log-waiting')
+    check('Draft' in t and 'Sam Moss' in t and 'limit' in t.lower(), 'B3 owner: Waiting for approval shows the invoice, who asked and why it waits')
+    hit('#logBody [data-rv]')
+    check(count('#logBody [data-appr]') == 1 and count('#logBody [data-sb^="inv|"]') == 1, 'B4 owner: Approve and Request changes are offered')
+    hit('#logBody [data-sb^="inv|"]'); pg.fill('#sbWhy', 'Split into two deliveries'); hit('#sbGo')
     sign(CLERK); go('log'); pg.evaluate("n => { const e = document.querySelector('#logBody .lrow[data-inv=\"' + n + '\"]'); e.closest('details.statsec').open = true; e.open = true; }", inv)
     check('Split into two deliveries' in text('#logBody') and count(f'[data-resub="{inv}"]') == 1, 'B5 clerk: sees the owner\'s note and Resubmit')
     hit(f'[data-resub="{inv}"]')
-    check(f'{inv} resubmitted' in text('#logStatus'), 'B6 clerk: Resubmit confirms and keeps the number')
-    sign(OWNER); go('log'); check(count('#apprBody [data-appr]') == 1 and inv in text('#apprBody'), 'B7 owner: it is waiting again')
-    hit('#apprBody [data-appr]'); check(f'{inv} approved.' in text('#apprStatus'), 'B8 owner: Approve says who')
+    check('Draft resubmitted' in text('#logStatus'), 'B6 clerk: Resubmit confirms and keeps the number')
+    sign(OWNER); go('log'); open_all('log'); check(count('#logBody [data-rv]') == 1 and 'Draft' in text('#sec-log-waiting'), 'B7 owner: it is waiting again')
+    hit('#logBody [data-rv]'); hit('#logBody [data-appr]'); check(re.search(r'INV-2026-\d{4} approved\.', text('#apprStatus')) is not None, 'B8 owner: Approve gives the invoice its number'); inv = re.search(r'INV-2026-\d{4}', text('#apprStatus')).group(0)
     sign(CLERK); go('log'); pg.evaluate("n => { const e = document.querySelector('#logBody .lrow[data-inv=\"' + n + '\"]'); e.closest('details.statsec').open = true; e.open = true; }", inv)
     check(count(f'[data-sent="{inv}"]') == 1 and 'Approved by Hannah Linden' in text(f'#logBody [data-inv="{inv}"]'), 'B9 clerk: sees Approved by the owner and Mark as sent')
 

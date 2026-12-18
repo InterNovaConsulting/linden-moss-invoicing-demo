@@ -2,7 +2,7 @@
 import sys, pathlib, re
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
-url = (root / 'docs' / 'index.html').as_uri()
+url = (root / 'docs' / 'index.html').as_uri() + '?today=2026-12-14'
 problems = []
 def check(c, m):
     print(('PASS ' if c else 'FAIL ') + m)

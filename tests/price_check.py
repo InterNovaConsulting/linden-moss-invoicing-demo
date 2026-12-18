@@ -1,7 +1,7 @@
 # Product price edit: owner can edit price and VAT rate in the Edit panel (history logged); clerk sees them read-only; existing documents keep their prices.
 import pathlib
 from playwright.sync_api import sync_playwright
-url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri()
+url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri() + '?today=2026-12-14'
 SKU = 'BX-KRAFT-M-NAT'; bad = []
 def check(c, m):
     print(('PASS ' if c else 'FAIL ') + m)

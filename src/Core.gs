@@ -125,6 +125,8 @@ function normaliseDate(v) {
   var s = v.trim();
   var uk = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
   if (uk) return parseISODate(uk[3] + '-' + pad2(+uk[2]) + '-' + pad2(+uk[1]));
+  var tx = /^(\d{1,2}) ([A-Za-z]{3,9}) (\d{4})$/.exec(s);
+  if (tx) { var mi = MONTHS.map(function (m) { return m.toLowerCase(); }).indexOf(tx[2].slice(0, 3).toLowerCase()); if (mi >= 0) return parseISODate(tx[3] + '-' + pad2(mi + 1) + '-' + pad2(+tx[1])); }
   return parseISODate(s);
 }
 
@@ -385,7 +387,7 @@ function buildInvoice(input, ctx, number) {
     var prod = findByKey(ctx.products, 'sku', skuText);
     var qty = parseQty(ln.qty).value, list = prod.pricePence, unit = list, dis = null;
     var rule = bestDiscountRule(ctx.settings, client.id, Math.max(qty, Number(ln.qualifyQty) || 0));
-    if (rule) { dis = { pct: rule.pct, reason: rule.reason, kind: rule.kind, ruleId: rule.id }; }
+    if (rule) { dis = { pct: rule.pct, reason: rule.kind === 'volume' && Number(ln.qualifyQty) > qty ? 'Volume discount (order of ' + Number(ln.qualifyQty) + ')' : rule.reason, kind: rule.kind, ruleId: rule.id }; }
     var a = lineAmounts(qty, unit, prod.vatRate, chargeVat);
     if (dis) { var dnet = Math.round(qty * list * (100 - dis.pct) / 100), dvat = chargeVat ? vatPence(dnet, prod.vatRate) : 0; a = { net: dnet, vat: dvat, gross: dnet + dvat }; }
     var rate = chargeVat ? prod.vatRate : 0;
@@ -699,13 +701,13 @@ function orderDeliveredQty(order, dns, sku) {
   return n;
 }
 function orderRemaining(order, dns) {
-  return order.lines.map(function (l) { return { sku: l.sku, description: l.description, ordered: l.qty, remaining: l.qty - orderLineDone(order, dns, l.sku) }; });
+  return order.lines.map(function (l) { return { sku: l.sku, description: l.description, ordered: l.qty, cancelled: l.cancelled || 0, remaining: l.qty - (l.cancelled || 0) - orderLineDone(order, dns, l.sku) }; });
 }
 /** Open, Part delivered, Delivered, Invoiced or Cancelled. Worked out from the delivery notes, so it can never disagree with them. */
 function orderStatus(order, dns, invoices) {
   if (order.cancelled) return 'Cancelled';
   var tot = 0, got = 0;
-  order.lines.forEach(function (l) { tot += l.qty; got += Math.min(l.qty, orderDeliveredQty(order, dns, l.sku)); });
+  order.lines.forEach(function (l) { var want = l.qty - (l.cancelled || 0); tot += want; got += Math.min(want, orderDeliveredQty(order, dns, l.sku)); });
   if (got <= 0) return 'Open';
   if (got < tot) return 'Part delivered';
   var mine = (dns || []).filter(function (d) { return d.order === order.number && d.status === 'Delivered'; });
@@ -800,7 +802,7 @@ function checkSettings(st) {
   if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('Fill both early payment discount boxes, or clear both.');
   (st.discountRules || []).forEach(function (r) {
     if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': type a percentage between 0 and 100, such as 10.');
-    if (!String(r.reason || '').trim()) p.push(r.label + ': say why the discount is given.');
+    if (!String(r.reason || '').trim()) p.push(r.label + ': enter the reason for the discount.');
     if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': type the quantity where the discount starts.');
   });
   (st.assumptions || []).forEach(function (a) {
@@ -1190,10 +1192,10 @@ function reminderText(inv, owedPence, today, companyName) {
   var firm = late > 30;
   var subject = (firm ? 'Overdue: ' : 'Reminder: ') + 'invoice ' + inv.number;
   var body = 'Hello,\n\n' +
-    (firm ? 'Invoice ' + inv.number + ' for ' + formatMoney(inv.totals.gross) + ' was due on ' + formatUK(inv.dueDate) + ' and is now ' + late + ' days late.'
-          : 'A quick reminder that invoice ' + inv.number + ' for ' + formatMoney(inv.totals.gross) + ' was due on ' + formatUK(inv.dueDate) + '.') + '\n' +
+    (firm ? 'Invoice ' + inv.number + ' for ' + formatMoney(inv.totals.gross) + ' was due on ' + formatUK(inv.dueDate) + ' and is ' + late + ' days overdue.'
+          : 'This is a reminder that invoice ' + inv.number + ' for ' + formatMoney(inv.totals.gross) + ' was due on ' + formatUK(inv.dueDate) + '.') + '\n' +
     (owedPence < inv.totals.gross ? 'Thank you for the payment already made. The amount still owed is ' + formatMoney(owedPence) + '.' : 'The amount owed is ' + formatMoney(owedPence) + '.') + '\n\n' +
-    (firm ? 'Please pay it this week, or tell us when we can expect payment.' : 'If you have already paid, please ignore this note.') + '\n\n' +
+    (firm ? 'Pay it this week, or tell us when we can expect payment.' : 'If you have already paid, ignore this note.') + '\n\n' +
     'Thank you,\n' + companyName;
   return { subject: subject, body: body };
 }
@@ -1418,4 +1420,19 @@ function removeUser(users, email) {
   if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
   if (hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Make someone else an Owner first.'], users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: x.role, status: 'Removed', lastActive: x.lastActive } : x; }) };
+}
+/** Edit a person: name, email and roles. The same checks as adding a person. */
+function updateUser(users, email, input) {
+  var u = findUser(users, email);
+  if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
+  var others = users.filter(function (x) { return x !== u; }), p = checkInvite(others, input);
+  if (!p.length && hasRole(u, 'owner') && !hasRole(input.role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) p.push('Make someone else an Owner first.');
+  if (p.length) return { ok: false, problems: p, users: users };
+  return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: String(input.name).trim(), email: String(input.email).trim(), role: rolesText(input.role), status: x.status, lastActive: x.lastActive } : x; }) };
+}
+/** Give a removed person their access back. */
+function restoreUser(users, email) {
+  var u = findUser(users, email);
+  if (!u || u.status !== 'Removed') return { ok: false, problems: ['Refresh the page.'], users: users };
+  return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: x.role, status: x.lastActive ? 'Active' : 'Invited', lastActive: x.lastActive } : x; }) };
 }

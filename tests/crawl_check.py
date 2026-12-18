@@ -3,7 +3,7 @@
 import sys, pathlib
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
-url = (root / 'docs' / 'index.html').as_uri()
+url = (root / 'docs' / 'index.html').as_uri() + '?today=2026-12-14'
 WHO = {'owner': ('hannah', ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue', 'cash', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings']),
        'clerk': ('sam', ['quotes', 'orders', 'deliveries', 'log', 'credits', 'product', 'parties', 'suppliers', 'record', 'overdue']),
        'accountant': ('r.patel', ['cash', 'ageing', 'vat', 'salesby', 'pack'])}

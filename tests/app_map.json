@@ -1,0 +1,14 @@
+{
+  "app": "Linden and Moss",
+  "locale": "en-GB",
+  "roles": ["Owner", "Accounts clerk", "Accountant", "Accounts clerk and Accountant"],
+  "before_signin": [],
+  "after_signin": [],
+  "ignore_requests": ["fonts\\.(googleapis|gstatic)\\.com"],
+  "allowed_tabs": {
+    "Owner": ["Sales", "Payments", "Reports", "Admin"],
+    "Accounts clerk": ["Sales", "Payments", "Admin"],
+    "Accountant": ["Reports"],
+    "Accounts clerk and Accountant": ["Sales", "Payments", "Reports", "Admin"]
+  }
+}

@@ -1,7 +1,7 @@
 # Top tab order: Sales | Payments | Reports | Admin, with Admin always last, for every role. Payments has the From/To filter at the top.
 import pathlib
 from playwright.sync_api import sync_playwright
-url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri()
+url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri() + '?today=2026-12-14'
 ORDER = ['Sales', 'Payments', 'Reports', 'Admin']
 bad = []
 with sync_playwright() as p:

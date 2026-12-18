@@ -1,7 +1,7 @@
 # Every table header cell, on every screen for the owner, must be the navy #111D36 bar with white bold text.
 import pathlib
 from playwright.sync_api import sync_playwright
-url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri()
+url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri() + '?today=2026-12-14'
 tabs = ['quotes','orders','deliveries','log','credits','product','parties','suppliers','record','overdue','cash','ageing','vat','salesby','pack','users','settings']
 JS = """() => [...document.querySelectorAll('.panel:not([hidden]) thead th')].filter(e => e.offsetParent && !e.closest('[hidden]')).map(e => { const c = getComputedStyle(e); return [e.closest('table').className + ' ' + e.textContent.trim().slice(0, 20), c.backgroundColor, c.color, c.fontWeight]; })"""
 bad = []; n = 0

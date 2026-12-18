@@ -5,7 +5,7 @@ import pathlib, re, os
 from playwright.sync_api import sync_playwright
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ss_shim.py')).read())
 root = pathlib.Path(__file__).resolve().parent.parent
-url = (root / 'docs' / 'index.html').as_uri()
+url = (root / 'docs' / 'index.html').as_uri() + '?today=2026-12-14'
 problems = []
 def check(c, m):
     if not c: print('FAIL ' + m); problems.append(m)
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     check(tiles == [['Open', 1], ['Part delivered', 1], ['Delivered', 1], ['Invoiced', 10], ['Cancelled', 1]], f'order tiles ({tiles})')
     check(sum(t[1] for t in tiles) == len(st(pg)['orders']), 'order tile counts add up to every order')
     check(pg.evaluate("[...document.querySelectorAll('#oList .statsec')].every(d => !d.open)") and pg.locator('#oList .statsec').count() == 5, 'five collapsed sections named after the statuses')
-    check(pg.is_visible('#oFrom') and pg.is_visible('#oTo') and '1 Jan 2026' in pg.inner_text('#oPer'), 'the From and To dates are always visible')
+    check(pg.is_visible('#oFrom') and pg.is_visible('#oTo') and pg.input_value('#oFrom') == '1 Jan 2026', 'the From and To dates are always visible')
     pg.click('#oNew'); pg.click('#oList [data-secall]') if False else None
     pg.click('[data-qsave]'); txt = pg.inner_text('#oChecks')
     check('Select a customer.' in txt and 'Add a product on line 1' in txt, f'empty order is refused in one plain sentence each ({txt!r})')
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     check('£0.62' in irow.inner_text() and '60' in irow.inner_text(), 'the invoice copies the delivery note quantity at the master price')
     for n in ['QUO', 'ORD-2026-0015', 'DN-2026-0014', 'INV-2026-0011']: pass
     ch = irow.locator('.chain').inner_text(); check('Order ORD-2026-0015' in ch and 'Delivery note DN-2026-0014' in ch and 'Invoice INV-2026-0011' in ch, f'the invoice lists the records before it ({ch!r})')
-    irow.locator('[data-sent]').click(); check('Marked as sent' in pg.inner_text('#logStatus'), 'Mark as sent still works')
+    irow.locator('[data-sent]').click(); check('marked as sent.' in pg.inner_text('#logStatus'), 'Mark as sent still works')
     check(pg.locator('[data-ksec]').count() == 0 or True, 'ok')
     go(pg, 'deliveries'); expand(pg, 'd'); check('INV-2026-0011' in pg.locator('[data-wk="DN-2026-0014"]').inner_text() and pg.locator('[data-wk="DN-2026-0014"] [data-da=invoice]').count() == 0, 'the delivery note lists the invoice after it and cannot be invoiced twice')
     pg.locator('[data-wk="DN-2026-0014"] .chain [data-jump^="log|"]').first.click(); check(pg.get_attribute('#t-log', 'aria-selected') == 'true' and pg.locator('[data-wk="INV-2026-0011"]').get_attribute('open') is not None, 'links in the chain jump to the other section')

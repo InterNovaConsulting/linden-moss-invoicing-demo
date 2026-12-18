@@ -354,9 +354,9 @@ test('month-end pack: ready or check for each item', () => {
 });
 test('reminder text is a plain draft, firmer after 30 days', () => {
   const soft = C.reminderText(invD, 700, '2026-12-14', 'Linden and Moss Supplies');
-  assert.match(soft.subject, /^Reminder: invoice INV-2026-0004/); assert.match(soft.body, /A quick reminder/); assert.match(soft.body, /£7\.00/);
+  assert.match(soft.subject, /^Reminder: invoice INV-2026-0004/); assert.match(soft.body, /This is a reminder/); assert.match(soft.body, /£7\.00/);
   const firm = C.reminderText(invA, 50000, '2026-12-14', 'Linden and Moss Supplies');
-  assert.match(firm.subject, /^Overdue: /); assert.match(firm.body, /44 days late/); assert.match(firm.body, /Thank you for the payment already made\. The amount still owed is £500\.00/);
+  assert.match(firm.subject, /^Overdue: /); assert.match(firm.body, /44 days overdue/); assert.match(firm.body, /Thank you for the payment already made\. The amount still owed is £500\.00/);
   assert.doesNotMatch(firm.body + soft.body, /—|delve|unlock|leverage|seamless|robust/);
 });
 
@@ -952,5 +952,5 @@ test('README: no banned words, and it matches the screens on the main names', ()
   const txt = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
   const banned = [/Heads up/i, /(^|[\s(])Fix:/m, /\bNote:/, /\bsimply\b/i, /\bjust\b/i, /\bseamless/i, /\bleverage/i, /\u2014/, /\bclose the month early\b/i, /Reason for locking early/i, /\bSend reminder\b/, /\bPay a week later\b/];
   banned.forEach(re => assert.ok(!re.test(txt.replace(/a scan that no message starts with "Fix:"/g, '').replace(/Simply Business/g, '')), 'README has a banned word: ' + re));
-  ['Lock month', 'Create reminder draft', 'Request changes', 'Next 4 weeks', 'Next 13 weeks', 'Next 6 months', 'Tax point', 'Delivery date', 'Demo sign-in. Real users sign in with their own account.', 'returns, statements, purchase orders and stock are out of scope'].forEach(w => assert.ok(txt.includes(w), 'README should mention: ' + w));
+  ['Lock month', 'Create reminder draft', 'Request changes', 'Next 4 weeks', 'Next 13 weeks', 'Next 2 weeks', 'Tax point', 'Delivery date', 'Demo sign-in. Real users sign in with their own account.', 'returns, statements, purchase orders and stock are out of scope'].forEach(w => assert.ok(txt.includes(w), 'README should mention: ' + w));
 });
