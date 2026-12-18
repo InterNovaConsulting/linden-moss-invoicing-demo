@@ -123,7 +123,7 @@ CENTRE_JS = """() => {
     if (!t.offsetParent) return;
     t.querySelectorAll('th,td').forEach(c => {
       if (!c.offsetParent || !c.textContent.trim()) return;
-      if (c.querySelector('select,input,button,.sr,a.sev')) return;
+      if (c.querySelector('select,input,button,.sr')) return;
       const rg = document.createRange(); rg.selectNodeContents(c);
       const tr = rg.getBoundingClientRect(), cr = c.getBoundingClientRect();
       if (!tr.height) return;
@@ -216,7 +216,7 @@ with sync_playwright() as p:
     check([k[0] for k in ks[:4]] == ['Opening bank balance', 'Total receipts', 'Total payments', 'Closing bank balance'], f'KPI blocks in order ({[k[0] for k in ks]})')
     check([k[1] for k in ks[:4]] == ['14 Dec 2026', '14 Dec 2026 to 14 Mar 2027', '14 Dec 2026 to 14 Mar 2027', 'Week ending 14 Mar 2027'], f'KPI sub-lines ({[k[1] for k in ks[:4]]})')
     check(len(ks) == 5 and ks[4][0] == 'Weeks below minimum cash balance' and 'below' in ks[4][1], f'a fifth block appears only when a week goes below the minimum ({ks[4:] })')
-    check(pg.evaluate("getComputedStyle(document.querySelectorAll('#p-cash .stat')[4]).borderTopColor") != 'rgb(245, 214, 152)', 'the weeks-below-minimum tile is not gold (gold is for Check items only)')
+    check(pg.evaluate("getComputedStyle(document.querySelectorAll('#p-cash .stat')[4]).borderTopColor") == 'rgb(245, 214, 152)', 'the weeks-below-minimum tile is gold (Check level, not maroon)')
     check('Overdue receivables' not in pg.inner_text('#p-cash') and 'is overdue from customers' in pg.inner_text('#p-cash') and 'Open Credit control' in pg.inner_text('#p-cash'), 'overdue money is one clickable Check box that opens Credit control')
     heads = pg.evaluate("[...document.querySelectorAll('.t-week thead th')].length"); rows = pg.evaluate("[...document.querySelectorAll('.t-week tbody th')].map(t => t.textContent.trim())")
     check(heads == 14 and rows == ['Receipts', 'Cash from customers', 'Other receipts', 'Total receipts', 'Payments', 'Payments to suppliers', 'Overdue supplier bills', 'VAT', 'Other payments', 'Total payments', 'Net cash flow', 'Opening bank balance', 'Closing bank balance'], f'weekly table: 13 week columns and the standard rows ({heads}, {rows})')
@@ -230,7 +230,7 @@ with sync_playwright() as p:
     pg.click('[data-delay="SI04"]'); check('moved to' in pg.inner_text('#cashMsg'), 'Move payment one week moves the bill and says so')
     # one cash flow report: From/To with quick picks, Show by Day | Week | Month
     go(pg, 'cash')
-    check(pg.input_value('#cashFrom') == '14 Dec 2026' and pg.input_value('#cashTo') == '14 Mar 2027' and pg.get_attribute('[data-cashby=week]', 'aria-checked') == 'true', 'Cash flow opens on Next 13 weeks, shown by week')
+    check(pg.input_value('#cashFrom') == '2026-12-14' and pg.input_value('#cashTo') == '2027-03-14' and pg.get_attribute('[data-cashby=week]', 'aria-checked') == 'true', 'Cash flow opens on Next 13 weeks, shown by week')
     check([b for b in pg.eval_on_selector_all('#cashPer .quick button', 'bs => bs.map(b => b.textContent)')] == ['Next 4 weeks', 'Next 13 weeks', 'Next 6 months'], 'Cash flow quick picks, forward only')
     check(pg.eval_on_selector_all('#cashBy button', 'bs => bs.map(b => b.textContent)') == ['Day', 'Week', 'Month'], 'Show by switch has Day, Week and Month')
     check(pg.locator('#t-day').count() == 0, 'there is no separate Daily cash flow tab and no invented Lowest label')
@@ -275,9 +275,9 @@ with sync_playwright() as p:
 
     # payments
     go(pg, 'record')
-    check(pg.locator('#rNeeds a.kpi').count() == 2 and 'Overdue' in pg.inner_text('#rNeeds'), 'record page opens with the plain-words box')
+    check(pg.locator('#rNeeds a.kpi').count() == 2 and 'Still owed' in pg.inner_text('#rNeeds'), 'record page opens with the plain-words box')
     check(pg.locator('#pInv').count() == 0 and pg.locator('#payList details.wrow').count() >= 4 and pg.locator('#payList details.wrow [data-payopen]').count() == pg.locator('#payList details.wrow').count() and pg.locator('#payList details[open]').count() == 0 and pg.locator('#payList .epanel').count() == 0, 'Payments received is a list of unpaid invoices, each with Record payment, no invoice picker, nothing open')
-    open_pay(pg); check(pg.input_value('#pAmt') == '1200.60' and pg.input_value('#pMethod') == 'Bank transfer' and pg.input_value('#pDate') == '14 Dec 2026', 'the payment panel is prefilled with the amount still owed, today and Bank transfer')
+    open_pay(pg); check(pg.input_value('#pAmt') == '1200.60' and pg.input_value('#pMethod') == 'Bank transfer' and pg.input_value('#pDate') == '2026-12-14', 'the payment panel is prefilled with the amount still owed, today and Bank transfer')
     pg.fill('#pAmt', ''); pg.click('#payBtn'); check(len(pg.inner_text('#payChecks').strip()) > 8, 'empty payment refused with plain messages')
     pg.fill('#pAmt', '99999'); pg.click('#payBtn')
     check('or less' in pg.inner_text('#payChecks'), 'overpayment refused')
@@ -291,7 +291,7 @@ with sync_playwright() as p:
     go(pg, 'record'); pg.evaluate("document.getElementById('payDet').open = true")
     check('INV-2026-0004' in pg.inner_text('#payBody') and '500.00' in pg.inner_text('#payBody'), 'payment list shows it ' + pg.inner_text('#payBody')[:200])
     go(pg, 'overdue')
-    check(pg.locator('#oNeeds a.kpi').count() == 2 and pg.locator('#oNeeds a.kpi').first.inner_text().split('\n')[0].strip() == '1' and pg.locator('#odBody tr').count() == 3, 'overdue list: 3 invoices (' + pg.inner_text('#oNeeds')[:60] + ')')
+    check(pg.locator('#oNeeds a.kpi').count() == 3 and pg.locator('#oNeeds a.kpi').first.inner_text().split('\n')[0].strip() == '3' and pg.locator('#odBody tr').count() == 3, 'overdue list: 3 invoices (' + pg.inner_text('#oNeeds')[:60] + ')')
     check('700.60' in pg.inner_text('#odBody'), 'overdue list shows the part-paid balance')
     pg.click('[data-rem="INV-2026-0004"]'); check('Subject:' in pg.inner_text('#remBox'), 'reminder draft text shown')
     check('£700.60' in pg.inner_text('#remBox'), 'reminder asks for the balance only')
@@ -308,11 +308,11 @@ with sync_playwright() as p:
     check('Decision' not in pg.inner_text('#vNeeds') and 'Net VAT due' in pg.inner_text('#vNeeds') and 'Amount excl. VAT' in pg.inner_text('#p-vat') and 'VAT rate' in pg.inner_text('#p-vat'), 'VAT page uses HMRC wording and shows its decision')
     check('All rates' in pg.inner_text('#vatBody') and '20%' in pg.inner_text('#vatBody'), 'VAT return lists the rate and a total')
     check('1 Oct 2026 to 31 Dec 2026' in pg.inner_text('#vNeeds'), 'VAT return names the VAT return period it covers')
-    check(pg.locator('#vQ').count() == 0 and pg.is_visible('#vatFrom') and pg.is_visible('#vatTo') and 'Invoices generated between' in pg.inner_text('#vPerBox') and pg.input_value('#vatFrom') == '1 Oct 2026', 'the VAT period is a From and a To date, always visible, with the label Invoices generated between')
+    check(pg.locator('#vQ').count() == 0 and pg.is_visible('#vatFrom') and pg.is_visible('#vatTo') and 'Invoices generated between' in pg.inner_text('#vPerBox') and pg.input_value('#vatFrom') == '2026-10-01', 'the VAT period is a From and a To date, always visible, with the label Invoices generated between')
     check(pg.eval_on_selector_all('#vPerBox [data-quick]', 'b => b.map(x => x.textContent)') == ['This quarter', 'Last quarter', 'This month', 'Last month', 'This year'], 'quick picks sit beside the dates')
     check(pg.evaluate("document.getElementById('vPerBox').getBoundingClientRect().bottom <= document.getElementById('vNeeds').getBoundingClientRect().top"), 'the period sits above the summary box')
     q4 = pg.inner_text('#vNeeds')
-    pg.click('[data-perkey="vat"][data-quick="lastQuarter"]'); check('1 Jul 2026 to 30 Sep 2026' in pg.inner_text('#vNeeds') and pg.input_value('#vatFrom') == '1 Jul 2026' and pg.input_value('#vatTo') == '30 Sep 2026', 'a quick pick fills both dates and changes the summary')
+    pg.click('[data-perkey="vat"][data-quick="lastQuarter"]'); check('1 Jul 2026 to 30 Sep 2026' in pg.inner_text('#vNeeds') and pg.input_value('#vatFrom') == '2026-07-01' and pg.input_value('#vatTo') == '2026-09-30', 'a quick pick fills both dates and changes the summary')
     pg.fill('#vatFrom', '2026-12-01'); pg.fill('#vatTo', '2026-12-10'); pg.dispatch_event('#vatTo', 'change')
     check('1 Dec 2026 to 10 Dec 2026' in pg.inner_text('#vNeeds'), 'typing dates names the period in the summary line')
     pg.fill('#vatFrom', '2026-12-20'); pg.dispatch_event('#vatFrom', 'change'); check(pg.inner_text('#vatErr').replace('\u26a0', '').strip() == 'The To date must be on or after the From date.', 'To before From gives the exact message')
@@ -335,7 +335,7 @@ with sync_playwright() as p:
     pg.fill('#salesTo', '2026-12-01'); pg.dispatch_event('#salesTo', 'change'); check('The To date must be on or after the From date.' in pg.inner_text('#salesErr'), 'sales To before From gives the exact message')
     pg.click('[data-perkey="sales"][data-quick="thisMonth"]')
     go(pg, 'ageing')
-    check(pg.input_value('#ageAt') == '14 Dec 2026', 'Aged debtors As at defaults to today')
+    check(pg.input_value('#ageAt') == '2026-12-14', 'Aged debtors As at defaults to today')
     pg.fill('#ageAt', '2026-11-30'); pg.dispatch_event('#ageAt', 'change')
     check('as at 30 Nov 2026' in pg.inner_text('#aNeeds'), 'As at date is named in the summary line')
     pg.fill('#ageAt', '2027-01-05'); check(len(pg.inner_text('#ageErr').strip()) > 8, 'future As at date is refused')
@@ -416,7 +416,7 @@ with sync_playwright() as p:
         res = None
         if phone:
             res = q.evaluate("""() => ({nav: [...document.querySelectorAll('#roleNav button')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.height), getComputedStyle(e).fontSize]; }),
-              btns: [...document.querySelectorAll('.panel:not([hidden]) .btnrow')].filter(r => r.offsetParent).map(r => { const bs = [...r.querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()); return bs.every(x => x.left >= 0 && x.right <= innerWidth + 1); }) })""")
+              btns: [...document.querySelectorAll('.panel:not([hidden]) .btnrow')].filter(r => r.offsetParent).map(r => { const bs = [...r.querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()); return bs.length < 2 || bs.every(x => Math.abs(x.left - bs[0].left) < 2 && x.width > 250); }) })""")
         q.close(); return res
     def issue_errors(q): q.select_option('#iClient', label='Birchwell Gifts'); q.fill('#sku0', 'BX-KRAFT-M-NAT'); q.click('#issueBtn')
     def issued(q): q.select_option('#iClient', label='Aldwick Gifts'); q.fill('#sku0', 'BX-KRAFT-S-NAT'); q.fill('#qty0', '50'); q.click('#issueBtn')
@@ -642,7 +642,7 @@ with sync_playwright() as p:
     go(ph, 'parties')
     em = ph.evaluate("[...document.querySelectorAll('#cList .afacts')].map(td => [td.scrollWidth <= td.clientWidth + 1, parseFloat(getComputedStyle(td).fontSize)])")
     check(em and all(e[0] and e[1] >= 14 for e in em), f'phone: each customer line is in full, at 14px or more ({em[:2]})')
-    ph.click('#cList [data-edit]'); sel = ph.evaluate("(() => { const s = document.getElementById('ef-terms'); const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return [s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width]; })()")
+    ph.click('#cList [data-edit]'); sel = ph.evaluate("(() => { const s = document.getElementById('ef-country'); const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return [s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width]; })()")
     check(sel and all(x >= 0 for x in sel), f'phone: the country select shows its full text ({[round(x) for x in sel[:3]]})')
     go(ph, 'product')
     cd = ph.evaluate("[...document.querySelectorAll('#pBody td:nth-child(2)')].map(td => [td.scrollWidth <= td.clientWidth + 1, getComputedStyle(td).whiteSpace])")
@@ -657,7 +657,7 @@ with sync_playwright() as p:
     check(amts and all(a == 'nowrap' for a in amts), 'phone cash flow: KPI amounts never break')
     ph.close()
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'parties')
-    q.click('#cList [data-edit]'); sel = q.evaluate("(() => { const s = document.getElementById('ef-terms'); const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return [s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width]; })()")
+    q.click('#cList [data-edit]'); sel = q.evaluate("(() => { const s = document.getElementById('ef-country'); const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return [s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width]; })()")
     check(sel and all(x >= 8 for x in sel), f'desktop: the country select shows its full text ({[round(x) for x in sel[:3]]})')
     q.close()
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'product'); q.evaluate("document.getElementById('filtersBox').open = true")
@@ -728,7 +728,7 @@ with sync_playwright() as p:
         r = snap(name, tab, fn, True); navs.append(r['nav']); btns += r['btns']
     nv = navs[0]
     check(len(nv) in (4, 5) and nv[0][0] == nv[2][0] and nv[1][0] == nv[3][0] and nv[0][1] == nv[1][1] and nv[2][1] > nv[0][1] and all(x[2] >= 44 and x[3] == '15px' for x in nv), f'phone top nav is a 2 column grid of 44px+ targets at 15px ({nv})')
-    check(btns and all(btns), 'phone: button rows stay on screen, each button only as wide as its text')
+    check(btns and all(btns), 'phone: buttons in a row stack full width')
 
 
 
@@ -795,7 +795,7 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('demo-tools').open = false")
     go(pg, 'ageing')
     kf = pg.evaluate("[...document.querySelectorAll('#p-ageing .stat')].map(e => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor])")
-    check(all(k[0] == 'rgb(255, 255, 255)' and k[2] != 'rgb(245, 214, 152)' for k in kf), f'KPI blocks are white and none is gold ({kf})')
+    check(all(k[0] == 'rgb(255, 255, 255)' for k in kf) and any(k[1] == '2px' and k[2] == 'rgb(245, 214, 152)' for k in kf), f'KPI blocks are white; attention blocks have a 2px gold border ({kf})')
     # QA round 2
     for tab in ['log', 'cash', 'ageing', 'overdue', 'pack']:
         go(pg, tab); pg.evaluate("document.querySelectorAll('details:not(.tools)').forEach(d => d.open = true)")
@@ -944,9 +944,9 @@ with sync_playwright() as p:
     q.close()
     # close the month early: error summary
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'pack')
-    q.evaluate("document.querySelector('[data-perkey=pack][data-quick=thisMonth]').click()")
+    q.select_option('#mPack', '2026-12')
     check(not q.is_visible('#markReviewed') and 'Reason for locking early' not in q.inner_text('#p-pack') and 'Lock month from 1 Jan 2027.' in q.inner_text('#p-pack'), 'a month that has not ended cannot be locked: no button, no early reason')
-    q.evaluate("document.querySelector('[data-perkey=pack][data-quick=lastMonth]').click()")
+    q.select_option('#mPack', '2026-11')
     check(q.is_visible('#markReviewed') and q.inner_text('#markReviewed') == 'Lock month', 'a month that has ended can be locked')
     q.close()
     # required and optional

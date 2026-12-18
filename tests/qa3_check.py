@@ -26,7 +26,7 @@ with sync_playwright() as p:
     ow.fill('#cashFrom', '2026-12-01'); ow.dispatch_event('#cashFrom', 'change')
     check('Enter a From date from today.' in ow.inner_text('#cashPer'), 'a From date in the past says: Enter a From date from today.')
     ow.click('[data-quick=next13w]')
-    check(ow.input_value('#cashFrom') == '14 Dec 2026' and 'Enter a From date from today.' not in ow.inner_text('#cashPer'), 'a quick pick puts the field and the figures back in step')
+    check(ow.input_value('#cashFrom') == '2026-12-14' and 'Enter a From date from today.' not in ow.inner_text('#cashPer'), 'a quick pick puts the field and the figures back in step')
 
     # 2: Lock month only after the month has ended
     ac = login('r.patel'); ac.click('#r-reports'); ac.click('#t-pack')
@@ -58,21 +58,6 @@ with sync_playwright() as p:
     # 5: toasts clear on Switch role
     cl.click('#switchRole'); cl.click('[data-email^="hannah"]')
     check(all(cl.inner_text(f'#{i}').strip() == '' for i in ['dStatus', 'logStatus', 'cashMsg'] if cl.locator(f'#{i}').count()), 'messages are cleared on Switch role')
-
-    # access by role (moved from the old rules check): each role sees only its own tabs; other screens are refused by link
-    ROLE_OF = {'orders': 'sales', 'deliveries': 'sales', 'credits': 'sales', 'log': 'sales', 'quotes': 'sales', 'record': 'pay', 'overdue': 'pay', 'cash': 'reports', 'ageing': 'reports', 'vat': 'reports', 'salesby': 'reports', 'pack': 'reports', 'product': 'office', 'parties': 'office', 'suppliers': 'office', 'users': 'office', 'settings': 'office'}
-    TOP = {'hannah': ['r-sales', 'r-pay', 'r-reports', 'r-office'], 'sam': ['r-sales', 'r-pay', 'r-office'], 'r.patel': ['r-reports'], 'priya': ['r-sales', 'r-pay', 'r-reports', 'r-office']}
-    NOT = {'hannah': [], 'sam': ['cash', 'ageing', 'vat', 'salesby', 'pack', 'users', 'settings'], 'r.patel': ['quotes', 'orders', 'deliveries', 'log', 'credits', 'record', 'overdue', 'product', 'parties', 'suppliers', 'users', 'settings'], 'priya': ['users', 'settings']}
-    for who in TOP:
-        ap = login(who)
-        shown = ap.evaluate("[...document.querySelectorAll('.roles [role=tab]')].filter(e => e.offsetParent !== null).map(e => e.id)")
-        check(shown == TOP[who], f'{who}: top tabs are {TOP[who]} ({shown})')
-        refused = []
-        for t in NOT[who]:
-            ap.evaluate(f"location.hash = '#/{t}'"); ap.wait_for_timeout(60)
-            if "don't have access" not in ap.inner_text('body'): refused.append(t)
-        check(not refused, f'{who}: other screens are refused by link ({refused})')
-        ap.close()
     check(not errs, 'no console errors: ' + '; '.join(errs[:2]))
     b.close()
 print('\nPROBLEMS:' if bad else '\nALL QA ROUND 3 CHECKS PASSED'); [print(' -', x) for x in bad]

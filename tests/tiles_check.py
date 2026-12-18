@@ -1,5 +1,5 @@
 """Tile rows on every page and role that has them, at 1280 and 390: the label sits inside the tile under the number,
-the summary box comes first with the tiles 24px below it, and on the work lists the tiles sit 32px above the list
+the summary box comes after the tiles with a 24px gap, and on the work lists the summary sits 32px above the list
 and rows are 12px apart. Prints the pages it checked. Run: python3 -I tests/tiles_check.py"""
 import pathlib, os, sys
 from playwright.sync_api import sync_playwright
@@ -20,9 +20,9 @@ JS = """(a) => { const h = document.getElementById(a.host), k = h.querySelector(
   if (!c || !k) return { gap: -1, after: false, inside: false, list: null, rows: null, why: a.host + ' kpis:' + !!k + ' card:' + !!c };
   const kr = k.getBoundingClientRect(), cr = c.getBoundingClientRect();
   const inside = [...k.querySelectorAll('a.kpi')].every(t => { const b = t.querySelector('.kbox').getBoundingClientRect(), l = t.querySelector('.kl').getBoundingClientRect(); return l.top >= b.top && l.bottom <= b.bottom + 0.5; });
-  let list = null, rows = null; if (a.list) { const L = document.getElementById(a.list), first = L.querySelector('.listbar'); list = Math.round(first.getBoundingClientRect().top - kr.bottom);
+  let list = null, rows = null; if (a.list) { const L = document.getElementById(a.list), first = L.querySelector('.listbar'); list = Math.round(first.getBoundingClientRect().top - cr.bottom);
     [...L.querySelectorAll('.statsec')].forEach(s => s.open = true); const r = [...L.querySelectorAll('.wrow')]; rows = []; for (let i = 1; i < r.length; i++) if (r[i].parentNode === r[i - 1].parentNode) { const nx = r[i - 1].nextElementSibling, ref = nx && nx.classList.contains('rowchk') ? nx : r[i - 1]; rows.push(Math.round(r[i].getBoundingClientRect().top - ref.getBoundingClientRect().bottom)); } }
-  return { gap: Math.round(kr.top - cr.bottom), after: !!(c.compareDocumentPosition(k) & 4), inside, list, rows }; }"""
+  return { gap: Math.round(cr.top - kr.bottom), after: !!(k.compareDocumentPosition(c) & 4), inside, list, rows }; }"""
 done = []
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -33,9 +33,9 @@ with sync_playwright() as p:
             for t in tabs:
                 pg.click('#r-' + ROLE[t]); pg.click('#t-' + t); pg.wait_for_timeout(60)
                 r = pg.evaluate(JS, {'host': HOST[t], 'list': LISTS.get(t)}); label = f'{width} {who.split(".")[0]} {NAME[t]}'
-                check(r['gap'] == 24 and r['after'] and r['inside'], f'{label}: summary box, then tiles 24px below, label inside the tile ({r["gap"]}px {r.get("why", "")})')
+                check(r['gap'] == 24 and r['after'] and r['inside'], f'{label}: tiles, then summary box 24px below, label inside the tile ({r["gap"]}px {r.get("why", "")})')
                 if r['list'] is not None:
-                    check(r['list'] == 32, f'{label}: 32px from the tiles to the list ({r["list"]}px)')
+                    check(r['list'] == 32, f'{label}: 32px from the summary box to the list ({r["list"]}px)')
                     check(all(x == 12 for x in r['rows']), f'{label}: 12px between rows ({set(r["rows"])})')
                 done.append(f'{width}: {who.split(".")[0]} on {NAME[t]}')
             pg.close()

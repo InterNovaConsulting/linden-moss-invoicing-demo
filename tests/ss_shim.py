@@ -27,16 +27,12 @@ def _fill_patched(self, selector, value, **kw):
         return _ss_pick(self, selector, value)
     if re.fullmatch(r'#pr\d+', selector or ''):
         return
-    if re.fullmatch(r'#(\w+From|\w+To|ageAt|cDate|bDate|bDue|pDate|ef-start|today|dnDate)', selector or ''):
-        r = _fill(self, selector, value, **kw); self.dispatch_event(selector, 'change'); return r
     return _fill(self, selector, value, **kw)
 
 
 def _select_patched(self, selector, *a, **kw):
-    if selector == '#ef-country' and a:
-        return _ss_pick(self, selector, a[0]) if a[0] else (self.click(selector), _fill(self, selector, ''), self.keyboard.press('Tab'))
     if selector == '#mPack' and a and re.fullmatch(r'\d{4}-\d{2}', str(a[0])):
-        return _fill_patched(self, '#packFrom', a[0] + '-01')
+        return _fill(self, '#packFrom', a[0] + '-01')
     if selector in ('#iClient', '#qc', '#oc', '#bSup'):
         if 'label' in kw:
             return _ss_pick(self, selector, kw['label'])
