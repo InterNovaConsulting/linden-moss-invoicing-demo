@@ -327,7 +327,7 @@ textarea{font:inherit;border:1.5px solid var(--teal);border-radius:6px;padding:1
 .checklist .fixes{grid-column:2/4;margin:0;padding:0;list-style:none;display:grid;gap:6px;color:var(--maroon);font-weight:600}
 .remtext{white-space:pre-wrap;line-height:1.6}
 .t-pay{min-width:760px}.t-pay th:nth-child(1){width:110px}.t-pay th:nth-child(2){width:170px}.t-pay th:nth-child(3){width:150px}.t-pay th:nth-child(4){width:130px}
-.t-od,.t-age{min-width:900px}.t-od th:nth-child(1),.t-age th:nth-child(1){width:170px}.t-od th:nth-child(3),.t-age th:nth-child(3){width:150px}.t-od th:nth-child(4),.t-age th:nth-child(4){width:120px}.t-od th:nth-child(5),.t-age th:nth-child(5){width:150px}.t-od th:nth-child(6){width:190px}.t-age th:nth-child(6){width:152px}.t-age th:nth-child(7){width:270px}.t-age{min-width:1060px}.t-age td:nth-child(7) .imgbtns button{min-width:0}
+.t-od,.t-age{min-width:900px}.t-od th:nth-child(1),.t-age th:nth-child(1){width:170px}.t-od th:nth-child(3),.t-age th:nth-child(3){width:150px}.t-od th:nth-child(4),.t-age th:nth-child(4){width:120px}.t-od th:nth-child(5),.t-age th:nth-child(5){width:150px}.t-od th:nth-child(6){width:210px}.t-od th:nth-child(1){width:140px}.t-od th:nth-child(3){width:120px}.t-od th:nth-child(4){width:124px}.t-od th:nth-child(5){width:120px}.t-od .small{min-width:0;padding:4px 10px}.t-age th:nth-child(6){width:152px}.t-age th:nth-child(7){width:270px}.t-age{min-width:1060px}.t-age td:nth-child(7) .imgbtns button{min-width:0}
 .t-vat{min-width:640px}.tablewrap table.t-age td:nth-child(7){grid-template-columns:minmax(0,1fr)!important}@media(max-width:720px){.t-vat th{white-space:normal!important}}.t-vat th:nth-child(2),.t-vat th:nth-child(3){width:190px}
 .t-sc,.t-sp{min-width:720px}.t-sc th:nth-child(2){width:120px}.t-sc th:nth-child(3),.t-sp th:nth-child(4){width:190px}.t-sp th:nth-child(1){width:190px}.t-sp th:nth-child(3){width:120px}
 .t-pack{min-width:960px}.t-pack th:nth-child(1){width:240px}.t-pack th:nth-child(2){width:190px}.t-pack th:nth-child(3){width:208px}
@@ -937,6 +937,10 @@ details[open]>summary .cnt{display:none}
 .stat .box,.stat.warn .box,.stat.err .box{border:0!important;height:auto;min-height:0;padding:0;background:transparent}
 .stat.warn{border:2px solid #F5D698}.stat.err{border:2px solid var(--maroon)}
 .chkrow td{border:0!important;padding:0 8px 8px!important}.chkrow .rowchk{margin:0}
+button.small,.itools button,.btnrow button{white-space:nowrap}
+.itools{flex-wrap:wrap}
+.t-od td:last-child,.t-age td:last-child{white-space:nowrap}
+@media(max-width:720px){.t-od td button.small{padding:4px 8px;font-size:.875rem}}
 </style>
 </head>
 <body>
@@ -1608,7 +1612,7 @@ details[open]>summary .cnt{display:none}
   function PAGE_N() { return window.matchMedia("(max-width:720px)").matches ? 4 : 8; }
   function prodFields(p, catList) {
     var add = !p, f = '';
-    if (add) f += fld('ef-sku', 'Product code', '', { hint: 'Letters, numbers and hyphens only, for example BX-NEW-1.' });
+    if (add) f += fld('ef-sku', 'Product code', '');
     else f += '<div class="field"><span class="lbl">Product code</span><p class="hint">' + esc(p.sku) + '</p></div>';
     f += fld('ef-name', 'Name', add ? '' : p.name) + sel('ef-cat', 'Category', catList.map(function (c) { return [c, c]; }), add ? catList[0] : p.category) + fld('ef-size', 'Size', add ? '' : p.size, { opt: true }) + fld('ef-colour', 'Colour', add ? '' : p.colour, { opt: true });
     if (add) f += fld('ef-price', 'Unit price before VAT (£)', '', { mode: 'decimal' }) + fld('ef-vat', 'VAT rate (%)', '20', { mode: 'decimal' });
@@ -1670,7 +1674,7 @@ details[open]>summary .cnt{display:none}
     var terms = TERMS.indexOf(p.terms) < 0 && p.terms ? TERMS.concat([p.terms]) : TERMS;
     return (add ? fld('ef-name', 'Name', '') : '') + fld('ef-contact', 'Contact', p.contact) + fld('ef-email', 'Email', p.email, { mode: 'email' }) +
       sel('ef-terms', 'Payment terms', terms.map(function (t) { return [t, t]; }), p.terms || '30 days') +
-      sel('ef-country', 'Country', [['', 'Not set']].concat(countryList().map(function (c) { return [c, c]; })), p.country) + (add ? fld('ef-address', 'Address', '', { opt: true, hint: 'Separate lines with a comma.' }) : '');
+      sel('ef-country', 'Country', [['', 'Not set']].concat(countryList().map(function (c) { return [c, c]; })), p.country) + (add ? fld('ef-address', 'Address', '', { opt: true }) : '');
   }
   function partyRows(type) {
     var add = type === 'Customer' ? 'addclient' : 'addsupplier', kind = type === 'Customer' ? 'client' : 'supplier';
@@ -1730,7 +1734,7 @@ details[open]>summary .cnt{display:none}
   /* ---------- searchable select: one component for every long list ---------- */
   function clientName0(id) { var c = ctx().clients.filter(function (x) { return x.id === id; })[0]; return c ? c.name : ''; }
   function ssHtml(id, kind, ph, text, attrs) {
-    return '<div class="ss ss-' + kind + '"><input type="text" class="ss-in" id="' + id + '" data-ss="' + kind + '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + '-list" autocomplete="off" placeholder="' + esc(ph) + '" value="' + esc(text || '') + '"' + (attrs || '') + '><ul class="ss-list" id="' + id + '-list" role="listbox" hidden></ul></div>';
+    return '<div class="ss ss-' + kind + '"><input type="text" class="ss-in" id="' + id + '" data-ss="' + kind + '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + '-list" autocomplete="off" value="' + esc(text || '') + '"' + (attrs || '') + '><ul class="ss-list" id="' + id + '-list" role="listbox" hidden></ul></div>';
   }
   var SSK = {
     supplier: { ph: 'Select a supplier', opts: function () { return S.parties.filter(function (p) { return p.type === 'Supplier'; }).map(function (p) { return { v: p.name, a: p.name, b: '' }; }); }, text: function () { return S.billDraft.supplier; },
