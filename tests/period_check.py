@@ -27,7 +27,7 @@ with sync_playwright() as p:
     check('Select one whole month to review.' in t, 'pack: a part month can be viewed but not locked')
     # a period that has ended: no live warnings
     setp(pg, 'pack', '2026-10-01', '2026-10-31'); t = txt(pg, '#p-pack')
-    check('\u26a0' not in t and 'Set a country' not in t and 'Confirm' not in t, 'pack: a locked past month shows its final result, no live warnings')
+    check('\u26a0' not in t and 'Enter a country' not in t and 'Confirm' not in t, 'pack: a locked past month shows its final result, no live warnings')
     setp(pg, 'pack', '2026-09-01', '2026-09-30'); t = txt(pg, '#p-pack')
     check('No country set' not in t, 'pack: an unlocked past month also drops live data checks')
     setp(pg, 'pack', '2026-12-01', '2026-12-31'); t = txt(pg, '#p-pack')

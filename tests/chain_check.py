@@ -20,7 +20,7 @@ def op(pg, key): pg.evaluate("k => { const e = document.querySelector('[data-wk=
 def st(pg): return pg.evaluate("__demo.state()")
 def seqs(pg):
     return pg.evaluate("""(() => { const S = __demo.state(), n = (l, f) => l.map(f).filter(Boolean);
-      return { QUO: n(S.quotes, q => q.number), ORD: n(S.orders, o => o.number), DN: n(S.deliveries, d => d.number), INV: n(S.invoices, i => i.number), PAY: n(S.payments.filter(p => !p.method.match(/Credit/)), p => p.id), CN: n(S.payments.filter(p => p.method === 'Credit note'), p => p.id).concat(n(S.cnClosed, c => c.id)) }; })()""")
+      return { QUO: n(S.quotes, q => q.number), ORD: n(S.orders, o => o.number), DN: n(S.deliveries, d => d.number), INV: n(S.invoices, i => i.number), PAY: n(S.payments.filter(p => !p.method.match(/Credit/)), p => p.id), CN: n(S.payments.filter(p => p.method === 'Credit note'), p => p.id).concat(n(S.cnClosed, c => c.id)).filter(x => /^CN-/.test(x)) }; })()""")
 def sequence_ok(pg):
     s = seqs(pg); bad = []
     for k, lst in s.items():
@@ -55,9 +55,9 @@ with sync_playwright() as p:
     check(pg.is_visible('#oFrom') and pg.is_visible('#oTo') and pg.input_value('#oFrom') == '1 Jan 2026', 'the From and To dates are always visible')
     pg.click('#oNew'); pg.click('#oList [data-secall]') if False else None
     pg.click('[data-qsave]'); txt = pg.inner_text('#oChecks')
-    check('Select a customer.' in txt and 'Add a product on line 1' in txt, f'empty order is refused in one plain sentence each ({txt!r})')
+    check('Select a customer.' in txt and 'Enter a product on line 1' in txt, f'empty order is refused in one plain sentence each ({txt!r})')
     pg.select_option('#oc', label='Birchwell Gifts'); pg.fill('#os0', 'BX-KRAFT-S-NAT'); pg.fill('#oq0', '100'); pg.click('[data-qsave]')
-    check('Set a country for Birchwell Gifts' in pg.inner_text('#oChecks'), 'a customer with no country is refused')
+    check('Enter a country for Birchwell Gifts' in pg.inner_text('#oChecks'), 'a customer with no country is refused')
     pg.select_option('#oc', label='Aldwick Gifts'); pg.click('#os0'); pg.fill('#os0', 'bx-kraft-s'); check('BX-KRAFT-S-NAT' in pg.inner_text('#os0-list') and 'Postal box, kraft, small, Natural' in pg.inner_text('#os0-list'), 'order lines use the product search with colour in the description'); pg.keyboard.press('Escape')
     pg.fill('#os0', 'BX-KRAFT-S-NAT'); pg.fill('#oq0', '100'); pg.fill('#os1', 'RB-SATIN-10-RED'); pg.fill('#oq1', '20'); pg.click('[data-qsave]')
     check(pg.locator('#oStatus').inner_text().startswith('✓ Order ORD-2026-0015 created'), f'toast says Order ORD-2026-0015 created ({pg.inner_text("#oStatus")})')
@@ -121,7 +121,7 @@ with sync_playwright() as p:
     cn = pg.locator('[data-wk="CN-2026-0001"]'); check(cn.get_attribute('open') is not None and 'Approved' in cn.inner_text() and 'INV-2026-0004' in cn.inner_text(), 'the owner request is approved and shows the invoice it credits')
     cn.locator('[data-jump^="log|"]').first.click(); check(pg.get_attribute('#t-log', 'aria-selected') == 'true', 'the credit note links to its invoice')
     tl = pg.evaluate("[...document.querySelectorAll('#p-credits .kpis a.kpi')]") if False else None
-    pg.click('#t-credits'); tl = pg.evaluate("[...document.querySelectorAll('#nNeeds a.kpi .kl')].map(e => e.textContent)"); check(tl == ['Waiting for approval', 'Changes requested', 'Approved', 'Declined'], f'credit note tiles ({tl})')
+    pg.click('#t-credits'); tl = pg.evaluate("[...document.querySelectorAll('#nNeeds a.kpi .kl')].map(e => e.textContent)"); check(tl == ['Waiting for approval', 'Changes requested', 'Approved', 'Declined', 'Withdrawn'], f'credit note tiles ({tl})')
     # ---- payments ----
     go(pg, 'record'); pg.evaluate("document.querySelectorAll('#payList details').forEach(d => d.open = true)"); pg.locator('#payList [data-payopen]').first.click(); pg.fill('#pAmt', '10'); pg.click('#payBtn')
     s = seqs(pg); check(s['PAY'][-1] == 'PAY-2026-0003' and sequence_ok(pg) == [], f'a new payment is PAY-2026-0003 ({s["PAY"]})')

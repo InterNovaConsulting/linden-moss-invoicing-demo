@@ -16,6 +16,6 @@
     "period": "python3 -I tests/period_check.py",
     "handoff": "python3 -I tests/handoff_check.py",
     "crawl": "for r in owner clerk accountant; do python3 -I tests/crawl_check.py $r || exit 1; done",
-    "check": "npm test && npm run pagecheck && npm run walk && npm run kpi && npm run patterns && npm run chain && npm run tiles && npm run pills && npm run period && npm run handoff && python3 -I tests/header_check.py && python3 -I tests/order_check.py && python3 -I tests/price_check.py && python3 -I tests/qa_check.py && python3 -I tests/qa3_check.py && python3 -I tests/draft_check.py"
+    "check": "npm test && npm run pagecheck && npm run walk && npm run kpi && npm run patterns && npm run chain && npm run tiles && npm run pills && npm run period && npm run handoff && python3 -I tests/header_check.py && python3 -I tests/order_check.py && python3 -I tests/price_check.py && python3 -I tests/qa_check.py && python3 -I tests/qa3_check.py && python3 -I tests/draft_check.py && python3 -I tests/acceptance_check.py"
   }
 }

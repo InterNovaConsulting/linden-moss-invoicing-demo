@@ -1,14 +1,313 @@
 {
   "app": "Linden and Moss",
   "locale": "en-GB",
-  "roles": ["Owner", "Accounts clerk", "Accountant", "Accounts clerk and Accountant"],
+  "roles": [
+    "Owner",
+    "Accounts clerk",
+    "Accountant",
+    "Accounts clerk and Accountant"
+  ],
   "before_signin": [],
   "after_signin": [],
-  "ignore_requests": ["fonts\\.(googleapis|gstatic)\\.com"],
+  "ignore_requests": [
+    "fonts\\.(googleapis|gstatic)\\.com"
+  ],
   "allowed_tabs": {
-    "Owner": ["Sales", "Payments", "Reports", "Admin"],
-    "Accounts clerk": ["Sales", "Payments", "Admin"],
-    "Accountant": ["Reports"],
-    "Accounts clerk and Accountant": ["Sales", "Payments", "Reports", "Admin"]
-  }
+    "Owner": [
+      "Sales",
+      "Payments",
+      "Reports",
+      "Admin"
+    ],
+    "Accounts clerk": [
+      "Sales",
+      "Payments",
+      "Admin"
+    ],
+    "Accountant": [
+      "Reports"
+    ],
+    "Accounts clerk and Accountant": [
+      "Sales",
+      "Payments",
+      "Reports",
+      "Admin"
+    ]
+  },
+  "figures": [
+    "owed-total",
+    "overdue-total",
+    "net-sales",
+    "vat-net"
+  ],
+  "documents": [
+    "Sales > Quotes",
+    "Sales > Deliveries",
+    "Sales > Invoices",
+    "Sales > Credit notes"
+  ],
+  "variants": [
+    "?today=2027-01-04",
+    "?today=2027-06-14"
+  ],
+  "switch_role": [
+    {
+      "click": "#switchRole"
+    }
+  ],
+  "flows": [
+    {
+      "name": "quote-sent",
+      "steps": [
+        {
+          "role": "Accounts clerk"
+        },
+        {
+          "tab": "Sales"
+        },
+        {
+          "subtab": "Quotes"
+        },
+        {
+          "click": "#sec-q-draft > summary"
+        },
+        {
+          "click": "#sec-q-draft details.wrow > summary"
+        },
+        {
+          "button": "Mark as sent"
+        },
+        {
+          "eval": "document.querySelectorAll('#main details[open]').forEach(d => { if (!d.classList.contains('tools')) d.open = false })"
+        }
+      ]
+    },
+    {
+      "name": "order",
+      "steps": [
+        {
+          "role": "Accounts clerk"
+        },
+        {
+          "tab": "Sales"
+        },
+        {
+          "subtab": "Quotes"
+        },
+        {
+          "click": "#sec-q-accepted > summary"
+        },
+        {
+          "click": "#sec-q-accepted details.wrow > summary"
+        },
+        {
+          "button": "Turn into order"
+        },
+        {
+          "eval": "document.querySelectorAll('#main details[open]').forEach(d => { if (!d.classList.contains('tools')) d.open = false })"
+        }
+      ],
+      "screens": [
+        "Sales > Orders"
+      ]
+    },
+    {
+      "name": "part-delivery",
+      "steps": [
+        {
+          "role": "Accounts clerk"
+        },
+        {
+          "tab": "Sales"
+        },
+        {
+          "subtab": "Deliveries"
+        },
+        {
+          "click": "#sec-d-ready > summary"
+        },
+        {
+          "click": "#sec-d-ready details.wrow > summary"
+        },
+        {
+          "button": "Mark as delivered"
+        },
+        {
+          "fill": "#dnBy",
+          "value": "Goods in"
+        },
+        {
+          "click": "[data-da=save]"
+        },
+        {
+          "eval": "document.querySelectorAll('#main details[open]').forEach(d => { if (!d.classList.contains('tools')) d.open = false })"
+        }
+      ],
+      "screens": [
+        "Sales > Deliveries",
+        "Sales > Orders"
+      ]
+    },
+    {
+      "name": "invoice-generated",
+      "steps": [
+        {
+          "role": "Accounts clerk"
+        },
+        {
+          "tab": "Sales"
+        },
+        {
+          "subtab": "Deliveries"
+        },
+        {
+          "click": "#sec-d-delivered > summary"
+        },
+        {
+          "click": "#sec-d-delivered details.wrow > summary"
+        },
+        {
+          "button": "Generate invoice"
+        },
+        {
+          "eval": "document.querySelectorAll('#main details[open]').forEach(d => { if (!d.classList.contains('tools')) d.open = false })"
+        }
+      ],
+      "screens": [
+        "Sales > Invoices"
+      ]
+    },
+    {
+      "name": "invoice-waiting",
+      "steps": [
+        {
+          "role": "Owner"
+        },
+        {
+          "tab": "Admin"
+        },
+        {
+          "subtab": "Maintain settings"
+        },
+        {
+          "click": "[data-sopen=lim]"
+        },
+        {
+          "fill": "#stLimit",
+          "value": "100"
+        },
+        {
+          "click": "#stSaveLimit"
+        },
+        {
+          "role": "Accounts clerk"
+        },
+        {
+          "tab": "Sales"
+        },
+        {
+          "subtab": "Deliveries"
+        },
+        {
+          "click": "#sec-d-delivered > summary"
+        },
+        {
+          "click": "#sec-d-delivered details.wrow > summary"
+        },
+        {
+          "button": "Generate invoice"
+        },
+        {
+          "subtab": "Invoices"
+        },
+        {
+          "eval": "document.querySelectorAll('#main details[open]').forEach(d => { if (!d.classList.contains('tools')) d.open = false })"
+        }
+      ]
+    },
+    {
+      "name": "credit-note-waiting",
+      "steps": [
+        {
+          "role": "Accounts clerk"
+        },
+        {
+          "tab": "Sales"
+        },
+        {
+          "subtab": "Invoices"
+        },
+        {
+          "click": "#sec-log-sent > summary"
+        },
+        {
+          "click": "#sec-log-sent details.wrow > summary"
+        },
+        {
+          "click": "[data-cnopen]"
+        },
+        {
+          "fill": "#cnAmt",
+          "value": "10"
+        },
+        {
+          "fill": "#cnWhy",
+          "value": "Damaged in transit"
+        },
+        {
+          "click": "#cnBtn"
+        },
+        {
+          "eval": "document.querySelectorAll('#main details[open]').forEach(d => { if (!d.classList.contains('tools')) d.open = false })"
+        }
+      ],
+      "screens": [
+        "Sales > Credit notes"
+      ]
+    },
+    {
+      "name": "payment-recorded",
+      "steps": [
+        {
+          "role": "Accounts clerk"
+        },
+        {
+          "tab": "Payments"
+        },
+        {
+          "subtab": "Payments received"
+        },
+        {
+          "click": "#payList details.wrow > summary"
+        },
+        {
+          "click": "[data-payopen]"
+        },
+        {
+          "click": "#payBtn"
+        }
+      ]
+    },
+    {
+      "name": "month-locked",
+      "steps": [
+        {
+          "role": "Owner"
+        },
+        {
+          "tab": "Reports"
+        },
+        {
+          "subtab": "Month-end pack"
+        },
+        {
+          "click": "[data-perkey=pack][data-quick=lastMonth]"
+        },
+        {
+          "click": "#markReviewed"
+        }
+      ],
+      "closed": true
+    }
+  ]
 }

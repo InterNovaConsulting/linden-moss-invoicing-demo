@@ -67,6 +67,7 @@ function buildChain(invoices, pctx) {
 function build() {
   const pctx = {
     products: seed.products.map(p => ({ sku: p.sku, name: p.name, colour: p.colour, pricePence: C.toPence(p.price), vatRate: p.vatRate })),
+    settings: JSON.parse(JSON.stringify(C.DEFAULT_SETTINGS)), today: seed.DEMO_TODAY,
     clients: seed.parties.filter(p => p.type === 'Customer').map(p => ({ id: p.id, name: p.name, email: p.email, terms: p.terms, country: p.country, address: p.address }))
   };
   const withIssue = seed.invoiceSeeds.map(s => {
@@ -93,6 +94,10 @@ function build() {
   });
   payments.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   payments.forEach((p, i) => { p.id = C.formatDocNumber('PAY', +p.date.slice(0, 4), i + 1); });
+  // One credit note is waiting for the owner, so the Credit notes screen opens with a document to review.
+  const cnInv = invoices[invoices.length - 2], cnAmt = 5000, cnVat = cnInv.totals.gross ? Math.round(cnAmt * cnInv.totals.vat / cnInv.totals.gross) : 0;
+  payments.push({ id: C.formatDocNumber('DCN', +seed.DEMO_TODAY.slice(0, 4), 1), invoice: cnInv.number, date: C.addDays(seed.DEMO_TODAY, -1), amountPence: cnAmt, netPence: cnAmt - cnVat, vatPence: cnVat, method: C.CREDIT_METHOD,
+    reason: 'Damaged cartons on delivery', by: 'Sam Moss', pending: true, approval: { status: 'Waiting', by: '', date: '' } });
   const bills = seed.supplierSeeds.map(b => {
     const sup = seed.parties.find(p => p.name === b.supplier), due = C.addDays(seed.DEMO_TODAY, b.due), gross = C.toPence(b.amount);
     return { id: b.id, supplier: b.supplier, ref: b.ref, amountPence: gross, due, date: C.addDays(due, -C.parseTerms(sup.terms)),

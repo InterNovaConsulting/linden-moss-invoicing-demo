@@ -165,6 +165,10 @@ th,td{padding-left:12px;padding-right:12px}
   .tablewrap table:not(.t-lines) tr{display:block;border:1px solid var(--line);border-radius:8px;margin-bottom:var(--s4);padding:var(--s2) 0;background:#fff}
   .tablewrap table:not(.t-lines) td{display:grid;grid-template-columns:112px minmax(0,1fr);gap:var(--s2);padding:var(--s2) var(--s4);border:0;text-align:left;background:none}
   .tablewrap table tr.hrow td{display:block}
+  .tablewrap table.t-sup td:nth-child(5){display:flex;flex-direction:column;align-items:flex-start;gap:var(--s1)}
+  .tablewrap table tr.chkrow td{display:block}.tablewrap table tr.chkrow td::before{content:none}
+  .tablewrap table:not(.t-lines) td button{justify-self:start;align-self:start;width:auto;min-width:0}
+  .tablewrap table:not(.t-lines) td .imgbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}.tablewrap table:not(.t-lines) td .imgbtns button{flex:0 0 auto}
   .tablewrap table:not(.t-lines) td::before{content:attr(data-label);font-weight:700;color:var(--muted);font-size:var(--fs-small)}
   .tablewrap table:not(.t-lines) td.n{text-align:left}
   .t-party td:nth-child(3),.t-prod td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
@@ -425,7 +429,7 @@ input:disabled{background:#F2F5FA;color:#262626;cursor:not-allowed;border-color:
 .t-cn{min-width:1020px}.t-cn th{white-space:nowrap}.t-cn th:nth-child(1){width:150px}.t-cn th:nth-child(2){width:120px}.t-cn th:nth-child(3){width:140px}.t-cn th:nth-child(4){width:170px}.t-cn th:nth-child(5){width:90px}.t-cn th:nth-child(6){width:150px}.addr{display:block;font-size:var(--fs-hint);color:#262626;font-weight:400;white-space:normal;overflow-wrap:anywhere}
 .t-party td:nth-child(3),.t-users td:nth-child(2),.t-party td:nth-child(2){white-space:nowrap;overflow-wrap:normal;word-break:normal}
 td code,td .code,.t-prod td:nth-child(2),.t-sp td:nth-child(1),.t-log td:nth-child(2){white-space:nowrap;overflow-wrap:normal;word-break:normal}
-.toolpanel .field+.field{margin-top:16px}.toolpanel .field button{margin:0}
+.toolpanel .field+.field{margin-top:16px}.toolpanel .field button{margin:0;width:auto!important;min-width:0!important;display:inline-flex;align-self:flex-start}.toolpanel .field:has(>button){display:flex;justify-content:flex-start}
 @media(max-width:640px){
   .roles [role=tab].odd{grid-column:1/3}
   .roles [role=tab],.subtabs [role=tab]{min-height:48px;display:flex;align-items:center;justify-content:center}
@@ -675,7 +679,7 @@ a.kpi:focus-visible{outline:2px solid #111D36;outline-offset:3px}
 @media(max-width:720px){.kpis[style*="--kn:3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis[style*="--kn:3"] a.kpi:last-child:nth-child(odd){grid-column:auto}.kpis[style*="--kn:3"] .kv{font-size:28px}.kpis[style*="--kn:3"] .kl{font-size:.9375rem}}
 /* pills: one height, one border, icon plus word, three colour families */
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;height:28px;padding:0 12px;border:1px solid;border-radius:999px;font-size:.875rem;font-weight:700;line-height:1;white-space:nowrap}
-.pill[data-icon=ok]::before{content:"\2713"}.pill[data-icon=warn]::before{content:"\26A0"}.pill[data-icon=open]::before{content:"\25CB"}.pill[data-icon=x]::before{content:"\2715"}.pill[data-icon=cr]::before{content:"\25C7"}
+
 .pill.home{background:rgba(49,214,207,.15);color:#007B80;border-color:#007B80}
 .pill.check,.pill.warn{background:rgba(245,214,152,.2);color:#111D36;border-color:#F5D698}
 .pill.low,.pill.export,.pill.none,.pill.err{background:#F2F5FA;color:rgba(0,0,0,.85);border-color:#4C68B7}
@@ -735,6 +739,7 @@ button.addbtn{background:#111D36;color:#fff;border-color:#111D36}
 .ltab{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:var(--fs-hint)}
 .ltab th,.ltab td{padding:6px 8px;text-align:left;border-bottom:1px solid #DBDDE1;overflow-wrap:anywhere}
 .ltab .n{text-align:right;white-space:nowrap}
+.ltab td.cd{white-space:nowrap;overflow-wrap:normal}
 .ltab thead th{background:none;color:#111D36;font-size:var(--fs-hint);border-bottom:2px solid #111D36}
 .ltab tfoot th{text-align:right;font-weight:600}
 .ltab tfoot tr.tot th,.ltab tfoot tr.tot td{font-weight:700;color:#111D36}
@@ -742,6 +747,7 @@ button.addbtn{background:#111D36;color:#fff;border-color:#111D36}
 button.ibtn{display:inline-flex;gap:6px;align-items:center}
 .lrow .decide{margin:0 0 12px}
 .lrow>details.hist{margin:12px 0 0}
+@media(max-width:720px){.ltab{display:block}.ltab thead{display:none}.ltab tbody,.ltab tfoot{display:block}.ltab tbody tr{display:block;border:1px solid var(--line);border-radius:8px;margin:0 0 var(--s3);padding:var(--s2) 0;background:#fff}.ltab tbody td{display:grid;grid-template-columns:112px minmax(0,1fr);gap:var(--s2);padding:var(--s1) var(--s3);border:0;text-align:left}.ltab tbody td::before{content:attr(data-label);font-weight:700;color:var(--muted);font-size:var(--fs-small)}.ltab tbody td.n{text-align:left}.ltab tfoot tr{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s1) var(--s3)}.ltab tfoot th,.ltab tfoot td{border:0;padding:var(--s1) 0}.ltab tfoot th{text-align:left;flex:1 1 auto}}
 @media(max-width:720px){.payrow>summary{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"no st" "cl tot"}.ltab th,.ltab td{padding:6px 4px}.itools button{flex:1 1 40%}.lrow .decide button{flex:1 1 100%}}
 .kfline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px;min-height:44px}
 .kfilter{gap:8px}
@@ -922,11 +928,11 @@ a.sev.warn{border-left-color:#F5D698!important;background:#FDF7EA;color:#111D36}
 a.sev:focus-visible{outline:3px solid #111D36;outline-offset:2px}
 tr.hlrow td,td.hlcell,.wkcard.hlcell{box-shadow:inset 0 0 0 2px rgba(49,214,207,.55);background:rgba(49,214,207,.08)}
 .day-table table{min-width:980px}.day-table th,.day-table td{white-space:nowrap;padding:8px 10px}.day-table th[scope=row]{text-align:left}.day-table tr.lowwk td,.day-table tr.lowwk th{background:rgba(245,214,152,.2)}
-@media(min-width:721px){.t-users td,.t-users th,.t-pay td,.t-od td,.t-sup td:nth-child(2),.t-age td:nth-child(1),.t-pack td:nth-child(1){white-space:nowrap}}@media(max-width:720px){.t-sup .pill{width:auto;min-width:0}}.tablewrap td .nb{white-space:nowrap}
+@media(min-width:721px){.t-users td,.t-users th,.t-pay td,.t-od td,.t-sup td:nth-child(2),.t-age td:nth-child(1),.t-pack td:nth-child(1){white-space:nowrap}}@media(max-width:720px){}.tablewrap td .nb{white-space:nowrap}
 .sttext{font-weight:700}
 #p-product .sechead{min-height:44px;align-items:center}
-#cashBy button{white-space:nowrap}
-@media(max-width:720px){#cashBy{grid-template-columns:repeat(3,1fr)}#cashBy button{grid-column:auto!important;border-top:0!important;border-left:1px solid #B7F1EE!important;padding:0 8px}#cashBy button:first-child{border-left:0!important}}
+#cashBy{width:fit-content;max-width:100%;align-self:flex-start;justify-self:start}#cashBy button{white-space:nowrap}
+@media(max-width:720px){#cashBy{grid-template-columns:repeat(3,1fr);width:100%}#cashBy button{grid-column:auto!important;border-top:0!important;border-left:1px solid #B7F1EE!important;padding:0 8px}#cashBy button:first-child{border-left:0!important}}
 td.n,th.n,.stat .v,.t-week td,.t-week tbody th,.wkcard dd,.sev b,.money{white-space:nowrap}
 summary .cnt{font-size:.875rem}
 details[open]>summary .cnt{display:none}
@@ -934,7 +940,7 @@ details[open]>summary .cnt{display:none}
 .stat{border:1px solid #B7F1EE;border-radius:8px;background:#fff;padding:var(--s4) var(--s2);box-sizing:border-box;justify-content:center}
 .stat .box,.stat.warn .box,.stat.err .box{border:0!important;height:auto;min-height:0;padding:0;background:transparent}
 .stat.warn{border:1px solid #B7F1EE}.stat.err{border:2px solid var(--maroon)}
-.chkrow td{border:0!important;padding:0 8px 8px!important}.chkrow .rowchk{margin:0}
+.chkrow td{border:0!important;padding:0 8px 8px!important}.chkrow .rowchk{margin:0}.chkrow td:has(>.chasecell){padding:8px!important}.chkrow .chasecell{margin:0}
 button.small,.itools button,.btnrow button{white-space:nowrap}
 .itools{flex-wrap:wrap}
 .t-od td:last-child,.t-age td:last-child{white-space:nowrap}
@@ -1013,6 +1019,7 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
     <div class="impblock">
       <h3>Data checks</h3>
       <div id="impChecks"></div>
+      <div id="impPrev"></div>
       <div class="btnrow two"><button type="button" id="impApprove" data-ic="primary" class="primary">Approve import</button><button type="button" id="impClear">Clear the list</button></div>
       <div id="impStatus" class="status" role="status"></div>
     </div>
@@ -1203,7 +1210,7 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
           <div class="field"><label for="cDate">Call date</label><input type="text" data-date="1" autocomplete="off" id="cDate"></div>
           <div class="field"><label for="cNote">Note</label><input type="text" id="cNote" autocomplete="off"></div>
         </div>
-        <div class="btnrow two"><button type="button" id="callSave" data-ic="primary" class="primary">Mark chase as sent</button><button type="button" id="callClose">Close</button></div>
+        <div class="btnrow two"><button type="button" id="callSave" data-ic="primary" class="primary">Log call</button><button type="button" id="callClose">Close</button></div>
         <div id="callErr" class="err" role="alert"></div>
       </div>
       <div id="chaseStatus" class="status" role="status"></div>
@@ -1256,6 +1263,7 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
       <div class="field" id="revNoteF"><label for="revNote" id="revNoteL">Why it is fine to go ahead</label><input type="text" id="revNote" autocomplete="off"></div>
       <div class="btnrow two"><button type="button" id="markReviewed" data-ic="primary" class="primary">Lock month</button></div>
       <div id="revStatus" class="status" role="status"></div>
+      <div id="lockedList"></div>
       <div id="packHist"></div>
       <div id="backSec" hidden>
         <h3 id="backHead">Request changes</h3>
@@ -1268,7 +1276,6 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
     </div>
     <div class="sec" id="adjSec" hidden>
       <h2>Changes after review</h2>
-      <p>This month is locked. To change it, request a credit note in Invoices, or add an adjustment here with its reason.</p>
       <div class="tablewrap"><table class="t-adj"><thead><tr><th>Date</th><th>What</th><th class="n">Amount</th><th>Reason</th><th>By</th></tr></thead><tbody data-ic="list" id="adjBody"></tbody></table></div>
       <details id="adjDet"><summary>Add an adjustment</summary>
         <p class="reqline">All fields are needed unless marked optional.</p>
@@ -1305,7 +1312,7 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
 
 </main>
 
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="toast" class="toast" data-ic="toast" role="status" aria-live="polite"></div>
 <footer><div class="wrap"><div class="footrow">
   <div class="brandblock"><img class="logo-f" src="assets/internova-logo.png" alt="InterNova"><p class="slogan"><b>Connecting</b> what is. <b>Creating</b> what's next.</p></div>
   <details class="tools" id="demo-tools"><summary>Demo tools</summary><div class="toolpanel">
@@ -1485,6 +1492,8 @@ function settleBackDate(iso, today) {
   return today && r < today ? settleDate(iso, 'out', today) : r;
 }
 function paysBefore_(it) { return it.kind === 'out' && (it.cat === 'vat' || it.hmrc === true || (it.cat === 'other' && /wage|payroll|paye/i.test(String(it.label || '')))); }
+/** The Monday on or before a date: UK weeks run Monday to Sunday. */
+function weekMonday_(iso) { return addDays(iso, -((new Date(dayNumber(iso) * 86400000).getUTCDay() + 6) % 7)); }
 function weekdayOf(iso) { return WEEKDAYS[new Date(dayNumber(iso) * 86400000).getUTCDay()]; }
 
 function formatUK(iso, withWeekday) {
@@ -1493,10 +1502,12 @@ function formatUK(iso, withWeekday) {
   return withWeekday ? weekdayOf(iso) + ' ' + core : core;
 }
 
+/** A due date never lands on a UK bank holiday: it moves to the next day that is not one. */
+function skipBankHoliday(iso) { while (iso && BANK_HOLIDAYS.indexOf(iso) >= 0) iso = addDays(iso, 1); return iso; }
 function dueDate(issueIso, termsText) {
   var days = parseTerms(termsText);
   if (days === null || !parseISODate(issueIso)) return null;
-  return addDays(issueIso, days);
+  return skipBankHoliday(addDays(issueIso, days));
 }
 
 /* ---------- Document numbers: PREFIX-YYYY-NNNN, one sequence per type and year ---------- */
@@ -1608,20 +1619,20 @@ function checkInvoice(input, ctx) {
     add(0, 'Select a customer from your contacts, or add them in Admin first.');
   } else {
     if (!docTypeFor(client.country)) {
-      add(0, 'Set a country for ' + client.name + ' in Admin.');
+      add(0, 'Enter a country for ' + client.name + ' in Admin.');
     }
     if (parseTerms(client.terms) === null) {
-      add(0, 'Write the payment terms for ' + client.name + ' like "30 days" in Admin.');
+      add(0, 'Enter the payment terms for ' + client.name + ' like "30 days" in Admin.');
     }
   }
 
   var issue = normaliseDate(input.issueDate);
   if (!issue) {
-    add(0, 'Pick a real invoice date, such as 2026-12-14.');
+    add(0, 'Enter a real invoice date, such as 2026-12-14.');
   } else if (ctx.today) {
     var age = daysBetween(issue, ctx.today);
-    if (age < 0) add(0, 'Use today\'s date or an earlier one as the invoice date.');
-    else if (age > 30) add(0, 'Use an invoice date within the last 30 days.');
+    if (age < 0) add(0, 'Enter today\'s date or an earlier one as the invoice date.');
+    else if (age > 30) add(0, 'Enter an invoice date within the last 30 days.');
   }
 
   var used = 0;
@@ -1640,27 +1651,27 @@ function checkInvoice(input, ctx) {
       if (!prod) add(n, 'Line ' + n + ': select a product code from the Product list instead of "' + skuText + '", or add it in Admin first.');
       else {
         var key = prod.sku.toLowerCase();
-        if (seenSku[key]) add(n, 'Line ' + n + ': combine ' + prod.sku + ' with line ' + seenSku[key] + ' into one line.');
+        if (seenSku[key]) add(n, 'Line ' + n + ': ' + prod.sku + ' is also on line ' + seenSku[key] + '. Enter it on one line only.');
         else seenSku[key] = n;
         if (typeof prod.vatRate !== 'number' || !isFinite(prod.vatRate) || prod.vatRate < 0) {
-          add(n, 'Line ' + n + ': add a VAT rate for ' + prod.sku + ' in Admin.');
+          add(n, 'Line ' + n + ': enter a VAT rate for ' + prod.sku + ' in Admin.');
         }
       }
     }
     var q = parseQty(qtyText);
     if (!q.ok) {
       var why = {
-        missing: 'type the quantity, for example 12.',
-        notnumber: 'type the quantity in digits only, for example 12.',
-        notwhole: 'type the quantity as a whole number, for example 12.',
-        toosmall: 'type a quantity of 1 or more.',
-        toobig: 'type a quantity of ' + MAX_QTY + ' or less.'
+        missing: 'enter the quantity, for example 12.',
+        notnumber: 'enter the quantity in digits only, for example 12.',
+        notwhole: 'enter the quantity as a whole number, for example 12.',
+        toosmall: 'enter a quantity of 1 or more.',
+        toobig: 'enter a quantity of ' + MAX_QTY + ' or less.'
       }[q.reason];
       add(n, 'Line ' + n + ': ' + why);
     }
-    if (prod && !(prod.pricePence > 0)) add(n, 'Line ' + n + ': add a price for ' + prod.sku + ' in Admin.', 'price');
+    if (prod && !(prod.pricePence > 0)) add(n, 'Line ' + n + ': enter a price for ' + prod.sku + ' in Admin.', 'price');
   });
-  if (used === 0) add(0, 'Add a product on line 1, or remove the line.');
+  if (used === 0) add(0, 'Enter a product on line 1, or remove the line.');
   return errs;
 }
 
@@ -1792,14 +1803,62 @@ function renderInvoiceHtml(inv) {
     '<p class="small">' + escapeHtml(COMPANY.bank) + '</p></div>';
 }
 
-/** The credit note as a document: its number, the original invoice, the reason, and net, VAT and gross. */
+/** A priced line table shared by the quote document. */
+function docPricedRows_(b) {
+  return b.lines.map(function (l) {
+    var main = '<tr><td class="c" data-label="Product code">' + escapeHtml(l.sku) + '</td><td class="d" data-label="Description">' + escapeHtml(l.description) + '</td><td class="n" data-label="Quantity">' + l.qty +
+      '</td><td class="n" data-label="Unit price excl. VAT">' + formatMoney(l.unitPence) + '</td><td class="n" data-label="VAT rate">' + l.ratePct + '%</td><td class="n" data-label="Amount excl. VAT">' + formatMoney(l.listNet !== undefined ? l.listNet : l.net) + '</td></tr>';
+    if (l.discountPence === undefined) return main;
+    return main + '<tr class="disc"><td class="c" data-label="Product code"></td><td class="d" colspan="4" data-label="Discount">' + (l.discountPence >= 0 ? 'Discount' : 'Price increase') + ' ' + Math.abs(l.discountPct) + '%' + (l.discountReason ? ': ' + escapeHtml(l.discountReason) : '') + '</td><td class="n" data-label="Amount excl. VAT">' + (l.discountPence >= 0 ? '-' : '') + formatMoney(Math.abs(l.discountPence)) + '</td></tr>';
+  }).join('');
+}
+function docAddress_(client) { return escapeHtml(client.name) + (client.address ? '<br>' + String(client.address).split('|').map(escapeHtml).join('<br>') : '') + '<br>' + escapeHtml(client.country); }
+function docCompany_() { return '<div><strong>' + escapeHtml(COMPANY.name) + '</strong><br>' + COMPANY.address.map(escapeHtml).join('<br>') + '<br>' + escapeHtml(COMPANY.vatNo) + '</div>'; }
+/** The quote as a customer document: number, date, valid until, customer, priced lines with VAT rate, and net, VAT and gross. b comes from buildInvoice. */
+function renderQuoteHtml(q, b) {
+  var vatRows = (b.vatSummary || []).map(function (r) { return '<tr><td>VAT at ' + r.ratePct + '% on ' + formatMoney(r.net) + '</td><td class="n">' + formatMoney(r.vat) + '</td></tr>'; }).join('');
+  return '<div class="inv">' + invStyle_() +
+    '<div class="top"><div><h2>Quote</h2><div><strong>' + escapeHtml(/^QUO-/.test(String(q.number)) ? q.number : 'Draft') + '</strong></div><div>Date of quote: ' + formatUK(q.date) + '</div><div>Valid until: ' + formatUK(q.validUntil) + '</div></div>' + docCompany_() + '</div>' +
+    '<div><strong>Quote for</strong><br>' + docAddress_(b.client) + '</div>' +
+    '<div><table class="items"><thead><tr><th>Product code</th><th class="d">Description</th><th class="n">Quantity</th><th class="n">Unit price excl. VAT</th><th class="n">VAT rate</th><th class="n">Amount excl. VAT</th></tr></thead><tbody>' + docPricedRows_(b) + '</tbody></table></div>' +
+    '<table class="tot" style="width:100%;max-width:440px;margin-left:auto"><tbody><tr><td>Total excl. VAT</td><td class="n">' + formatMoney(b.totals.net) + '</td></tr>' + vatRows + '<tr><td>Total VAT</td><td class="n">' + formatMoney(b.totals.vat) + '</td></tr>' +
+    '<tr class="grand"><td>Total incl. VAT</td><td class="n">' + formatMoney(b.totals.gross) + '</td></tr></tbody></table></div>';
+}
+/** The delivery note as a customer document: number, date, order, customer, and the goods with quantities. No prices. */
+function renderDeliveryNoteHtml(d, client) {
+  var rows = d.lines.map(function (l) { return '<tr><td class="c" data-label="Product code">' + escapeHtml(l.sku) + '</td><td class="d" data-label="Description">' + escapeHtml(l.description) + '</td><td class="n" data-label="Quantity">' + l.qty + '</td></tr>'; }).join('');
+  return '<div class="inv">' + invStyle_() +
+    '<div class="top"><div><h2>Delivery note</h2><div><strong>' + escapeHtml(/^DN-/.test(String(d.number)) ? d.number : 'Draft') + '</strong></div><div>Date: ' + formatUK(d.date) + '</div>' + (d.order ? '<div>Order: ' + escapeHtml(d.order) + '</div>' : '') +
+    (d.deliveredDate ? '<div>Delivered: ' + formatUK(d.deliveredDate) + (d.receivedBy ? ', received by ' + escapeHtml(d.receivedBy) : '') + '</div>' : '') + '</div>' + docCompany_() + '</div>' +
+    '<div><strong>Deliver to</strong><br>' + docAddress_(client) + '</div>' +
+    '<div><table class="items"><thead><tr><th>Product code</th><th class="d">Description</th><th class="n">Quantity</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+}
+
+/** Credit note lines: the credit is spread over the VAT rates of the invoice it credits, one line per rate. */
+function creditNoteLines(c, inv) {
+  var rates = inv && inv.vatSummary && inv.vatSummary.length ? inv.vatSummary : [{ ratePct: c.netPence ? Math.round((c.vatPence || 0) / c.netPence * 100) : 0, net: c.netPence }];
+  var totalNet = rates.reduce(function (t, r) { return t + r.net; }, 0) || c.netPence, left = c.netPence, leftVat = c.vatPence || 0, out = [];
+  rates.forEach(function (r, i) {
+    var last = i === rates.length - 1, net = last ? left : Math.round(c.netPence * r.net / totalNet), vat = last ? leftVat : Math.round(net * r.ratePct / 100);
+    left -= net; leftVat -= vat;
+    out.push({ description: 'Credit against ' + c.invoice + (rates.length > 1 ? ' (goods at ' + r.ratePct + '% VAT)' : ''), qty: 1, unitPence: net, ratePct: r.ratePct, netPence: net, vatPence: vat });
+  });
+  return out;
+}
+
+/** The credit note as a UK VAT credit note: number, date, the invoice it credits, the reason, lines with VAT rate, and net, VAT and gross. */
 function renderCreditNoteHtml(c, inv) {
   var addr = inv && inv.client.address ? String(inv.client.address).split('|').map(escapeHtml).join('<br>') + '<br>' : '';
+  var rows = creditNoteLines(c, inv).map(function (l) {
+    return '<tr><td class="d" data-label="Description">' + escapeHtml(l.description) + '</td><td class="n" data-label="Quantity">' + l.qty + '</td><td class="n" data-label="Unit price excl. VAT">' + formatMoney(l.unitPence) +
+      '</td><td class="n" data-label="VAT rate">' + l.ratePct + '%</td><td class="n" data-label="VAT">' + formatMoney(l.vatPence) + '</td><td class="n" data-label="Amount excl. VAT">' + formatMoney(l.netPence) + '</td></tr>';
+  }).join('');
   return '<div class="inv">' + invStyle_() +
-    '<div class="top"><div><h2>Credit note</h2><div><strong>' + escapeHtml(creditNoteLabel(c)) + '</strong></div><div>Date of issue: ' + formatUK(c.date) + '</div><div>Against invoice: <strong>' + escapeHtml(c.invoice) + '</strong></div></div>' +
+    '<div class="top"><div><h2>Credit note</h2><div><strong>' + escapeHtml(creditNoteLabel(c)) + '</strong></div><div>Date of issue: ' + formatUK(c.date) + '</div><div>Invoice credited: <strong>' + escapeHtml(c.invoice) + '</strong>' + (inv && inv.issueDate ? ' of ' + formatUK(inv.issueDate) : '') + '</div></div>' +
     '<div><strong>' + escapeHtml(COMPANY.name) + '</strong><br>' + COMPANY.address.map(escapeHtml).join('<br>') + '<br>' + escapeHtml(COMPANY.vatNo) + '</div></div>' +
     '<div><strong>Credit to</strong><br>' + escapeHtml(inv ? inv.client.name : '') + '<br>' + addr + escapeHtml(inv ? inv.client.country : '') + '</div>' +
     '<p><strong>Reason:</strong> ' + escapeHtml(c.reason || '') + '</p>' +
+    '<div><table class="items"><thead><tr><th class="d">Description</th><th class="n">Quantity</th><th class="n">Unit price excl. VAT</th><th class="n">VAT rate</th><th class="n">VAT</th><th class="n">Amount excl. VAT</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '<table class="tot" style="width:100%;max-width:440px;margin-left:auto"><tbody><tr><td>Total credited excl. VAT</td><td class="n">' + formatMoney(c.netPence) + '</td></tr>' +
     '<tr><td>Total VAT credited</td><td class="n">' + formatMoney(c.vatPence) + '</td></tr>' +
     '<tr class="grand"><td>Total credited incl. VAT</td><td class="n">' + formatMoney(c.amountPence) + '</td></tr></tbody></table>' +
@@ -1816,9 +1875,9 @@ function renderCreditNoteHtml(c, inv) {
 function buildCashflow(opts) {
   var problems = [];
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Pick a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
-  if (open === null) return { ok: false, problems: ['Type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var n = opts.days || CASHFLOW_DAYS;
   var days = [];
   for (var i = 0; i < n; i++) days.push({ date: addDays(today, i), items: [], inPence: 0, outPence: 0, closingPence: 0 });
@@ -1862,11 +1921,11 @@ var FORECAST_WEEKS = 13;
 var DEFAULT_MINIMUM_PENCE = 50000;
 function buildWeekly(opts) {
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Pick a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
-  if (open === null) return { ok: false, problems: ['Type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
-  if (min === null || min < 0) return { ok: false, problems: ['Type an amount like 500 or 500.00.'] };
+  if (min === null || min < 0) return { ok: false, problems: ['Enter an amount like 500 or 500.00.'] };
   var n = opts.weeks || FORECAST_WEEKS, weeks = [], i, problems = [];
   for (i = 0; i < n; i++) weeks.push({ index: i, start: addDays(today, i * 7), end: addDays(today, i * 7 + 6),
     customers: 0, otherIn: 0, receipts: 0, suppliers: 0, overdueOut: 0, vat: 0, otherOut: 0, payments: 0, net: 0, opening: 0, closing: 0, checks: 0 });
@@ -1948,7 +2007,7 @@ function isHeld(x) { return isWaiting(x) || isSentBack(x); }
 /** Returns a copy of the approval, marked Changes requested. A reason is required. */
 function sendBack(approval, reason, by, date) {
   var why = String(reason || '').trim();
-  if (!why) return { ok: false, problems: ['Say what the clerk should change.'] };
+  if (!why) return { ok: false, problems: ['Enter what the clerk should change.'] };
   var a = {}; Object.keys(approval || {}).forEach(function (k) { a[k] = approval[k]; });
   a.status = 'Changes requested'; a.reason = why; a.by = by; a.date = date;
   return { ok: true, problems: [], approval: a };
@@ -2051,11 +2110,11 @@ function checkDelivery(order, dns, input) {
     var r = findByKey(rem, 'sku', l.sku), raw = String(l.qty === undefined || l.qty === null ? '' : l.qty).trim();
     if (raw === '' || raw === '0') return;
     var q = parseQty(raw);
-    if (!q.ok) { errs.push({ sku: l.sku, text: 'Type a whole-number quantity for ' + l.sku + ', like 50.' }); return; }
-    if (!r || q.value > r.remaining) { errs.push({ sku: l.sku, text: 'Type a quantity of ' + (r ? r.remaining : 0) + ' or less for ' + l.sku + ', the amount still to deliver.' }); return; }
+    if (!q.ok) { errs.push({ sku: l.sku, text: 'Enter a whole-number quantity for ' + l.sku + ', like 50.' }); return; }
+    if (!r || q.value > r.remaining) { errs.push({ sku: l.sku, text: 'Enter a quantity of ' + (r ? r.remaining : 0) + ' or less for ' + l.sku + ', the amount still to deliver.' }); return; }
     any = true;
   });
-  if (!errs.length && !any) errs.push({ sku: '', text: 'Type a quantity for at least one line.' });
+  if (!errs.length && !any) errs.push({ sku: '', text: 'Enter a quantity for at least one line.' });
   return errs;
 }
 function buildDelivery(order, input, number, date) {
@@ -2118,17 +2177,17 @@ function approvalReasons(inv, settings) {
 /** Checks on the Settings form. Returns a list of problems, each one a plain sentence that says what to do. */
 function checkSettings(st) {
   var p = [];
-  if (!(st.approvalThresholdPence > 0)) p.push('Type an approval limit above zero, like 5000.');
-  if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('Fill both early payment discount boxes, or clear both.');
+  if (!(st.approvalThresholdPence > 0)) p.push('Enter an approval limit above zero, like 5000.');
+  if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('Enter both early payment discount boxes, or clear both.');
   (st.discountRules || []).forEach(function (r) {
-    if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': type a percentage between 0 and 100, such as 10.');
+    if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': enter a percentage between 0 and 100, such as 10.');
     if (!String(r.reason || '').trim()) p.push(r.label + ': enter the reason for the discount.');
-    if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': type the quantity where the discount starts.');
+    if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': enter the quantity where the discount starts.');
   });
   (st.assumptions || []).forEach(function (a) {
     if (!String(a.label || '').trim()) p.push('Name the forecast line, for example Rent.');
-    if (!(a.amountPence > 0)) p.push((a.label || 'A forecast line') + ': type an amount above zero, like 850.');
-    if (!normaliseDate(a.start)) p.push((a.label || 'A forecast line') + ': pick a real first date.');
+    if (!(a.amountPence > 0)) p.push((a.label || 'A forecast line') + ': enter an amount above zero, like 850.');
+    if (!normaliseDate(a.start)) p.push((a.label || 'A forecast line') + ': enter a real first date.');
     if (ASSUMPTION_FREQS.indexOf(a.freq) < 0) p.push((a.label || 'A forecast line') + ': select how often it happens.');
   });
   return p;
@@ -2140,14 +2199,14 @@ function checkSettings(st) {
  */
 function buildCashPeriods(opts) {
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Pick a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
-  if (open === null) return { ok: false, problems: ['Type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
-  if (min === null || min < 0) return { ok: false, problems: ['Type an amount like 500 or 500.00.'] };
+  if (min === null || min < 0) return { ok: false, problems: ['Enter an amount like 500 or 500.00.'] };
   var from = normaliseDate(opts.from) || today, to = normaliseDate(opts.to) || addDays(from, 90), by = opts.by === 'day' || opts.by === 'month' ? opts.by : 'week';
   if (to < from) return { ok: false, problems: ['The To date must be on or after the From date.'] };
-  if (daysBetween(from, to) > 400) return { ok: false, problems: ['Pick dates less than 13 months apart.'] };
+  if (daysBetween(from, to) > 400) return { ok: false, problems: ['Enter dates less than 13 months apart.'] };
   if (from < today) return { ok: false, problems: ['Enter a From date from today.'] };
   if (to < from) return { ok: false, problems: ['The To date must be today or later, because the forecast looks ahead.'] };
   var nDays = daysBetween(today, to) + 1, days = [], i;
@@ -2174,7 +2233,7 @@ function buildCashPeriods(opts) {
   var periods = [], cur = null;
   days.forEach(function (dy) {
     if (dy.date < from) return;
-    var key = by === 'day' ? dy.date : by === 'month' ? dy.date.slice(0, 7) : String(Math.floor(daysBetween(from, dy.date) / 7));
+    var key = by === 'day' ? dy.date : by === 'month' ? dy.date.slice(0, 7) : weekMonday_(dy.date);
     if (!cur || cur.key !== key) {
       cur = { key: key, index: periods.length, start: dy.date, end: dy.date, customers: 0, otherIn: 0, receipts: 0, suppliers: 0, overdueOut: 0, vat: 0, otherOut: 0, payments: 0, net: 0, opening: 0, closing: 0, checks: 0 };
       periods.push(cur);
@@ -2240,8 +2299,8 @@ function makeCreditNote(opts) {
   if (!inv) problems.push('Select an invoice from the list.');
   else if (inv.void) return { ok: false, problems: [inv.number + ' is void, so pick another invoice.'] };
   var owed = inv ? outstandingPence(inv, opts.payments) : 0;
-  if (amt === null || amt <= 0) problems.push('Type the credit amount like 12.50.');
-  else if (inv && amt > owed) problems.push('Type a credit of ' + formatMoney(owed) + ' or less, the amount still owed.');
+  if (amt === null || amt <= 0) problems.push('Enter the credit amount like 12.50.');
+  else if (inv && amt > owed) problems.push('Enter a credit of ' + formatMoney(owed) + ' or less, the amount still owed.');
   if (!reason) problems.push('Enter a reason for the credit note.');
   if (problems.length) return { ok: false, problems: problems };
   var yr = +String(opts.date || inv.issueDate).slice(0, 4), allIds = (opts.payments || []).filter(isCreditNote).map(function (p) { return p.id; }).concat(opts.closedIds || []);
@@ -2270,7 +2329,7 @@ function reviewPack(opts) {
 }
 function makeAdjustment(opts) {
   var problems = [], amt = toPence(opts.amount), reason = String(opts.reason || '').trim();
-  if (amt === null || amt === 0) problems.push('Type the adjustment amount like 25.00 or -25.00.');
+  if (amt === null || amt === 0) problems.push('Enter the adjustment amount like 25.00 or -25.00.');
   if (!reason) problems.push('Enter a reason for the adjustment.');
   if (problems.length) return { ok: false, problems: problems };
   return { ok: true, problems: [], adjustment: { month: opts.month, amountPence: amt, reason: reason, by: opts.by || '', date: opts.date } };
@@ -2298,16 +2357,16 @@ function checkPayment(input, invoices, payments, today) {
     if (owed <= 0) { add('Select an invoice that is still owed, because ' + inv.number + ' is paid in full.'); owed = null; }
   }
   var d = normaliseDate(input.date);
-  if (!d) add('Pick a real payment date, such as 2026-12-14.');
+  if (!d) add('Enter a real payment date, such as 2026-12-14.');
   else {
-    if (today && daysBetween(today, d) > 0) add('Pick today or an earlier day as the payment date.');
-    if (inv && daysBetween(inv.issueDate, d) < 0) add('Pick a payment date on or after the invoice date, ' + formatUK(inv.issueDate) + '.');
+    if (today && daysBetween(today, d) > 0) add('Enter today or an earlier day as the payment date.');
+    if (inv && daysBetween(inv.issueDate, d) < 0) add('Enter a payment date on or after the invoice date, ' + formatUK(inv.issueDate) + '.');
   }
   var amt = toPence(input.amount === undefined ? null : input.amount);
-  if (String(input.amount === undefined || input.amount === null ? '' : input.amount).trim() === '') add('Type the amount received, like 250.00.');
-  else if (amt === null) add('Type the amount received as a number, like 250.00.');
-  else if (amt <= 0) add('Type an amount received above zero.');
-  else if (owed !== null && amt > owed) add('Type an amount of ' + formatMoney(owed) + ' or less, the amount still owed on ' + inv.number + '.');
+  if (String(input.amount === undefined || input.amount === null ? '' : input.amount).trim() === '') add('Enter the amount received, like 250.00.');
+  else if (amt === null) add('Enter the amount received as a number, like 250.00.');
+  else if (amt <= 0) add('Enter an amount received above zero.');
+  else if (owed !== null && amt > owed) add('Enter an amount of ' + formatMoney(owed) + ' or less, the amount still owed on ' + inv.number + '.');
   if (PAYMENT_METHODS.indexOf(input.method) < 0) add('Select how the money was paid.');
   return errs;
 }
@@ -2369,12 +2428,12 @@ function periodRange(kind, today, from, to) {
   else if (kind === 'thisYear') { r = { from: y + '-01-01', to: y + '-12-31' }; label = 'the year ' + y; }
   else if (kind === 'custom') {
     var f = normaliseDate(from), t = normaliseDate(to), problems = [];
-    if (!f) problems.push('Pick a real From date like 1 Oct 2026.');
-    if (!t) problems.push('Pick a real To date like 31 Dec 2026.');
-    if (f && t && f > t) problems.push('Pick a From date on or before the To date.');
+    if (!f) problems.push('Enter a real From date like 1 Oct 2026.');
+    if (!t) problems.push('Enter a real To date like 31 Dec 2026.');
+    if (f && t && f > t) problems.push('Enter a From date on or before the To date.');
     if (problems.length) return { ok: false, problems: problems };
     r = { from: f, to: t }; label = periodName(f, t);
-  } else return { ok: false, problems: ['Pick one of the periods from the list.'] };
+  } else return { ok: false, problems: ['Select one of the periods from the list.'] };
   return { ok: true, problems: [], from: r.from, to: r.to, label: label };
 }
 /** Calendar quarters for the VAT return picker: the current one and the three before it, newest first. */
@@ -2537,8 +2596,8 @@ function checkImageFile(file) {
   ext = ext ? ext.toLowerCase() : '';
   var okExt = ext === 'jpg' || ext === 'jpeg' || ext === 'png';
   var okType = file.type === 'image/jpeg' || file.type === 'image/png';
-  if (!okExt || (file.type && !okType)) out.push('Save ' + name + ' as a .jpg or .png picture and add it again.');
-  else if (file.size > IMAGE_MAX_BYTES) out.push('Make ' + name + ' 2 MB or smaller and add it again.');
+  if (!okExt || (file.type && !okType)) out.push('Select ' + name + ' again as a .jpg or .png picture.');
+  else if (file.size > IMAGE_MAX_BYTES) out.push('Select a picture of 2 MB or smaller instead of ' + name + '.');
   else if (!(file.size > 0)) out.push('Select the picture ' + name + ' again, because the file is empty.');
   return out;
 }
@@ -2593,36 +2652,36 @@ function checkPriceList(text, categories, files) {
     var before = problems.length, imageName = imgIdx >= 0 && r.cells[imgIdx] !== undefined ? String(r.cells[imgIdx]).trim() : '';
     if (imageName) {
       var f = byName[imageName.toLowerCase()];
-      if (!f) add(ln, 'Line ' + ln + ': add the image file ' + imageName + ' with Add product images, or clear the Image cell.', 'image');
+      if (!f) add(ln, 'Line ' + ln + ': select the image file ' + imageName + ' with Add product images, or clear the Image cell.', 'image');
       else { used[imageName.toLowerCase()] = true; checkImageFile(f).forEach(function (m) { add(ln, 'Line ' + ln + ': ' + m, 'image'); }); }
     }
-    if (!code) add(ln, 'Line ' + ln + ': give the product a code.', 'code');
+    if (!code) add(ln, 'Line ' + ln + ': enter the product code.', 'code');
     else {
-      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': use letters, numbers and hyphens only in the code, with no spaces.', 'characters');
+      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': enter a code with letters, numbers and hyphens only, and no spaces.', 'characters');
       var key = code.toUpperCase();
-      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': keep one line for the code ' + code + ', which is also on line ' + seen[key] + '.', 'code');
+      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': enter the code ' + code + ' once. It is also on line ' + seen[key] + '.', 'code');
       else seen[key] = ln;
     }
-    if (!name) add(ln, 'Line ' + ln + ': type a name for ' + (code || 'this product') + '.', 'name');
+    if (!name) add(ln, 'Line ' + ln + ': enter a name for ' + (code || 'this product') + '.', 'name');
     [['name', name], ['size', size], ['colour', colour]].forEach(function (p) {
       if (p[1] && !SAFE_TEXT.test(p[1])) {
         var bad = p[1].split('').filter(function (c) { return !SAFE_TEXT.test(c); })[0];
-        add(ln, 'Line ' + ln + ': remove the unsupported character from the ' + p[0] + ' (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
+        add(ln, 'Line ' + ln + ': enter the ' + p[0] + ' without the unsupported character (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
       }
     });
     if (categories.indexOf(cat) < 0) add(ln, 'Line ' + ln + ': select a category from ' + categories.join(', ') + '.', 'category');
     var price = toPence(priceText);
-    if (priceText === '') add(ln, 'Line ' + ln + ': type the unit price before VAT, like 4.50.', 'price');
-    else if (price === null) add(ln, 'Line ' + ln + ': type the unit price like 4.50.', 'price');
-    else if (price <= 0) add(ln, 'Line ' + ln + ': type a unit price above zero.', 'price');
+    if (priceText === '') add(ln, 'Line ' + ln + ': enter the unit price before VAT, like 4.50.', 'price');
+    else if (price === null) add(ln, 'Line ' + ln + ': enter the unit price like 4.50.', 'price');
+    else if (price <= 0) add(ln, 'Line ' + ln + ': enter a unit price above zero.', 'price');
     var rate = rateText === '' ? null : Number(rateText.replace(/%$/, ''));
-    if (rateText === '') add(ln, 'Line ' + ln + ': type the VAT rate like 20, 5 or 0.', 'vat');
-    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': type a VAT rate between 0 and 100, like 20, 5 or 0.', 'vat');
+    if (rateText === '') add(ln, 'Line ' + ln + ': enter the VAT rate like 20, 5 or 0.', 'vat');
+    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': enter a VAT rate between 0 and 100, like 20, 5 or 0.', 'vat');
     if (problems.length === before) rows.push({ sku: code.toUpperCase(), name: name, category: cat, size: size, colour: colour, pricePence: price, vatRate: rate, image: imageName });
   });
-  if (!grid.slice(1).length) add(0, 'Add at least one product line to the price list.');
+  if (!grid.slice(1).length) add(0, 'Enter at least one product line to the price list.');
   files.forEach(function (f) {
-    if (!used[String(f.name).toLowerCase()]) add(0, 'Put the exact file name ' + f.name + ' in the Image column, or remove it from the added images.', 'image');
+    if (!used[String(f.name).toLowerCase()]) add(0, 'Enter the exact file name ' + f.name + ' in the Image column, or remove it from the added images.', 'image');
   });
   return { rows: rows, problems: problems, ok: problems.length === 0, hasImages: imgIdx >= 0 || files.length > 0 };
 }
@@ -2665,8 +2724,8 @@ var ROLE_DEFS = {
   },
   accountant: {
     label: 'Accountant',
-    sees: 'Reports and the month-end pack. Read only.',
-    does: 'Reviews figures and locks the month.',
+    sees: 'Reports and the month-end pack.',
+    does: 'Reviews the reports and locks the month.',
     tabs: ['cash', 'salesby', 'ageing', 'vat', 'pack'],
     actions: ['viewReports', 'downloadPack', 'emailPack', 'reviewPack']
   }
@@ -2715,11 +2774,11 @@ function ownersLeft(users, exceptEmail) {
 /** Checks for the Invite form. Returns a list of problems, each one a plain sentence that says what to do. */
 function checkInvite(users, inv) {
   var p = [], name = String(inv.name || '').trim(), email = String(inv.email || '').trim();
-  if (!name) p.push('Type the person\'s name.');
-  if (!email) p.push('Type their Google account email.');
-  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) p.push('Type the email like name@example.com.');
+  if (!name) p.push('Enter the person\'s name.');
+  if (!email) p.push('Enter their Google account email.');
+  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) p.push('Enter the email like name@example.com.');
   else if (findUser(users, email)) p.push('Change the role of ' + email + ', who is already on the list.');
-  if (!rolesOf(inv.role).length) p.push('Tick at least one of Owner, Accounts clerk or Accountant.');
+  if (!rolesOf(inv.role).length) p.push('Select at least one of Owner, Accounts clerk or Accountant.');
   return p;
 }
 function inviteUser(users, inv, today) {
@@ -2731,14 +2790,14 @@ function inviteUser(users, inv, today) {
 function changeRole(users, email, role) {
   var u = findUser(users, email);
   if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
-  if (!rolesOf(role).length) return { ok: false, problems: ['Tick at least one role.'], users: users };
-  if (hasRole(u, 'owner') && !hasRole(role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Make someone else an Owner first.'], users: users };
+  if (!rolesOf(role).length) return { ok: false, problems: ['Select at least one role.'], users: users };
+  if (hasRole(u, 'owner') && !hasRole(role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Select another person as an Owner first.'], users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: rolesText(role), status: x.status, lastActive: x.lastActive } : x; }) };
 }
 function removeUser(users, email) {
   var u = findUser(users, email);
   if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
-  if (hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Make someone else an Owner first.'], users: users };
+  if (hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Select another person as an Owner first.'], users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: x.role, status: 'Removed', lastActive: x.lastActive } : x; }) };
 }
 /** Edit a person: name, email and roles. The same checks as adding a person. */
@@ -2746,7 +2805,7 @@ function updateUser(users, email, input) {
   var u = findUser(users, email);
   if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
   var others = users.filter(function (x) { return x !== u; }), p = checkInvite(others, input);
-  if (!p.length && hasRole(u, 'owner') && !hasRole(input.role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) p.push('Make someone else an Owner first.');
+  if (!p.length && hasRole(u, 'owner') && !hasRole(input.role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) p.push('Select another person as an Owner first.');
   if (p.length) return { ok: false, problems: p, users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: String(input.name).trim(), email: String(input.email).trim(), role: rolesText(input.role), status: x.status, lastActive: x.lastActive } : x; }) };
 }
@@ -2759,7 +2818,7 @@ function restoreUser(users, email) {
 
 </script>
 <script>
-var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0001","number":"QUO-2026-0001","clientId":"C06","date":"2026-08-07","validUntil":"2026-09-06","status":"Accepted","sentAt":"2026-08-07","sentBy":"Sam Moss","decidedAt":"2026-08-12","lines":[{"sku":"RB-SATIN-10-RED","qty":"600"},{"sku":"TP-TISSUE-50-WHT","qty":"180"}],"order":"ORD-2026-0001"},{"id":"QUO-2026-0002","number":"QUO-2026-0002","clientId":"C01","date":"2026-10-27","validUntil":"2026-11-26","status":"Accepted","sentAt":"2026-10-27","sentBy":"Sam Moss","decidedAt":"2026-11-01","lines":[{"sku":"BX-KRAFT-M-NAT","qty":"600"},{"sku":"RB-SATIN-10-RED","qty":"120"},{"sku":"BG-PAPER-S-NAT","qty":"450"}],"order":"ORD-2026-0004"},{"id":"QUO-2026-0003","number":"QUO-2026-0003","clientId":"C04","date":"2026-11-12","validUntil":"2026-12-12","status":"Accepted","sentAt":"2026-11-12","sentBy":"Sam Moss","decidedAt":"2026-11-17","lines":[{"sku":"BG-PAPER-M-WHT","qty":"1500"},{"sku":"CR-TWINE-100-NAT","qty":"240"}],"order":"ORD-2026-0007"},{"id":"QUO-2026-0005","number":"QUO-2026-0005","clientId":"C02","date":"2026-11-30","validUntil":"2026-12-30","status":"Accepted","sentAt":"2026-11-30","sentBy":"Sam Moss","decidedAt":"2026-12-05","lines":[{"sku":"BX-GIFT-S-WHT","qty":"750"},{"sku":"RB-SATIN-10-IVY","qty":"150"}],"order":"ORD-2026-0011"},{"id":"QUO-2026-0007","clientId":"C01","date":"2026-12-07","validUntil":"2027-01-06","status":"Sent","sentAt":"2026-12-07","sentBy":"Sam Moss","lines":[{"sku":"BX-KRAFT-M-NAT","qty":"300"},{"sku":"RB-SATIN-10-RED","qty":"60"}],"number":"QUO-2026-0007","order":""},{"id":"QUO-2026-0004","clientId":"C03","date":"2026-11-20","validUntil":"2026-12-10","status":"Sent","sentAt":"2026-11-20","sentBy":"Sam Moss","lines":[{"sku":"BX-GIFT-M-BLK","qty":"150"}],"number":"QUO-2026-0004","order":""},{"id":"QUO-2026-0008","clientId":"C05","date":"2026-12-10","validUntil":"2027-01-09","status":"Accepted","sentAt":"2026-12-10","sentBy":"Sam Moss","decidedAt":"2026-12-12","lines":[{"sku":"BG-PAPER-S-NAT","qty":"800"},{"sku":"TP-TISSUE-50-WHT","qty":"100"}],"number":"QUO-2026-0008","order":""},{"id":"QD-1","clientId":"C06","date":"2026-12-14","validUntil":"2027-01-13","status":"Draft","lines":[{"sku":"RB-SATIN-10-RED","qty":"250"}],"number":"","order":""},{"id":"QUO-2026-0006","clientId":"C04","date":"2026-12-01","validUntil":"2026-12-31","status":"Declined","sentAt":"2026-12-01","sentBy":"Sam Moss","decidedAt":"2026-12-08","lines":[{"sku":"BX-KRAFT-S-NAT","qty":"600"}],"number":"QUO-2026-0006","order":""}],"orders":[{"date":"2026-08-13","clientId":"C06","client":{"id":"C06","name":"Pacific Parcel Studio"},"quote":"QUO-2026-0001","lines":[{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":600},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":180}],"cancelled":null,"hist":[],"number":"ORD-2026-0001"},{"date":"2026-09-28","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"quote":"","lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":1200},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":1500}],"cancelled":null,"hist":[],"number":"ORD-2026-0002"},{"date":"2026-11-01","clientId":"C06","client":{"id":"C06","name":"Pacific Parcel Studio"},"quote":"","lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag, Natural","qty":750},{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets, Sage","qty":240}],"cancelled":null,"hist":[],"number":"ORD-2026-0003"},{"date":"2026-11-02","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"quote":"QUO-2026-0002","lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":600},{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":120},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":450}],"cancelled":null,"hist":[],"number":"ORD-2026-0004"},{"date":"2026-11-04","clientId":"C02","client":{"id":"C02","name":"Marlow Craft Co"},"quote":"","lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":450},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":60}],"cancelled":null,"hist":[],"number":"ORD-2026-0005"},{"date":"2026-11-13","clientId":"C05","client":{"id":"C05","name":"Hartley and Finch Papeterie"},"quote":"","lines":[{"sku":"BX-KRAFT-L-NAT","description":"Postal box, kraft, large, Natural","qty":900},{"sku":"RB-JUTE-15-NAT","description":"Jute ribbon, 20 m roll, Natural","qty":180},{"sku":"CR-GUIDE-A5","description":"Gift wrapping guide booklet, Mixed","qty":150}],"cancelled":null,"hist":[],"number":"ORD-2026-0006"},{"date":"2026-11-18","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"quote":"QUO-2026-0003","lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":1500},{"sku":"CR-TWINE-100-NAT","description":"Cotton twine ball, 100 m, Natural","qty":240}],"cancelled":null,"hist":[],"number":"ORD-2026-0007"},{"date":"2026-11-26","clientId":"C03","client":{"id":"C03","name":"Quayside Studio"},"quote":"","lines":[{"sku":"BX-GIFT-M-BLK","description":"Gift box with lid, medium, Black","qty":360},{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":90}],"cancelled":null,"hist":[],"number":"ORD-2026-0008"},{"date":"2026-11-27","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"quote":"","lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":900},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":75}],"cancelled":null,"hist":[],"number":"ORD-2026-0009"},{"date":"2026-12-06","clientId":"C02","client":{"id":"C02","name":"Marlow Craft Co"},"quote":"QUO-2026-0005","lines":[{"sku":"BX-GIFT-S-WHT","description":"Gift box with lid, small, White","qty":750},{"sku":"RB-SATIN-10-IVY","description":"Satin ribbon, 25 m roll, Ivory","qty":150}],"cancelled":null,"hist":[],"number":"ORD-2026-0011"},{"date":"2026-12-08","clientId":"C03","client":{"id":"C03","name":"Quayside Studio"},"quote":"","lines":[{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":60}],"cancelled":null,"hist":[],"number":"ORD-2026-0012"},{"date":"2026-12-09","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"quote":"","lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":600}],"cancelled":null,"hist":[],"number":"ORD-2026-0013"},{"date":"2026-12-12","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"quote":"","lines":[{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets, Sage","qty":120}],"cancelled":null,"hist":[],"number":"ORD-2026-0014"},{"date":"2026-11-30","clientId":"C05","client":{"id":"C05","name":"Hartley and Finch Papeterie"},"quote":"","lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag, Natural","qty":100}],"cancelled":{"date":"2026-12-02","by":"Sam Moss","reason":"Customer changed their mind"},"hist":[],"number":"ORD-2026-0010"}],"deliveries":[{"date":"2026-08-17","clientId":"C06","client":{"id":"C06","name":"Pacific Parcel Studio"},"lines":[{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":600},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":180}],"status":"Delivered","deliveredDate":"2026-08-18","receivedBy":"Goods in","invoice":"INV-2026-0001","hist":[],"number":"DN-2026-0001","order":"ORD-2026-0001"},{"date":"2026-10-02","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":1200},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":1500}],"status":"Delivered","deliveredDate":"2026-10-03","receivedBy":"Goods in","invoice":"INV-2026-0002","hist":[],"number":"DN-2026-0002","order":"ORD-2026-0002"},{"date":"2026-11-05","clientId":"C06","client":{"id":"C06","name":"Pacific Parcel Studio"},"lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag, Natural","qty":750},{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets, Sage","qty":240}],"status":"Delivered","deliveredDate":"2026-11-06","receivedBy":"Goods in","invoice":"INV-2026-0003","hist":[],"number":"DN-2026-0003","order":"ORD-2026-0003"},{"date":"2026-11-06","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":600},{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":120},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":450}],"status":"Delivered","deliveredDate":"2026-11-07","receivedBy":"Goods in","invoice":"INV-2026-0004","hist":[],"number":"DN-2026-0004","order":"ORD-2026-0004"},{"date":"2026-11-08","clientId":"C02","client":{"id":"C02","name":"Marlow Craft Co"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":450},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":60}],"status":"Delivered","deliveredDate":"2026-11-09","receivedBy":"Goods in","invoice":"INV-2026-0005","hist":[],"number":"DN-2026-0005","order":"ORD-2026-0005"},{"date":"2026-11-17","clientId":"C05","client":{"id":"C05","name":"Hartley and Finch Papeterie"},"lines":[{"sku":"BX-KRAFT-L-NAT","description":"Postal box, kraft, large, Natural","qty":900},{"sku":"RB-JUTE-15-NAT","description":"Jute ribbon, 20 m roll, Natural","qty":180},{"sku":"CR-GUIDE-A5","description":"Gift wrapping guide booklet, Mixed","qty":150}],"status":"Delivered","deliveredDate":"2026-11-18","receivedBy":"Goods in","invoice":"INV-2026-0006","hist":[],"number":"DN-2026-0006","order":"ORD-2026-0006"},{"date":"2026-11-22","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":1500},{"sku":"CR-TWINE-100-NAT","description":"Cotton twine ball, 100 m, Natural","qty":240}],"status":"Delivered","deliveredDate":"2026-11-23","receivedBy":"Goods in","invoice":"INV-2026-0007","hist":[],"number":"DN-2026-0007","order":"ORD-2026-0007"},{"date":"2026-11-30","clientId":"C03","client":{"id":"C03","name":"Quayside Studio"},"lines":[{"sku":"BX-GIFT-M-BLK","description":"Gift box with lid, medium, Black","qty":360},{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":90}],"status":"Delivered","deliveredDate":"2026-12-01","receivedBy":"Goods in","invoice":"INV-2026-0008","hist":[],"number":"DN-2026-0008","order":"ORD-2026-0008"},{"date":"2026-12-01","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":900},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":75}],"status":"Delivered","deliveredDate":"2026-12-02","receivedBy":"Goods in","invoice":"INV-2026-0009","hist":[],"number":"DN-2026-0009","order":"ORD-2026-0009"},{"date":"2026-12-10","clientId":"C02","client":{"id":"C02","name":"Marlow Craft Co"},"lines":[{"sku":"BX-GIFT-S-WHT","description":"Gift box with lid, small, White","qty":750},{"sku":"RB-SATIN-10-IVY","description":"Satin ribbon, 25 m roll, Ivory","qty":150}],"status":"Delivered","deliveredDate":"2026-12-11","receivedBy":"Goods in","invoice":"INV-2026-0010","hist":[],"number":"DN-2026-0010","order":"ORD-2026-0011"},{"date":"2026-12-10","clientId":"C03","client":{"id":"C03","name":"Quayside Studio"},"lines":[{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":60}],"status":"Delivered","deliveredDate":"2026-12-11","receivedBy":"Ruth Penhale","invoice":"","hist":[],"number":"DN-2026-0011","order":"ORD-2026-0012"},{"date":"2026-12-12","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":300}],"status":"Delivered","deliveredDate":"2026-12-12","receivedBy":"Mina Harlow","invoice":"","hist":[],"number":"DN-2026-0012","order":"ORD-2026-0013"},{"date":"2026-12-14","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":100}],"status":"Ready to despatch","deliveredDate":"","receivedBy":"","invoice":"","hist":[],"number":"DN-2026-0013","order":"ORD-2026-0013"}],"products":[{"sku":"BX-KRAFT-S-NAT","name":"Postal box, kraft, small","colour":"Natural","pricePence":62,"vatRate":20,"category":"Boxes","size":"20 x 15 x 8 cm","image":"assets/products/BX-KRAFT-S-NAT.jpg"},{"sku":"BX-KRAFT-M-NAT","name":"Postal box, kraft, medium","colour":"Natural","pricePence":94,"vatRate":20,"category":"Boxes","size":"30 x 22 x 10 cm","image":"assets/products/BX-KRAFT-M-NAT.jpg"},{"sku":"BX-KRAFT-L-NAT","name":"Postal box, kraft, large","colour":"Natural","pricePence":138,"vatRate":20,"category":"Boxes","size":"40 x 30 x 12 cm","image":"assets/products/BX-KRAFT-L-NAT.jpg"},{"sku":"BX-GIFT-S-WHT","name":"Gift box with lid, small","colour":"White","pricePence":110,"vatRate":20,"category":"Boxes","size":"15 x 15 x 6 cm","image":"assets/products/BX-GIFT-S-WHT.jpg"},{"sku":"BX-GIFT-M-BLK","name":"Gift box with lid, medium","colour":"Black","pricePence":155,"vatRate":20,"category":"Boxes","size":"25 x 18 x 8 cm","image":"assets/products/BX-GIFT-M-BLK.jpg"},{"sku":"BG-PAPER-S-NAT","name":"Paper bag with handles, small","colour":"Natural","pricePence":21,"vatRate":20,"category":"Bags","size":"18 x 8 x 22 cm","image":"assets/products/BG-PAPER-S-NAT.jpg"},{"sku":"BG-PAPER-M-WHT","name":"Paper bag with handles, medium","colour":"White","pricePence":29,"vatRate":20,"category":"Bags","size":"26 x 11 x 32 cm","image":"assets/products/BG-PAPER-M-WHT.jpg"},{"sku":"BG-COTTON-M-NAT","name":"Cotton tote bag","colour":"Natural","pricePence":240,"vatRate":20,"category":"Bags","size":"38 x 42 cm","image":"assets/products/BG-COTTON-M-NAT.jpg"},{"sku":"RB-SATIN-10-RED","name":"Satin ribbon, 25 m roll","colour":"Red","pricePence":285,"vatRate":20,"category":"Ribbon","size":"10 mm","image":"assets/products/RB-SATIN-10-RED.jpg"},{"sku":"RB-SATIN-10-IVY","name":"Satin ribbon, 25 m roll","colour":"Ivory","pricePence":285,"vatRate":20,"category":"Ribbon","size":"10 mm","image":"assets/products/RB-SATIN-10-IVY.jpg"},{"sku":"RB-JUTE-15-NAT","name":"Jute ribbon, 20 m roll","colour":"Natural","pricePence":310,"vatRate":20,"category":"Ribbon","size":"15 mm","image":"assets/products/RB-JUTE-15-NAT.jpg"},{"sku":"TP-TISSUE-50-WHT","name":"Tissue paper, 50 sheets","colour":"White","pricePence":390,"vatRate":20,"category":"Paper","size":"50 x 75 cm","image":""},{"sku":"TP-TISSUE-50-SAG","name":"Tissue paper, 50 sheets","colour":"Sage","pricePence":420,"vatRate":20,"category":"Paper","size":"50 x 75 cm","image":""},{"sku":"LB-ROUND-30-GLD","name":"Round labels, roll of 250","colour":"Gold","pricePence":475,"vatRate":20,"category":"Labels","size":"30 mm","image":"assets/products/LB-ROUND-30-GLD.jpg"},{"sku":"CR-TWINE-100-NAT","name":"Cotton twine ball, 100 m","colour":"Natural","pricePence":120,"vatRate":5,"category":"Craft","size":"100 m","image":""},{"sku":"CR-GUIDE-A5","name":"Gift wrapping guide booklet","colour":"Mixed","pricePence":350,"vatRate":0,"category":"Craft","size":"A5","image":""}],"parties":[{"id":"C01","type":"Customer","name":"Aldwick Gifts","contact":"Mina Harlow","email":"mina.harlow@example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Customers > Aldwick Gifts","address":"12 Harbour Row|Westmere|WM4 2LP"},{"id":"C02","type":"Customer","name":"Marlow Craft Co","contact":"Joss Tarn","email":"joss.tarn@example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Customers > Marlow Craft Co","address":"Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT"},{"id":"C03","type":"Customer","name":"Quayside Studio","contact":"Ruth Penhale","email":"ruth.penhale@example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Customers > Quayside Studio","address":"5 Quayside Walk|Stanmouth|SM1 3DE"},{"id":"C04","type":"Customer","name":"Tern Hill Stationers","contact":"Abel Crane","email":"abel.crane@example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Customers > Tern Hill Stationers","address":"28 High Street|Tern Hill|TH2 6QA"},{"id":"C05","type":"Customer","name":"Hartley and Finch Papeterie","contact":"Ilse Brandt","email":"ilse.brandt@example.com","terms":"30 days","country":"Germany","drive":"Drive > Customers > Hartley and Finch Papeterie","address":"Lindenstrasse 14|20459 Hartburg"},{"id":"C06","type":"Customer","name":"Pacific Parcel Studio","contact":"Noor Vance","email":"noor.vance@example.com","terms":"45 days","country":"United States","drive":"Drive > Customers > Pacific Parcel Studio","address":"400 Cedar Wharf Road|Port Harlow, CA 90000"},{"id":"C07","type":"Customer","name":"Birchwell Gifts","contact":"Tamsin Rook","email":"tamsin.rook@example.com","terms":"30 days","country":"","drive":"Drive > Customers > Birchwell Gifts","address":"2 Birchwell Court|Ashby Green|AG5 1ZZ"},{"id":"S01","type":"Supplier","name":"Pennine Board Mills","contact":"Orla Finch","email":"accounts@pennine-board.example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Suppliers > Pennine Board Mills","address":"Board Mill Lane|Pennine Vale|PV2 8XE"},{"id":"S02","type":"Supplier","name":"Corrie Ribbon Works","contact":"Davy Lowe","email":"accounts@corrie-ribbon.example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Suppliers > Corrie Ribbon Works","address":"4 Rope Walk|Corrie Bridge|CB1 4NN"},{"id":"S03","type":"Supplier","name":"Harbour Print and Label","contact":"Sunil Ward","email":"accounts@harbour-print.example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Suppliers > Harbour Print and Label","address":"Unit 9, Harbour Estate|Hexford|HX6 2FD"},{"id":"S04","type":"Supplier","name":"Delaney Adhesives","contact":"Greta Moss","email":"accounts@delaney-glue.example.com","terms":"30 days","country":"Netherlands","drive":"Drive > Suppliers > Delaney Adhesives","address":"Industrieweg 22|3500 Delaney Stad"}],"users":[{"name":"Hannah Linden","email":"hannah.linden@example.com","role":"owner","status":"Active","lastActive":"2026-12-14"},{"name":"Sam Moss","email":"sam.moss@example.com","role":"clerk","status":"Active","lastActive":"2026-12-13"},{"name":"R. Patel","email":"r.patel@example.com","role":"accountant","status":"Active","lastActive":"2026-12-02"},{"name":"Jo Reeve","email":"jo.reeve@example.com","role":"clerk","status":"Removed","lastActive":"2026-10-21"},{"name":"Priya Nair","email":"priya.nair@example.com","role":"clerk, accountant","status":"Active","lastActive":"2026-12-09"}],"invoices":[{"number":"INV-2026-0001","docType":"Export invoice","issueDate":"2026-08-19","dueDate":"2026-10-03","terms":"45 days","client":{"id":"C06","name":"Pacific Parcel Studio","email":"noor.vance@example.com","country":"United States","address":"400 Cedar Wharf Road|Port Harlow, CA 90000"},"lines":[{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":600,"unitPence":285,"ratePct":0,"net":171000,"vat":0,"gross":171000},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":180,"unitPence":390,"ratePct":0,"net":70200,"vat":0,"gross":70200}],"totals":{"net":241200,"vat":0,"gross":241200},"vatSummary":[{"ratePct":0,"net":241200,"vat":0}],"cashDiscount":null,"sentAt":"2026-08-19","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-08-19","reasons":[]},"order":"ORD-2026-0001","dn":"DN-2026-0001"},{"number":"INV-2026-0002","docType":"VAT invoice","issueDate":"2026-10-04","dueDate":"2026-11-03","terms":"30 days","client":{"id":"C04","name":"Tern Hill Stationers","email":"abel.crane@example.com","country":"United Kingdom","address":"28 High Street|Tern Hill|TH2 6QA"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":1200,"unitPence":62,"ratePct":20,"net":74400,"vat":14880,"gross":89280},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":1500,"unitPence":21,"ratePct":20,"net":31500,"vat":6300,"gross":37800}],"totals":{"net":105900,"vat":21180,"gross":127080},"vatSummary":[{"ratePct":20,"net":105900,"vat":21180}],"cashDiscount":null,"sentAt":"2026-10-04","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-10-04","reasons":[]},"order":"ORD-2026-0002","dn":"DN-2026-0002"},{"number":"INV-2026-0003","docType":"Export invoice","issueDate":"2026-11-07","dueDate":"2026-12-22","terms":"45 days","client":{"id":"C06","name":"Pacific Parcel Studio","email":"noor.vance@example.com","country":"United States","address":"400 Cedar Wharf Road|Port Harlow, CA 90000"},"lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag, Natural","qty":750,"unitPence":240,"ratePct":0,"net":180000,"vat":0,"gross":180000},{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets, Sage","qty":240,"unitPence":420,"ratePct":0,"net":100800,"vat":0,"gross":100800}],"totals":{"net":280800,"vat":0,"gross":280800},"vatSummary":[{"ratePct":0,"net":280800,"vat":0}],"cashDiscount":null,"sentAt":"2026-11-07","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-07","reasons":[]},"order":"ORD-2026-0003","dn":"DN-2026-0003"},{"number":"INV-2026-0004","docType":"VAT invoice","issueDate":"2026-11-08","dueDate":"2026-12-08","terms":"30 days","client":{"id":"C01","name":"Aldwick Gifts","email":"mina.harlow@example.com","country":"United Kingdom","address":"12 Harbour Row|Westmere|WM4 2LP"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":600,"unitPence":94,"ratePct":20,"net":56400,"vat":11280,"gross":67680},{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":120,"unitPence":285,"ratePct":20,"net":34200,"vat":6840,"gross":41040},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":450,"unitPence":21,"ratePct":20,"net":9450,"vat":1890,"gross":11340}],"totals":{"net":100050,"vat":20010,"gross":120060},"vatSummary":[{"ratePct":20,"net":100050,"vat":20010}],"cashDiscount":null,"sentAt":"2026-11-08","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-08","reasons":[]},"order":"ORD-2026-0004","dn":"DN-2026-0004"},{"number":"INV-2026-0005","docType":"VAT invoice","issueDate":"2026-11-10","dueDate":"2026-11-24","terms":"14 days","client":{"id":"C02","name":"Marlow Craft Co","email":"joss.tarn@example.com","country":"United Kingdom","address":"Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":450,"unitPence":94,"ratePct":20,"net":42300,"vat":8460,"gross":50760},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":60,"unitPence":390,"ratePct":20,"net":23400,"vat":4680,"gross":28080}],"totals":{"net":65700,"vat":13140,"gross":78840},"vatSummary":[{"ratePct":20,"net":65700,"vat":13140}],"cashDiscount":null,"sentAt":"2026-11-10","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-10","reasons":[]},"order":"ORD-2026-0005","dn":"DN-2026-0005"},{"number":"INV-2026-0006","docType":"Export invoice","issueDate":"2026-11-19","dueDate":"2026-12-19","terms":"30 days","client":{"id":"C05","name":"Hartley and Finch Papeterie","email":"ilse.brandt@example.com","country":"Germany","address":"Lindenstrasse 14|20459 Hartburg"},"lines":[{"sku":"BX-KRAFT-L-NAT","description":"Postal box, kraft, large, Natural","qty":900,"unitPence":138,"ratePct":0,"net":124200,"vat":0,"gross":124200},{"sku":"RB-JUTE-15-NAT","description":"Jute ribbon, 20 m roll, Natural","qty":180,"unitPence":310,"ratePct":0,"net":55800,"vat":0,"gross":55800},{"sku":"CR-GUIDE-A5","description":"Gift wrapping guide booklet, Mixed","qty":150,"unitPence":350,"ratePct":0,"net":52500,"vat":0,"gross":52500}],"totals":{"net":232500,"vat":0,"gross":232500},"vatSummary":[{"ratePct":0,"net":232500,"vat":0}],"cashDiscount":null,"sentAt":"2026-11-19","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-19","reasons":[]},"order":"ORD-2026-0006","dn":"DN-2026-0006"},{"number":"INV-2026-0007","docType":"VAT invoice","issueDate":"2026-11-24","dueDate":"2026-12-24","terms":"30 days","client":{"id":"C04","name":"Tern Hill Stationers","email":"abel.crane@example.com","country":"United Kingdom","address":"28 High Street|Tern Hill|TH2 6QA"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":1500,"unitPence":29,"ratePct":20,"net":43500,"vat":8700,"gross":52200},{"sku":"CR-TWINE-100-NAT","description":"Cotton twine ball, 100 m, Natural","qty":240,"unitPence":120,"ratePct":5,"net":28800,"vat":1440,"gross":30240}],"totals":{"net":72300,"vat":10140,"gross":82440},"vatSummary":[{"ratePct":20,"net":43500,"vat":8700},{"ratePct":5,"net":28800,"vat":1440}],"cashDiscount":null,"sentAt":"2026-11-24","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-24","reasons":[]},"order":"ORD-2026-0007","dn":"DN-2026-0007"},{"number":"INV-2026-0008","docType":"VAT invoice","issueDate":"2026-12-02","dueDate":"2026-12-16","terms":"14 days","client":{"id":"C03","name":"Quayside Studio","email":"ruth.penhale@example.com","country":"United Kingdom","address":"5 Quayside Walk|Stanmouth|SM1 3DE"},"lines":[{"sku":"BX-GIFT-M-BLK","description":"Gift box with lid, medium, Black","qty":360,"unitPence":155,"ratePct":20,"net":55800,"vat":11160,"gross":66960},{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":90,"unitPence":475,"ratePct":20,"net":42750,"vat":8550,"gross":51300}],"totals":{"net":98550,"vat":19710,"gross":118260},"vatSummary":[{"ratePct":20,"net":98550,"vat":19710}],"cashDiscount":null,"sentAt":"2026-12-02","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-12-02","reasons":[]},"order":"ORD-2026-0008","dn":"DN-2026-0008"},{"number":"INV-2026-0009","docType":"VAT invoice","issueDate":"2026-12-03","dueDate":"2027-01-02","terms":"30 days","client":{"id":"C01","name":"Aldwick Gifts","email":"mina.harlow@example.com","country":"United Kingdom","address":"12 Harbour Row|Westmere|WM4 2LP"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":900,"unitPence":62,"ratePct":20,"net":55800,"vat":11160,"gross":66960},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":75,"unitPence":390,"ratePct":20,"net":29250,"vat":5850,"gross":35100}],"totals":{"net":85050,"vat":17010,"gross":102060},"vatSummary":[{"ratePct":20,"net":85050,"vat":17010}],"cashDiscount":null,"sentAt":"2026-12-03","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-12-03","reasons":[]},"order":"ORD-2026-0009","dn":"DN-2026-0009"},{"number":"INV-2026-0010","docType":"VAT invoice","issueDate":"2026-12-12","dueDate":"2026-12-26","terms":"14 days","client":{"id":"C02","name":"Marlow Craft Co","email":"joss.tarn@example.com","country":"United Kingdom","address":"Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT"},"lines":[{"sku":"BX-GIFT-S-WHT","description":"Gift box with lid, small, White","qty":750,"unitPence":110,"ratePct":20,"net":82500,"vat":16500,"gross":99000},{"sku":"RB-SATIN-10-IVY","description":"Satin ribbon, 25 m roll, Ivory","qty":150,"unitPence":285,"ratePct":20,"net":42750,"vat":8550,"gross":51300}],"totals":{"net":125250,"vat":25050,"gross":150300},"vatSummary":[{"ratePct":20,"net":125250,"vat":25050}],"cashDiscount":null,"approval":{"status":"Approved","by":"Hannah Linden","date":"2026-12-12","reasons":[]},"order":"ORD-2026-0011","dn":"DN-2026-0010"}],"payments":[{"id":"PAY-2026-0001","invoice":"INV-2026-0002","date":"2026-10-31","amountPence":50000,"method":"Bank transfer"},{"id":"PAY-2026-0002","invoice":"INV-2026-0005","date":"2026-11-21","amountPence":78840,"method":"Bank transfer"}],"bills":[{"id":"SI01","supplier":"Pennine Board Mills","ref":"PBM-8841","amountPence":118400,"due":"2026-12-11","date":"2026-11-11","vatPence":19733,"check":false,"paid":false,"note":""},{"id":"SI02","supplier":"Corrie Ribbon Works","ref":"CRW-2207","amountPence":31250,"due":"2026-12-15","date":"2026-11-15","vatPence":5208,"check":true,"paid":false,"note":"Total was blurred on the scan"},{"id":"SI03","supplier":"Harbour Print and Label","ref":"HPL-5530","amountPence":46800,"due":"2026-12-17","date":"2026-12-03","vatPence":7800,"check":false,"paid":false,"note":""},{"id":"SI04","supplier":"Pennine Board Mills","ref":"PBM-8902","amountPence":193020,"due":"2026-12-20","date":"2026-11-20","vatPence":32170,"check":false,"paid":false,"note":""},{"id":"SI05","supplier":"Delaney Adhesives","ref":"DA-3119","amountPence":27690,"due":"2026-12-22","date":"2026-11-22","vatPence":0,"check":true,"paid":false,"note":"Due date digits were faint"},{"id":"SI06","supplier":"Corrie Ribbon Works","ref":"CRW-2231","amountPence":54000,"due":"2026-12-25","date":"2026-11-25","vatPence":9000,"check":false,"paid":false,"note":""},{"id":"SI07","supplier":"Harbour Print and Label","ref":"HPL-5588","amountPence":39500,"due":"2027-01-04","date":"2026-12-21","vatPence":6583,"check":false,"paid":false,"note":""},{"id":"SI08","supplier":"Pennine Board Mills","ref":"PBM-8790","amountPence":86000,"due":"2026-11-29","date":"2026-10-30","vatPence":14333,"check":false,"paid":true,"note":""}],"samples":{"errors":"Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image\nBX-MAILER-S-WHT,Mailer box small,Boxes,18 x 12 x 5 cm,White,0.85,20,BX-MAILER-S-WHT.jpg\nBX-MAILER-S-WHT,Mailer box small (repeat),Boxes,18 x 12 x 5 cm,White,0.85,20,\nBG-KRAFT-L-NAT,Kraft paper bag large,Bags,32 x 14 x 42 cm,Natural,0.00,20,\nRB-GROSS-25-BLU,Grosgrain ribbon 25 m,Ribbon,25 mm,Blue,3.40,,\nGF-CARD-A6,Gift card pack,Cards,A6,Mixed,2.10,20,\nTP-SILK-50-PNK,Silk paper <pink>,Paper,50 x 75 cm,Pink,4.60,20,\n","clean":"Product code,Name,Category,Size,Colour,Unit price,VAT rate\nBX-MAILER-S-WHT,Mailer box small,Boxes,18 x 12 x 5 cm,White,0.85,20\nBG-KRAFT-L-NAT,Kraft paper bag large,Bags,32 x 14 x 42 cm,Natural,0.34,20\nRB-GROSS-25-BLU,Grosgrain ribbon 25 m,Ribbon,25 mm,Blue,3.40,20\nBX-KRAFT-M-NAT,Postal box kraft medium,Boxes,30 x 22 x 10 cm,Natural,0.97,20\nTP-SILK-50-PNK,Silk paper pink,Paper,50 x 75 cm,Pink,4.60,20\n"}};
+var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0001","number":"QUO-2026-0001","clientId":"C06","date":"2026-08-07","validUntil":"2026-09-06","status":"Accepted","sentAt":"2026-08-07","sentBy":"Sam Moss","decidedAt":"2026-08-12","lines":[{"sku":"RB-SATIN-10-RED","qty":"600"},{"sku":"TP-TISSUE-50-WHT","qty":"180"}],"order":"ORD-2026-0001"},{"id":"QUO-2026-0002","number":"QUO-2026-0002","clientId":"C01","date":"2026-10-27","validUntil":"2026-11-26","status":"Accepted","sentAt":"2026-10-27","sentBy":"Sam Moss","decidedAt":"2026-11-01","lines":[{"sku":"BX-KRAFT-M-NAT","qty":"600"},{"sku":"RB-SATIN-10-RED","qty":"120"},{"sku":"BG-PAPER-S-NAT","qty":"450"}],"order":"ORD-2026-0004"},{"id":"QUO-2026-0003","number":"QUO-2026-0003","clientId":"C04","date":"2026-11-12","validUntil":"2026-12-12","status":"Accepted","sentAt":"2026-11-12","sentBy":"Sam Moss","decidedAt":"2026-11-17","lines":[{"sku":"BG-PAPER-M-WHT","qty":"1500"},{"sku":"CR-TWINE-100-NAT","qty":"240"}],"order":"ORD-2026-0007"},{"id":"QUO-2026-0005","number":"QUO-2026-0005","clientId":"C02","date":"2026-11-30","validUntil":"2026-12-30","status":"Accepted","sentAt":"2026-11-30","sentBy":"Sam Moss","decidedAt":"2026-12-05","lines":[{"sku":"BX-GIFT-S-WHT","qty":"750"},{"sku":"RB-SATIN-10-IVY","qty":"150"}],"order":"ORD-2026-0011"},{"id":"QUO-2026-0007","clientId":"C01","date":"2026-12-07","validUntil":"2027-01-06","status":"Sent","sentAt":"2026-12-07","sentBy":"Sam Moss","lines":[{"sku":"BX-KRAFT-M-NAT","qty":"300"},{"sku":"RB-SATIN-10-RED","qty":"60"}],"number":"QUO-2026-0007","order":""},{"id":"QUO-2026-0004","clientId":"C03","date":"2026-11-20","validUntil":"2026-12-10","status":"Sent","sentAt":"2026-11-20","sentBy":"Sam Moss","lines":[{"sku":"BX-GIFT-M-BLK","qty":"150"}],"number":"QUO-2026-0004","order":""},{"id":"QUO-2026-0008","clientId":"C05","date":"2026-12-10","validUntil":"2027-01-09","status":"Accepted","sentAt":"2026-12-10","sentBy":"Sam Moss","decidedAt":"2026-12-12","lines":[{"sku":"BG-PAPER-S-NAT","qty":"800"},{"sku":"TP-TISSUE-50-WHT","qty":"100"}],"number":"QUO-2026-0008","order":""},{"id":"QD-1","clientId":"C06","date":"2026-12-14","validUntil":"2027-01-13","status":"Draft","lines":[{"sku":"RB-SATIN-10-RED","qty":"250"}],"number":"","order":""},{"id":"QUO-2026-0006","clientId":"C04","date":"2026-12-01","validUntil":"2026-12-31","status":"Declined","sentAt":"2026-12-01","sentBy":"Sam Moss","decidedAt":"2026-12-08","lines":[{"sku":"BX-KRAFT-S-NAT","qty":"600"}],"number":"QUO-2026-0006","order":""}],"orders":[{"date":"2026-08-13","clientId":"C06","client":{"id":"C06","name":"Pacific Parcel Studio"},"quote":"QUO-2026-0001","lines":[{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":600},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":180}],"cancelled":null,"hist":[],"number":"ORD-2026-0001"},{"date":"2026-09-28","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"quote":"","lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":1200},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":1500}],"cancelled":null,"hist":[],"number":"ORD-2026-0002"},{"date":"2026-11-01","clientId":"C06","client":{"id":"C06","name":"Pacific Parcel Studio"},"quote":"","lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag, Natural","qty":750},{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets, Sage","qty":240}],"cancelled":null,"hist":[],"number":"ORD-2026-0003"},{"date":"2026-11-02","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"quote":"QUO-2026-0002","lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":600},{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":120},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":450}],"cancelled":null,"hist":[],"number":"ORD-2026-0004"},{"date":"2026-11-04","clientId":"C02","client":{"id":"C02","name":"Marlow Craft Co"},"quote":"","lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":450},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":60}],"cancelled":null,"hist":[],"number":"ORD-2026-0005"},{"date":"2026-11-13","clientId":"C05","client":{"id":"C05","name":"Hartley and Finch Papeterie"},"quote":"","lines":[{"sku":"BX-KRAFT-L-NAT","description":"Postal box, kraft, large, Natural","qty":900},{"sku":"RB-JUTE-15-NAT","description":"Jute ribbon, 20 m roll, Natural","qty":180},{"sku":"CR-GUIDE-A5","description":"Gift wrapping guide booklet, Mixed","qty":150}],"cancelled":null,"hist":[],"number":"ORD-2026-0006"},{"date":"2026-11-18","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"quote":"QUO-2026-0003","lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":1500},{"sku":"CR-TWINE-100-NAT","description":"Cotton twine ball, 100 m, Natural","qty":240}],"cancelled":null,"hist":[],"number":"ORD-2026-0007"},{"date":"2026-11-26","clientId":"C03","client":{"id":"C03","name":"Quayside Studio"},"quote":"","lines":[{"sku":"BX-GIFT-M-BLK","description":"Gift box with lid, medium, Black","qty":360},{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":90}],"cancelled":null,"hist":[],"number":"ORD-2026-0008"},{"date":"2026-11-27","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"quote":"","lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":900},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":75}],"cancelled":null,"hist":[],"number":"ORD-2026-0009"},{"date":"2026-12-06","clientId":"C02","client":{"id":"C02","name":"Marlow Craft Co"},"quote":"QUO-2026-0005","lines":[{"sku":"BX-GIFT-S-WHT","description":"Gift box with lid, small, White","qty":750},{"sku":"RB-SATIN-10-IVY","description":"Satin ribbon, 25 m roll, Ivory","qty":150}],"cancelled":null,"hist":[],"number":"ORD-2026-0011"},{"date":"2026-12-08","clientId":"C03","client":{"id":"C03","name":"Quayside Studio"},"quote":"","lines":[{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":60}],"cancelled":null,"hist":[],"number":"ORD-2026-0012"},{"date":"2026-12-09","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"quote":"","lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":600}],"cancelled":null,"hist":[],"number":"ORD-2026-0013"},{"date":"2026-12-12","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"quote":"","lines":[{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets, Sage","qty":120}],"cancelled":null,"hist":[],"number":"ORD-2026-0014"},{"date":"2026-11-30","clientId":"C05","client":{"id":"C05","name":"Hartley and Finch Papeterie"},"quote":"","lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag, Natural","qty":100}],"cancelled":{"date":"2026-12-02","by":"Sam Moss","reason":"Customer changed their mind"},"hist":[],"number":"ORD-2026-0010"}],"deliveries":[{"date":"2026-08-17","clientId":"C06","client":{"id":"C06","name":"Pacific Parcel Studio"},"lines":[{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":600},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":180}],"status":"Delivered","deliveredDate":"2026-08-18","receivedBy":"Goods in","invoice":"INV-2026-0001","hist":[],"number":"DN-2026-0001","order":"ORD-2026-0001"},{"date":"2026-10-02","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":1200},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":1500}],"status":"Delivered","deliveredDate":"2026-10-03","receivedBy":"Goods in","invoice":"INV-2026-0002","hist":[],"number":"DN-2026-0002","order":"ORD-2026-0002"},{"date":"2026-11-05","clientId":"C06","client":{"id":"C06","name":"Pacific Parcel Studio"},"lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag, Natural","qty":750},{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets, Sage","qty":240}],"status":"Delivered","deliveredDate":"2026-11-06","receivedBy":"Goods in","invoice":"INV-2026-0003","hist":[],"number":"DN-2026-0003","order":"ORD-2026-0003"},{"date":"2026-11-06","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":600},{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":120},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":450}],"status":"Delivered","deliveredDate":"2026-11-07","receivedBy":"Goods in","invoice":"INV-2026-0004","hist":[],"number":"DN-2026-0004","order":"ORD-2026-0004"},{"date":"2026-11-08","clientId":"C02","client":{"id":"C02","name":"Marlow Craft Co"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":450},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":60}],"status":"Delivered","deliveredDate":"2026-11-09","receivedBy":"Goods in","invoice":"INV-2026-0005","hist":[],"number":"DN-2026-0005","order":"ORD-2026-0005"},{"date":"2026-11-17","clientId":"C05","client":{"id":"C05","name":"Hartley and Finch Papeterie"},"lines":[{"sku":"BX-KRAFT-L-NAT","description":"Postal box, kraft, large, Natural","qty":900},{"sku":"RB-JUTE-15-NAT","description":"Jute ribbon, 20 m roll, Natural","qty":180},{"sku":"CR-GUIDE-A5","description":"Gift wrapping guide booklet, Mixed","qty":150}],"status":"Delivered","deliveredDate":"2026-11-18","receivedBy":"Goods in","invoice":"INV-2026-0006","hist":[],"number":"DN-2026-0006","order":"ORD-2026-0006"},{"date":"2026-11-22","clientId":"C04","client":{"id":"C04","name":"Tern Hill Stationers"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":1500},{"sku":"CR-TWINE-100-NAT","description":"Cotton twine ball, 100 m, Natural","qty":240}],"status":"Delivered","deliveredDate":"2026-11-23","receivedBy":"Goods in","invoice":"INV-2026-0007","hist":[],"number":"DN-2026-0007","order":"ORD-2026-0007"},{"date":"2026-11-30","clientId":"C03","client":{"id":"C03","name":"Quayside Studio"},"lines":[{"sku":"BX-GIFT-M-BLK","description":"Gift box with lid, medium, Black","qty":360},{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":90}],"status":"Delivered","deliveredDate":"2026-12-01","receivedBy":"Goods in","invoice":"INV-2026-0008","hist":[],"number":"DN-2026-0008","order":"ORD-2026-0008"},{"date":"2026-12-01","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":900},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":75}],"status":"Delivered","deliveredDate":"2026-12-02","receivedBy":"Goods in","invoice":"INV-2026-0009","hist":[],"number":"DN-2026-0009","order":"ORD-2026-0009"},{"date":"2026-12-10","clientId":"C02","client":{"id":"C02","name":"Marlow Craft Co"},"lines":[{"sku":"BX-GIFT-S-WHT","description":"Gift box with lid, small, White","qty":750},{"sku":"RB-SATIN-10-IVY","description":"Satin ribbon, 25 m roll, Ivory","qty":150}],"status":"Delivered","deliveredDate":"2026-12-11","receivedBy":"Goods in","invoice":"INV-2026-0010","hist":[],"number":"DN-2026-0010","order":"ORD-2026-0011"},{"date":"2026-12-10","clientId":"C03","client":{"id":"C03","name":"Quayside Studio"},"lines":[{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":60}],"status":"Delivered","deliveredDate":"2026-12-11","receivedBy":"Ruth Penhale","invoice":"","hist":[],"number":"DN-2026-0011","order":"ORD-2026-0012"},{"date":"2026-12-12","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":300}],"status":"Delivered","deliveredDate":"2026-12-12","receivedBy":"Mina Harlow","invoice":"","hist":[],"number":"DN-2026-0012","order":"ORD-2026-0013"},{"date":"2026-12-14","clientId":"C01","client":{"id":"C01","name":"Aldwick Gifts"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":100}],"status":"Ready to despatch","deliveredDate":"","receivedBy":"","invoice":"","hist":[],"number":"DN-2026-0013","order":"ORD-2026-0013"}],"products":[{"sku":"BX-KRAFT-S-NAT","name":"Postal box, kraft, small","colour":"Natural","pricePence":62,"vatRate":20,"category":"Boxes","size":"20 x 15 x 8 cm","image":"assets/products/BX-KRAFT-S-NAT.jpg"},{"sku":"BX-KRAFT-M-NAT","name":"Postal box, kraft, medium","colour":"Natural","pricePence":94,"vatRate":20,"category":"Boxes","size":"30 x 22 x 10 cm","image":"assets/products/BX-KRAFT-M-NAT.jpg"},{"sku":"BX-KRAFT-L-NAT","name":"Postal box, kraft, large","colour":"Natural","pricePence":138,"vatRate":20,"category":"Boxes","size":"40 x 30 x 12 cm","image":"assets/products/BX-KRAFT-L-NAT.jpg"},{"sku":"BX-GIFT-S-WHT","name":"Gift box with lid, small","colour":"White","pricePence":110,"vatRate":20,"category":"Boxes","size":"15 x 15 x 6 cm","image":"assets/products/BX-GIFT-S-WHT.jpg"},{"sku":"BX-GIFT-M-BLK","name":"Gift box with lid, medium","colour":"Black","pricePence":155,"vatRate":20,"category":"Boxes","size":"25 x 18 x 8 cm","image":"assets/products/BX-GIFT-M-BLK.jpg"},{"sku":"BG-PAPER-S-NAT","name":"Paper bag with handles, small","colour":"Natural","pricePence":21,"vatRate":20,"category":"Bags","size":"18 x 8 x 22 cm","image":"assets/products/BG-PAPER-S-NAT.jpg"},{"sku":"BG-PAPER-M-WHT","name":"Paper bag with handles, medium","colour":"White","pricePence":29,"vatRate":20,"category":"Bags","size":"26 x 11 x 32 cm","image":"assets/products/BG-PAPER-M-WHT.jpg"},{"sku":"BG-COTTON-M-NAT","name":"Cotton tote bag","colour":"Natural","pricePence":240,"vatRate":20,"category":"Bags","size":"38 x 42 cm","image":"assets/products/BG-COTTON-M-NAT.jpg"},{"sku":"RB-SATIN-10-RED","name":"Satin ribbon, 25 m roll","colour":"Red","pricePence":285,"vatRate":20,"category":"Ribbon","size":"10 mm","image":"assets/products/RB-SATIN-10-RED.jpg"},{"sku":"RB-SATIN-10-IVY","name":"Satin ribbon, 25 m roll","colour":"Ivory","pricePence":285,"vatRate":20,"category":"Ribbon","size":"10 mm","image":"assets/products/RB-SATIN-10-IVY.jpg"},{"sku":"RB-JUTE-15-NAT","name":"Jute ribbon, 20 m roll","colour":"Natural","pricePence":310,"vatRate":20,"category":"Ribbon","size":"15 mm","image":"assets/products/RB-JUTE-15-NAT.jpg"},{"sku":"TP-TISSUE-50-WHT","name":"Tissue paper, 50 sheets","colour":"White","pricePence":390,"vatRate":20,"category":"Paper","size":"50 x 75 cm","image":""},{"sku":"TP-TISSUE-50-SAG","name":"Tissue paper, 50 sheets","colour":"Sage","pricePence":420,"vatRate":20,"category":"Paper","size":"50 x 75 cm","image":""},{"sku":"LB-ROUND-30-GLD","name":"Round labels, roll of 250","colour":"Gold","pricePence":475,"vatRate":20,"category":"Labels","size":"30 mm","image":"assets/products/LB-ROUND-30-GLD.jpg"},{"sku":"CR-TWINE-100-NAT","name":"Cotton twine ball, 100 m","colour":"Natural","pricePence":120,"vatRate":5,"category":"Craft","size":"100 m","image":""},{"sku":"CR-GUIDE-A5","name":"Gift wrapping guide booklet","colour":"Mixed","pricePence":350,"vatRate":0,"category":"Craft","size":"A5","image":""}],"parties":[{"id":"C01","type":"Customer","name":"Aldwick Gifts","contact":"Mina Harlow","email":"mina.harlow@example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Customers > Aldwick Gifts","address":"12 Harbour Row|Westmere|WM4 2LP"},{"id":"C02","type":"Customer","name":"Marlow Craft Co","contact":"Joss Tarn","email":"joss.tarn@example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Customers > Marlow Craft Co","address":"Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT"},{"id":"C03","type":"Customer","name":"Quayside Studio","contact":"Ruth Penhale","email":"ruth.penhale@example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Customers > Quayside Studio","address":"5 Quayside Walk|Stanmouth|SM1 3DE"},{"id":"C04","type":"Customer","name":"Tern Hill Stationers","contact":"Abel Crane","email":"abel.crane@example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Customers > Tern Hill Stationers","address":"28 High Street|Tern Hill|TH2 6QA"},{"id":"C05","type":"Customer","name":"Hartley and Finch Papeterie","contact":"Ilse Brandt","email":"ilse.brandt@example.com","terms":"30 days","country":"Germany","drive":"Drive > Customers > Hartley and Finch Papeterie","address":"Lindenstrasse 14|20459 Hartburg"},{"id":"C06","type":"Customer","name":"Pacific Parcel Studio","contact":"Noor Vance","email":"noor.vance@example.com","terms":"45 days","country":"United States","drive":"Drive > Customers > Pacific Parcel Studio","address":"400 Cedar Wharf Road|Port Harlow, CA 90000"},{"id":"C07","type":"Customer","name":"Birchwell Gifts","contact":"Tamsin Rook","email":"tamsin.rook@example.com","terms":"30 days","country":"","drive":"Drive > Customers > Birchwell Gifts","address":"2 Birchwell Court|Ashby Green|AG5 1ZZ"},{"id":"S01","type":"Supplier","name":"Pennine Board Mills","contact":"Orla Finch","email":"accounts@pennine-board.example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Suppliers > Pennine Board Mills","address":"Board Mill Lane|Pennine Vale|PV2 8XE"},{"id":"S02","type":"Supplier","name":"Corrie Ribbon Works","contact":"Davy Lowe","email":"accounts@corrie-ribbon.example.com","terms":"30 days","country":"United Kingdom","drive":"Drive > Suppliers > Corrie Ribbon Works","address":"4 Rope Walk|Corrie Bridge|CB1 4NN"},{"id":"S03","type":"Supplier","name":"Harbour Print and Label","contact":"Sunil Ward","email":"accounts@harbour-print.example.com","terms":"14 days","country":"United Kingdom","drive":"Drive > Suppliers > Harbour Print and Label","address":"Unit 9, Harbour Estate|Hexford|HX6 2FD"},{"id":"S04","type":"Supplier","name":"Delaney Adhesives","contact":"Greta Moss","email":"accounts@delaney-glue.example.com","terms":"30 days","country":"Netherlands","drive":"Drive > Suppliers > Delaney Adhesives","address":"Industrieweg 22|3500 Delaney Stad"}],"users":[{"name":"Hannah Linden","email":"hannah.linden@example.com","role":"owner","status":"Active","lastActive":"2026-12-14"},{"name":"Sam Moss","email":"sam.moss@example.com","role":"clerk","status":"Active","lastActive":"2026-12-13"},{"name":"R. Patel","email":"r.patel@example.com","role":"accountant","status":"Active","lastActive":"2026-12-02"},{"name":"Jo Reeve","email":"jo.reeve@example.com","role":"clerk","status":"Removed","lastActive":"2026-10-21"},{"name":"Priya Nair","email":"priya.nair@example.com","role":"clerk, accountant","status":"Active","lastActive":"2026-12-09"}],"invoices":[{"number":"INV-2026-0001","docType":"Export invoice","issueDate":"2026-08-19","dueDate":"2026-10-03","terms":"45 days","client":{"id":"C06","name":"Pacific Parcel Studio","email":"noor.vance@example.com","country":"United States","address":"400 Cedar Wharf Road|Port Harlow, CA 90000"},"lines":[{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":600,"unitPence":285,"ratePct":0,"net":162450,"vat":0,"gross":162450,"listNet":171000,"discountPence":8550,"discountPct":5,"discountReason":"Volume discount, 500 or more","discountKind":"volume","discountRule":"R2"},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":180,"unitPence":390,"ratePct":0,"net":70200,"vat":0,"gross":70200}],"totals":{"net":232650,"vat":0,"gross":232650},"vatSummary":[{"ratePct":0,"net":232650,"vat":0}],"cashDiscount":null,"sentAt":"2026-08-19","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-08-19","reasons":[]},"order":"ORD-2026-0001","dn":"DN-2026-0001"},{"number":"INV-2026-0002","docType":"VAT invoice","issueDate":"2026-10-04","dueDate":"2026-11-03","terms":"30 days","client":{"id":"C04","name":"Tern Hill Stationers","email":"abel.crane@example.com","country":"United Kingdom","address":"28 High Street|Tern Hill|TH2 6QA"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":1200,"unitPence":62,"ratePct":20,"net":70680,"vat":14136,"gross":84816,"listNet":74400,"discountPence":3720,"discountPct":5,"discountReason":"Volume discount, 500 or more","discountKind":"volume","discountRule":"R2"},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":1500,"unitPence":21,"ratePct":20,"net":29925,"vat":5985,"gross":35910,"listNet":31500,"discountPence":1575,"discountPct":5,"discountReason":"Volume discount, 500 or more","discountKind":"volume","discountRule":"R2"}],"totals":{"net":100605,"vat":20121,"gross":120726},"vatSummary":[{"ratePct":20,"net":100605,"vat":20121}],"cashDiscount":null,"sentAt":"2026-10-04","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-10-04","reasons":[]},"order":"ORD-2026-0002","dn":"DN-2026-0002"},{"number":"INV-2026-0003","docType":"Export invoice","issueDate":"2026-11-07","dueDate":"2026-12-22","terms":"45 days","client":{"id":"C06","name":"Pacific Parcel Studio","email":"noor.vance@example.com","country":"United States","address":"400 Cedar Wharf Road|Port Harlow, CA 90000"},"lines":[{"sku":"BG-COTTON-M-NAT","description":"Cotton tote bag, Natural","qty":750,"unitPence":240,"ratePct":0,"net":171000,"vat":0,"gross":171000,"listNet":180000,"discountPence":9000,"discountPct":5,"discountReason":"Volume discount, 500 or more","discountKind":"volume","discountRule":"R2"},{"sku":"TP-TISSUE-50-SAG","description":"Tissue paper, 50 sheets, Sage","qty":240,"unitPence":420,"ratePct":0,"net":100800,"vat":0,"gross":100800}],"totals":{"net":271800,"vat":0,"gross":271800},"vatSummary":[{"ratePct":0,"net":271800,"vat":0}],"cashDiscount":null,"sentAt":"2026-11-07","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-07","reasons":[]},"order":"ORD-2026-0003","dn":"DN-2026-0003"},{"number":"INV-2026-0004","docType":"VAT invoice","issueDate":"2026-11-08","dueDate":"2026-12-08","terms":"30 days","client":{"id":"C01","name":"Aldwick Gifts","email":"mina.harlow@example.com","country":"United Kingdom","address":"12 Harbour Row|Westmere|WM4 2LP"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":600,"unitPence":94,"ratePct":20,"net":53580,"vat":10716,"gross":64296,"listNet":56400,"discountPence":2820,"discountPct":5,"discountReason":"Volume discount, 500 or more","discountKind":"volume","discountRule":"R2"},{"sku":"RB-SATIN-10-RED","description":"Satin ribbon, 25 m roll, Red","qty":120,"unitPence":285,"ratePct":20,"net":34200,"vat":6840,"gross":41040},{"sku":"BG-PAPER-S-NAT","description":"Paper bag with handles, small, Natural","qty":450,"unitPence":21,"ratePct":20,"net":9450,"vat":1890,"gross":11340}],"totals":{"net":97230,"vat":19446,"gross":116676},"vatSummary":[{"ratePct":20,"net":97230,"vat":19446}],"cashDiscount":null,"sentAt":"2026-11-08","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-08","reasons":[]},"order":"ORD-2026-0004","dn":"DN-2026-0004"},{"number":"INV-2026-0005","docType":"VAT invoice","issueDate":"2026-11-10","dueDate":"2026-11-24","terms":"14 days","client":{"id":"C02","name":"Marlow Craft Co","email":"joss.tarn@example.com","country":"United Kingdom","address":"Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT"},"lines":[{"sku":"BX-KRAFT-M-NAT","description":"Postal box, kraft, medium, Natural","qty":450,"unitPence":94,"ratePct":20,"net":38070,"vat":7614,"gross":45684,"listNet":42300,"discountPence":4230,"discountPct":10,"discountReason":"Trade discount","discountKind":"trade","discountRule":"R1"},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":60,"unitPence":390,"ratePct":20,"net":21060,"vat":4212,"gross":25272,"listNet":23400,"discountPence":2340,"discountPct":10,"discountReason":"Trade discount","discountKind":"trade","discountRule":"R1"}],"totals":{"net":59130,"vat":11826,"gross":70956},"vatSummary":[{"ratePct":20,"net":59130,"vat":11826}],"cashDiscount":null,"sentAt":"2026-11-10","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-10","reasons":[]},"order":"ORD-2026-0005","dn":"DN-2026-0005"},{"number":"INV-2026-0006","docType":"Export invoice","issueDate":"2026-11-19","dueDate":"2026-12-19","terms":"30 days","client":{"id":"C05","name":"Hartley and Finch Papeterie","email":"ilse.brandt@example.com","country":"Germany","address":"Lindenstrasse 14|20459 Hartburg"},"lines":[{"sku":"BX-KRAFT-L-NAT","description":"Postal box, kraft, large, Natural","qty":900,"unitPence":138,"ratePct":0,"net":117990,"vat":0,"gross":117990,"listNet":124200,"discountPence":6210,"discountPct":5,"discountReason":"Volume discount, 500 or more","discountKind":"volume","discountRule":"R2"},{"sku":"RB-JUTE-15-NAT","description":"Jute ribbon, 20 m roll, Natural","qty":180,"unitPence":310,"ratePct":0,"net":55800,"vat":0,"gross":55800},{"sku":"CR-GUIDE-A5","description":"Gift wrapping guide booklet, Mixed","qty":150,"unitPence":350,"ratePct":0,"net":52500,"vat":0,"gross":52500}],"totals":{"net":226290,"vat":0,"gross":226290},"vatSummary":[{"ratePct":0,"net":226290,"vat":0}],"cashDiscount":null,"sentAt":"2026-11-19","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-19","reasons":[]},"order":"ORD-2026-0006","dn":"DN-2026-0006"},{"number":"INV-2026-0007","docType":"VAT invoice","issueDate":"2026-11-24","dueDate":"2026-12-24","terms":"30 days","client":{"id":"C04","name":"Tern Hill Stationers","email":"abel.crane@example.com","country":"United Kingdom","address":"28 High Street|Tern Hill|TH2 6QA"},"lines":[{"sku":"BG-PAPER-M-WHT","description":"Paper bag with handles, medium, White","qty":1500,"unitPence":29,"ratePct":20,"net":41325,"vat":8265,"gross":49590,"listNet":43500,"discountPence":2175,"discountPct":5,"discountReason":"Volume discount, 500 or more","discountKind":"volume","discountRule":"R2"},{"sku":"CR-TWINE-100-NAT","description":"Cotton twine ball, 100 m, Natural","qty":240,"unitPence":120,"ratePct":5,"net":28800,"vat":1440,"gross":30240}],"totals":{"net":70125,"vat":9705,"gross":79830},"vatSummary":[{"ratePct":20,"net":41325,"vat":8265},{"ratePct":5,"net":28800,"vat":1440}],"cashDiscount":null,"sentAt":"2026-11-24","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-11-24","reasons":[]},"order":"ORD-2026-0007","dn":"DN-2026-0007"},{"number":"INV-2026-0008","docType":"VAT invoice","issueDate":"2026-12-02","dueDate":"2026-12-16","terms":"14 days","client":{"id":"C03","name":"Quayside Studio","email":"ruth.penhale@example.com","country":"United Kingdom","address":"5 Quayside Walk|Stanmouth|SM1 3DE"},"lines":[{"sku":"BX-GIFT-M-BLK","description":"Gift box with lid, medium, Black","qty":360,"unitPence":155,"ratePct":20,"net":55800,"vat":11160,"gross":66960},{"sku":"LB-ROUND-30-GLD","description":"Round labels, roll of 250, Gold","qty":90,"unitPence":475,"ratePct":20,"net":42750,"vat":8550,"gross":51300}],"totals":{"net":98550,"vat":19710,"gross":118260},"vatSummary":[{"ratePct":20,"net":98550,"vat":19710}],"cashDiscount":null,"sentAt":"2026-12-02","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-12-02","reasons":[]},"order":"ORD-2026-0008","dn":"DN-2026-0008"},{"number":"INV-2026-0009","docType":"VAT invoice","issueDate":"2026-12-03","dueDate":"2027-01-02","terms":"30 days","client":{"id":"C01","name":"Aldwick Gifts","email":"mina.harlow@example.com","country":"United Kingdom","address":"12 Harbour Row|Westmere|WM4 2LP"},"lines":[{"sku":"BX-KRAFT-S-NAT","description":"Postal box, kraft, small, Natural","qty":900,"unitPence":62,"ratePct":20,"net":53010,"vat":10602,"gross":63612,"listNet":55800,"discountPence":2790,"discountPct":5,"discountReason":"Volume discount, 500 or more","discountKind":"volume","discountRule":"R2"},{"sku":"TP-TISSUE-50-WHT","description":"Tissue paper, 50 sheets, White","qty":75,"unitPence":390,"ratePct":20,"net":29250,"vat":5850,"gross":35100}],"totals":{"net":82260,"vat":16452,"gross":98712},"vatSummary":[{"ratePct":20,"net":82260,"vat":16452}],"cashDiscount":null,"sentAt":"2026-12-03","sentBy":"Sam Moss","approval":{"status":"Approved","by":"Hannah Linden","date":"2026-12-03","reasons":[]},"order":"ORD-2026-0009","dn":"DN-2026-0009"},{"number":"INV-2026-0010","docType":"VAT invoice","issueDate":"2026-12-12","dueDate":"2026-12-26","terms":"14 days","client":{"id":"C02","name":"Marlow Craft Co","email":"joss.tarn@example.com","country":"United Kingdom","address":"Unit 3, Mill Lane Workshops|Brindle Cross|BC7 9RT"},"lines":[{"sku":"BX-GIFT-S-WHT","description":"Gift box with lid, small, White","qty":750,"unitPence":110,"ratePct":20,"net":74250,"vat":14850,"gross":89100,"listNet":82500,"discountPence":8250,"discountPct":10,"discountReason":"Trade discount","discountKind":"trade","discountRule":"R1"},{"sku":"RB-SATIN-10-IVY","description":"Satin ribbon, 25 m roll, Ivory","qty":150,"unitPence":285,"ratePct":20,"net":38475,"vat":7695,"gross":46170,"listNet":42750,"discountPence":4275,"discountPct":10,"discountReason":"Trade discount","discountKind":"trade","discountRule":"R1"}],"totals":{"net":112725,"vat":22545,"gross":135270},"vatSummary":[{"ratePct":20,"net":112725,"vat":22545}],"cashDiscount":null,"approval":{"status":"Approved","by":"Hannah Linden","date":"2026-12-12","reasons":[]},"order":"ORD-2026-0011","dn":"DN-2026-0010"}],"payments":[{"id":"PAY-2026-0001","invoice":"INV-2026-0002","date":"2026-10-31","amountPence":50000,"method":"Bank transfer"},{"id":"PAY-2026-0002","invoice":"INV-2026-0005","date":"2026-11-21","amountPence":70956,"method":"Bank transfer"},{"id":"DCN-2026-0001","invoice":"INV-2026-0009","date":"2026-12-13","amountPence":5000,"netPence":4167,"vatPence":833,"method":"Credit note","reason":"Damaged cartons on delivery","by":"Sam Moss","pending":true,"approval":{"status":"Waiting","by":"","date":""}}],"bills":[{"id":"SI01","supplier":"Pennine Board Mills","ref":"PBM-8841","amountPence":118400,"due":"2026-12-11","date":"2026-11-11","vatPence":19733,"check":false,"paid":false,"note":""},{"id":"SI02","supplier":"Corrie Ribbon Works","ref":"CRW-2207","amountPence":31250,"due":"2026-12-15","date":"2026-11-15","vatPence":5208,"check":true,"paid":false,"note":"Total was blurred on the scan"},{"id":"SI03","supplier":"Harbour Print and Label","ref":"HPL-5530","amountPence":46800,"due":"2026-12-17","date":"2026-12-03","vatPence":7800,"check":false,"paid":false,"note":""},{"id":"SI04","supplier":"Pennine Board Mills","ref":"PBM-8902","amountPence":193020,"due":"2026-12-20","date":"2026-11-20","vatPence":32170,"check":false,"paid":false,"note":""},{"id":"SI05","supplier":"Delaney Adhesives","ref":"DA-3119","amountPence":27690,"due":"2026-12-22","date":"2026-11-22","vatPence":0,"check":true,"paid":false,"note":"Due date digits were faint"},{"id":"SI06","supplier":"Corrie Ribbon Works","ref":"CRW-2231","amountPence":54000,"due":"2026-12-25","date":"2026-11-25","vatPence":9000,"check":false,"paid":false,"note":""},{"id":"SI07","supplier":"Harbour Print and Label","ref":"HPL-5588","amountPence":39500,"due":"2027-01-04","date":"2026-12-21","vatPence":6583,"check":false,"paid":false,"note":""},{"id":"SI08","supplier":"Pennine Board Mills","ref":"PBM-8790","amountPence":86000,"due":"2026-11-29","date":"2026-10-30","vatPence":14333,"check":false,"paid":true,"note":""}],"samples":{"errors":"Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image\nBX-MAILER-S-WHT,Mailer box small,Boxes,18 x 12 x 5 cm,White,0.85,20,BX-MAILER-S-WHT.jpg\nBX-MAILER-S-WHT,Mailer box small (repeat),Boxes,18 x 12 x 5 cm,White,0.85,20,\nBG-KRAFT-L-NAT,Kraft paper bag large,Bags,32 x 14 x 42 cm,Natural,0.00,20,\nRB-GROSS-25-BLU,Grosgrain ribbon 25 m,Ribbon,25 mm,Blue,3.40,,\nGF-CARD-A6,Gift card pack,Cards,A6,Mixed,2.10,20,\nTP-SILK-50-PNK,Silk paper <pink>,Paper,50 x 75 cm,Pink,4.60,20,\n","clean":"Product code,Name,Category,Size,Colour,Unit price,VAT rate\nBX-MAILER-S-WHT,Mailer box small,Boxes,18 x 12 x 5 cm,White,0.85,20\nBG-KRAFT-L-NAT,Kraft paper bag large,Bags,32 x 14 x 42 cm,Natural,0.34,20\nRB-GROSS-25-BLU,Grosgrain ribbon 25 m,Ribbon,25 mm,Blue,3.40,20\nBX-KRAFT-M-NAT,Postal box kraft medium,Boxes,30 x 22 x 10 cm,Natural,0.97,20\nTP-SILK-50-PNK,Silk paper pink,Paper,50 x 75 cm,Pink,4.60,20\n"}};
 </script>
 <script>
 (function () {
@@ -2780,7 +2839,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   }
   function perRange(k) {
     var per = S.per[k], f = normaliseDate(per.from), t = normaliseDate(per.to), bad = [];
-    if (!f) bad.push('Pick a real From date like 1 Oct 2026.'); if (!t) bad.push('Pick a real To date like 31 Dec 2026.');
+    if (!f) bad.push('Enter a real From date like 1 Oct 2026.'); if (!t) bad.push('Enter a real To date like 31 Dec 2026.');
     if (f && t && t < f) bad = ['The To date must be on or after the From date.'];
     else if (k === 'cash' && f && f < S.today) bad = ['Enter a From date from today.'];
     return bad.length ? { ok: false, problems: bad } : { ok: true, from: f, to: t, label: periodName(f, t) };
@@ -2814,6 +2873,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   /* The demo date is the real today (or ?today=YYYY-MM-DD); every sample date moves with it and no sample document falls on a weekend */
   function monthsAgo(iso, n) { var y = +iso.slice(0, 4), m = +iso.slice(5, 7) - n; while (m < 1) { m += 12; y--; } return y + '-' + ('0' + m).slice(-2); }
   function weekdayOn(iso) { return addDays(iso, weekendBack(iso)); }
+  function firstInv(seed, k) { return seed.invoices.slice().sort(function (a, b) { return a.issueDate < b.issueDate ? -1 : a.issueDate > b.issueDate ? 1 : a.number < b.number ? -1 : 1; })[k].number; }
   function contactOfInvoice(seed, num) {
     var inv = seed.invoices.filter(function (i) { return i.number === num; })[0], p = inv && seed.parties.filter(function (x) { return x.id === inv.client.id; })[0];
     return p ? p.contact : 'the customer';
@@ -2834,9 +2894,25 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     };
     var out = walk(seed), back = function (o, k) { if (o && o[k]) o[k] = addDays(o[k], weekendBack(o[k])); };
     ['quotes', 'orders', 'deliveries'].forEach(function (a) { (out[a] || []).forEach(function (d) { ['date', 'sentAt', 'decidedAt', 'deliveredDate'].forEach(function (k) { back(d, k); }); }); });
-    (out.invoices || []).forEach(function (i) { var k = weekendBack(i.issueDate); if (k) { i.issueDate = addDays(i.issueDate, k); if (i.dueDate) i.dueDate = addDays(i.dueDate, k); } back(i.approval, 'date'); back(i, 'sentAt'); });
+    (out.invoices || []).forEach(function (i) { var k = weekendBack(i.issueDate); if (k) { i.issueDate = addDays(i.issueDate, k); if (i.dueDate) i.dueDate = addDays(i.dueDate, k); } if (i.dueDate) i.dueDate = skipBankHoliday(i.dueDate); back(i.approval, 'date'); back(i, 'sentAt'); });
     (out.payments || []).forEach(function (p) { back(p, 'date'); });
-    out.demoToday = tgt; return out;
+    /* every number follows its document date: the year in the number is the year of the date, and each year runs 0001, 0002 ... with no gaps */
+    var map = {}, groups = { QUO: [], ORD: [], DN: [], INV: [], PAY: [], DCN: [] };
+    var take = function (list, pre, dateOf) { (list || []).forEach(function (d) { var m = /^([A-Z]+)-\d{4}-\d{4}$/.exec(d.number || d.id || ''); if (m && m[1] === pre) groups[pre].push({ old: d.number || d.id, date: dateOf(d) }); }); };
+    take(out.quotes, 'QUO', function (d) { return d.sentAt || d.date; }); take(out.orders, 'ORD', function (d) { return d.date; }); take(out.deliveries, 'DN', function (d) { return d.date; });
+    take(out.invoices, 'INV', function (d) { return d.issueDate; }); take(out.payments.filter(function (p) { return !/^DCN-/.test(p.id); }), 'PAY', function (d) { return d.date; }); take(out.payments.filter(function (p) { return /^DCN-/.test(p.id); }), 'DCN', function (d) { return d.date; });
+    Object.keys(groups).forEach(function (pre) {
+      var cnt = {}; groups[pre].map(function (g, i) { g.i = i; return g; }).sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : x.i - y.i; }).forEach(function (g) {
+        var yr = g.date.slice(0, 4); cnt[yr] = (cnt[yr] || 0) + 1; map[g.old] = pre + '-' + yr + '-' + ('000' + cnt[yr]).slice(-4);
+      });
+    });
+    var swap = function (o) {
+      if (typeof o === 'string') return o.replace(/\b(QUO|ORD|DN|INV|PAY|DCN)-\d{4}-\d{4}\b/g, function (m) { return map[m] || m; });
+      if (Array.isArray(o)) return o.map(swap);
+      if (o && typeof o === 'object') { var r = {}; Object.keys(o).forEach(function (k) { r[k] = swap(o[k]); }); return r; }
+      return o;
+    };
+    out = swap(out); out.demoToday = tgt; return out;
   }
   function fresh() {
     var seed = shiftSeed(JSON.parse(JSON.stringify(SEED)));
@@ -2845,7 +2921,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     return {
       today: seed.demoToday, opening: (seed.opening / 100).toFixed(2), minimum: '500.00', products: seed.products, parties: seed.parties,
       invoices: seed.invoices, payments: seed.payments, bills: seed.bills, samples: seed.samples, counters: counters,
-      month: seed.demoToday.slice(0, 7), reviews: (function () { var r = {}; r[monthsAgo(seed.demoToday, 2)] = { by: 'R. Patel', date: weekdayOn(monthsAgo(seed.demoToday, 1) + '-05'), note: '' }; return r; })(), adjustments: [{ month: monthsAgo(seed.demoToday, 2), amountPence: -1250, reason: 'Bank charge found after review', by: 'Hannah Linden', date: weekdayOn(monthsAgo(seed.demoToday, 1) + '-12') }], cn: { invoice: '', amount: '', reason: '' }, cnClosed: [], packBack: {}, packLog: {}, kf: {}, edit: '', rowPanel: null, voidWhy: '', per: newPers(seed.demoToday), cashBy: 'week', ageAt: '', reminder: null, chases: [{ invoice: 'INV-2026-0001', date: weekdayOn(addDays(seed.demoToday, -5)), kind: 'Reminder', note: 'Reminder draft made', by: 'Sam Moss' }, { invoice: 'INV-2026-0002', date: weekdayOn(addDays(seed.demoToday, -3)), kind: 'Call', note: 'Spoke to ' + contactOfInvoice(seed, 'INV-2026-0002') + '. Payment promised by Friday.', by: 'Sam Moss' }], chase: null, vatPaid: false, users: seed.users, user: null, pending: null, confirm: '', payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'quotes', lastTab: {},
+      month: seed.demoToday.slice(0, 7), reviews: (function () { var r = {}; r[monthsAgo(seed.demoToday, 2)] = { by: 'R. Patel', date: weekdayOn(monthsAgo(seed.demoToday, 1) + '-05'), note: '' }; return r; })(), adjustments: [{ month: monthsAgo(seed.demoToday, 2), amountPence: -1250, reason: 'Bank charge found after review', by: 'Hannah Linden', date: weekdayOn(monthsAgo(seed.demoToday, 1) + '-12') }], cn: { invoice: '', amount: '', reason: '' }, cnClosed: [], packBack: {}, packLog: {}, kf: {}, edit: '', rowPanel: null, voidWhy: '', per: newPers(seed.demoToday), cashBy: 'week', ageAt: '', reminder: null, chases: [{ invoice: firstInv(seed, 0), date: weekdayOn(addDays(seed.demoToday, -5)), kind: 'Reminder', note: 'Reminder draft made', by: 'Sam Moss' }, { invoice: firstInv(seed, 1), date: weekdayOn(addDays(seed.demoToday, -3)), kind: 'Call', note: 'Spoke to ' + contactOfInvoice(seed, firstInv(seed, 1)) + '. Payment promised by Friday.', by: 'Sam Moss' }], chase: null, vatPaid: false, users: seed.users, user: null, pending: null, confirm: '', payDraft: { invoice: '', date: seed.demoToday, amount: '', method: 'Bank transfer' }, payErr: [], importText: '', importFiles: [], showAll: false, tab: 'quotes', lastTab: {},
       settings: cloneSettings(DEFAULT_SETTINGS), quotes: seed.quotes, orders: seed.orders, deliveries: seed.deliveries, wopen: {}, secOpen: {}, dnForm: {}, dnRecv: { by: '', date: seed.demoToday }, oWhy: '', oPanel: null, dnPanel: '', qform: null, oform: null, qOpen: false, oOpen: false,
       open: {}, touched: false, locked: false, billErr: [], billDraft: { supplier: '', ref: '', amount: '', vat: '0.00', date: '', due: '' }
     };
@@ -2950,7 +3026,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var a = e.target.closest('[data-jump]'); if (!a) return; e.preventDefault();
     var f = $(a.getAttribute('data-jump')); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); }
   });
-  [['payChecks', 'p-record'], ['callChecks', 'p-ageing'], ['billChecks', 'p-cash'], ['impSum', 'p-product'], ['revChecks', 'p-pack'], ['adjChecks', 'p-pack'], ['balChecks', 'p-cash'], ['sbChecks', 'p-log']].forEach(function (x) { ensureBox(x[0], x[1]); });
+  [['payChecks', 'p-record'], ['callChecks', 'p-ageing'], ['billChecks', 'p-cash'], ['impSum', 'p-product'], ['revChecks', 'p-pack'], ['adjChecks', 'p-pack'], ['balChecks', 'p-cash']].forEach(function (x) { ensureBox(x[0], x[1]); });
   function mapField(list, text, dflt) { for (var i = 0; i < list.length; i++) if (list[i][0].test(text)) return list[i][1]; return dflt || ''; }
   var money = formatMoney;
   function fig(key, text) { return '<span data-ic-figure="' + key + '">' + text + '</span>'; }
@@ -2995,7 +3071,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   }
   function showSignin() {
     S.user = null; chrome(); showOnly('p-signin'); S.tab = ''; clearSaid();
-    var picks = [['owner', 'Owner', 'Approves work, sets the rules and runs the reports.'], ['clerk', 'Accounts clerk', 'Writes quotes, takes orders and raises invoices.'], ['accountant', 'Accountant', 'Reviews the reports and the month-end pack.'], ['clerk, accountant', 'Accounts clerk and Accountant', 'Does the clerk\'s work and reviews the reports.']].map(function (r) { return [S.users.findIndex(function (u) { return rolesText(u) === r[0] && u.status === 'Active'; }), r[1], r[2]]; });
+    var picks = [['owner', 'Owner', ROLE_DEFS.owner.does], ['clerk', 'Accounts clerk', ROLE_DEFS.clerk.does], ['accountant', 'Accountant', ROLE_DEFS.accountant.does], ['clerk, accountant', 'Accounts clerk and Accountant', ROLE_DEFS.clerk.does.replace(/\.$/, '') + ', then ' + ROLE_DEFS.accountant.does.charAt(0).toLowerCase() + ROLE_DEFS.accountant.does.slice(1)]].map(function (r) { return [S.users.findIndex(function (u) { return rolesText(u) === r[0] && u.status === 'Active'; }), r[1], r[2]]; });
     $('signList').innerHTML = picks.filter(function (x) { return x[0] >= 0; }).map(function (x) {
       return '<button type="button" class="person" data-who="' + x[0] + '" data-email="' + esc(S.users[x[0]].email) + '"><b>' + esc(x[1]) + '</b><span class="rd">' + esc(x[2]) + '</span></button>';
     }).join('');
@@ -3098,13 +3174,13 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     if (!can(key === 'addproduct' ? 'editPrices' : 'editProducts')) { showDenied('product'); return; }
     var add = key === 'addproduct', d = readProd(add), errs = [];
     if (add) {
-      if (!/^[A-Za-z0-9-]+$/.test(d.sku)) errs.push('Type a product code with letters, numbers and hyphens only, for example BX-NEW-1.');
-      else if (S.products.some(function (x) { return x.sku.toLowerCase() === d.sku.toLowerCase(); })) errs.push('Use a different product code, because ' + d.sku + ' is already on the Product list.');
+      if (!/^[A-Za-z0-9-]+$/.test(d.sku)) errs.push('Enter a product code with letters, numbers and hyphens only, for example BX-NEW-1.');
+      else if (S.products.some(function (x) { return x.sku.toLowerCase() === d.sku.toLowerCase(); })) errs.push('Enter a different product code, because ' + d.sku + ' is already on the Product list.');
     }
-    if (!d.name) errs.push('Type a name for the product, for example Kraft mailer box.');
+    if (!d.name) errs.push('Enter a name for the product, for example Kraft mailer box.');
     var chg = !add && can('editPrices'), pp = (add || chg) ? toPence(d.price) : 1, vr = (add || chg) ? parseFloat(d.vat) : 20;
-    if ((add || chg) && (pp === null || pp <= 0)) errs.push('Type a unit price above zero, like 4.50.');
-    if ((add || chg) && (isNaN(vr) || vr < 0 || vr > 100)) errs.push('Type a VAT rate from 0 to 100, like 20, 5 or 0.');
+    if ((add || chg) && (pp === null || pp <= 0)) errs.push('Enter a unit price above zero, like 4.50.');
+    if ((add || chg) && (isNaN(vr) || vr < 0 || vr > 100)) errs.push('Enter a VAT rate from 0 to 100, like 20, 5 or 0.');
     if (errs.length) { showErrs('eChecks', 'e', 'before saving', errs.map(function (t) { return { text: t, field: mapField(PROD_FIELDS, t, 'ef-name') }; }), true); return; }
     var msg;
     if (add) { S.products.push({ sku: d.sku, name: d.name, category: d.category, size: d.size, colour: d.colour, pricePence: pp, vatRate: vr, image: '' }); msg = 'Product ' + d.sku + ' added: ' + d.name + ', ' + money(pp) + ' before VAT at ' + vr + '% VAT.'; }
@@ -3174,10 +3250,10 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   }
   function partyErrs(p, others) {
     var e = [];
-    if (p.name !== undefined && !p.name.trim()) e.push({ text: 'Type the name.', field: 'ef-name' });
-    else if (p.name !== undefined && S.parties.some(function (x) { return x.name.toLowerCase() === p.name.trim().toLowerCase(); })) e.push({ text: 'Use a different name, because ' + p.name.trim() + ' is already on the list.', field: 'ef-name' });
-    if (!p.contact.trim()) e.push({ text: 'Type the contact person to write to.', field: 'ef-contact' });
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email.trim())) e.push({ text: 'Type the email like name@example.com.', field: 'ef-email' });
+    if (p.name !== undefined && !p.name.trim()) e.push({ text: 'Enter the name.', field: 'ef-name' });
+    else if (p.name !== undefined && S.parties.some(function (x) { return x.name.toLowerCase() === p.name.trim().toLowerCase(); })) e.push({ text: 'Enter a different name, because ' + p.name.trim() + ' is already on the list.', field: 'ef-name' });
+    if (!p.contact.trim()) e.push({ text: 'Enter the contact person to write to.', field: 'ef-contact' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email.trim())) e.push({ text: 'Enter the email like name@example.com.', field: 'ef-email' });
     return e;
   }
   EDIT_SAVE.client = EDIT_SAVE.supplier = EDIT_SAVE.addclient = EDIT_SAVE.addsupplier = function (key) {
@@ -3535,7 +3611,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       res.void.withdrawn = true; item.void = res.void; freeDelivery(item); renderAll();
       st.innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(invLbl(id)) + ' withdrawn by ' + esc(S.user.name) + '.</span>'; return;
     }
-    closeCredit(item, mode === 'decn' ? 'Declined' : 'Withdrawn', why); S.secOpen = S.secOpen || {}; S.secOpen['cn-declined'] = true; renderAll();
+    closeCredit(item, mode === 'decn' ? 'Declined' : 'Withdrawn', why); S.secOpen = S.secOpen || {}; S.secOpen[mode === 'decn' ? 'cn-declined' : 'cn-withdrawn'] = true; renderAll();
     st.innerHTML = '<span style="color:var(--good)">&#10003; Credit note ' + (mode === 'decn' ? 'declined.' : 'withdrawn.') + '</span>';
   });
   function startResub(n) {
@@ -3565,7 +3641,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       var meta = esc(inv.docType) + ' &middot; ' + (inv.sentAt ? 'sent ' + formatUK(inv.sentAt) + ' by ' + esc(inv.sentBy) : 'generated ' + formatUK(inv.issueDate)) + (st === 'Part paid' || st === 'Part credited' ? ' &middot; ' + st.toLowerCase() : '');
       var ltr = inv.lines.map(function (l) { return '<tr><td>' + esc(l.sku) + '</td><td>' + l.qty + ' at ' + money(l.unitPence) + '</td><td class="n">' + money(l.listNet !== undefined ? l.listNet : l.net) + '</td></tr>' + (l.discountPence !== undefined ? '<tr><td colspan="2">' + (l.discountPence >= 0 ? 'Discount ' : 'Price increase ') + Math.abs(l.discountPct) + '%: ' + esc(l.discountReason) + '</td><td class="n">' + (l.discountPence >= 0 ? '-' : '') + money(Math.abs(l.discountPence)) + '</td></tr>' : ''); }).join('');
       var dnr = S.deliveries.filter(function (d) { return d.invoice === inv.number; })[0] || S.deliveries.filter(function (d) { return d.number === inv.dn; })[0] || S.deliveries.filter(function (d) { return d.order === inv.order; }).sort(function (x, y) { return (x.deliveredDate || x.date) < (y.deliveredDate || y.date) ? 1 : -1; })[0] || {}, sup = dnr.deliveredDate || dnr.date || inv.issueDate;
-      var ltab = '<div class="invprev" data-invdoc="' + esc(inv.number) + '">' + renderInvoiceHtml(Object.assign({}, inv, { supplyDate: sup }, { number: invLbl(inv.number) })) + '</div>';
+      var ltab = '<div class="invprev" data-ic="document" data-invdoc="' + esc(inv.number) + '">' + renderInvoiceHtml(Object.assign({}, inv, { supplyDate: sup }, { number: invLbl(inv.number) })) + '</div>';
       var mypay = S.payments.filter(function (p) { return p.invoice === inv.number && !p.pending; });
       var payline = mypay.length ? '<p class="small stnote">Payments: ' + mypay.map(function (p) { return jumpBtn('record', p.id, p.id) + ' ' + money(p.amountPence) + ' on ' + formatUK(p.date); }).join(', ') + '.</p>' : '';
       var ptools = inv.void || isHeld(inv) ? '' : '<div class="itools"><button type="button" class="small ibtn" data-print="1" aria-label="Print ' + esc(inv.number) + '"><span aria-hidden="true">&#9113;</span> Print</button><button type="button" class="small ibtn" data-print="1" aria-label="Save ' + esc(inv.number) + ' as PDF"><span aria-hidden="true">&#8681;</span> Save PDF</button>' + ('<button type="button" class="small ibtn" data-drive="' + esc(inv.number) + '">Save PDF to Drive</button><button type="button" class="small ibtn" data-gdraft="' + esc(inv.number) + '">Create Gmail draft</button>') + more + '</div>';
@@ -3586,18 +3662,18 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   function renderLog() {
     renderStatuses(); renderPer('log');
     var rg = logRange(), inR = function (d) { return d >= rg.from && d <= rg.to; };
-    var sec = { generated: [], waiting: [], changes: [], sent: [], overdue: [], paid: [], closed: [] }, net = 0, nInv = 0;
+    var sec = { generated: [], waiting: [], changes: [], sent: [], overdue: [], paid: [], credited: [], void: [], withdrawn: [] }, net = 0, nInv = 0;
     S.invoices.slice().sort(function (x, y) { return x.issueDate === y.issueDate ? (x.number < y.number ? 1 : -1) : (x.issueDate < y.issueDate ? 1 : -1); }).forEach(function (inv) {
       if (!inR(inv.issueDate)) return;
       if (!inv.void) net += inv.totals.net; nInv++;
       sec[invBucket(inv)].push(invRow(inv).row);
     });
-    $('logBody').innerHTML = secList('log', [{ key: 'generated', label: 'Generated', rows: sec.generated, empty: 'None.' }, { key: 'waiting', label: 'Waiting for approval', rows: sec.waiting, empty: 'None.' }, { key: 'changes', label: 'Changes requested', rows: sec.changes, empty: 'None.' }, { key: 'sent', label: 'Sent', rows: sec.sent, empty: 'None.' }, { key: 'overdue', label: 'Overdue', rows: sec.overdue, empty: 'None.' }, { key: 'paid', label: 'Paid', rows: sec.paid, empty: 'None.' }, { key: 'closed', label: 'Closed', rows: sec.closed, empty: 'None.' }]);
+    $('logBody').innerHTML = secList('log', [{ key: 'generated', label: 'Generated', rows: sec.generated, empty: 'None.' }, { key: 'waiting', label: 'Waiting for approval', rows: sec.waiting, empty: 'None.' }, { key: 'changes', label: 'Changes requested', rows: sec.changes, empty: 'None.' }, { key: 'sent', label: 'Sent', rows: sec.sent, empty: 'None.' }, { key: 'overdue', label: 'Overdue', rows: sec.overdue, empty: 'None.' }, { key: 'paid', label: 'Paid', rows: sec.paid, empty: 'None.' }, { key: 'credited', label: 'Credited', rows: sec.credited, empty: 'None.' }, { key: 'void', label: 'Void', rows: sec.void, empty: 'None.' }, { key: 'withdrawn', label: 'Withdrawn', rows: sec.withdrawn, empty: 'None.' }]);
     var nums = S.invoices.map(function (i) { return i.number; }).filter(function (x) { return /^INV-/.test(x); }), probs = findNumberProblems(nums), T = function (k, label, attn) { return { tab: 'log', sec: 'sec-log-' + k, n: sec[k].length, label: label, attn: attn }; };
-    kpiRow('lNeeds', 'Invoices summary', [T('generated', 'Generated', true), T('waiting', 'Waiting for approval', true), T('changes', 'Changes requested', true), T('sent', 'Sent'), T('overdue', 'Overdue', true), T('paid', 'Paid'), T('closed', 'Closed')], (probs.length ? '&#9888; Check the invoice numbers: ' + esc(probs[0].type + ' ' + probs[0].number) + '. Put the missing line back.' : fig('net-sales', money(net)) + ' excl. VAT across {n}' + (nInv === 1 ? ' invoice' : ' invoices') + ' in ' + esc(rg.label) + '.'));
+    kpiRow('lNeeds', 'Invoices summary', [T('generated', 'Generated', true), T('waiting', 'Waiting for approval', true), T('changes', 'Changes requested', true), T('sent', 'Sent'), T('overdue', 'Overdue', true), T('paid', 'Paid'), T('credited', 'Credited'), T('void', 'Void'), T('withdrawn', 'Withdrawn')], (probs.length ? '&#9888; Check the invoice numbers: ' + esc(probs[0].type + ' ' + probs[0].number) + '. Put the missing line back.' : fig('net-sales', money(net)) + ' excl. VAT across {n}' + (nInv === 1 ? ' invoice' : ' invoices') + ' in ' + esc(rg.label) + '.'));
   }
   /* ---------- Sales work screens: Quotes and Invoices ---------- */
-  function payChk(inv, st, row) { if (st !== 'Overdue') return row; var dl = daysBetween(inv.dueDate, S.today); return row + chkLine('overdue ' + dl + (dl === 1 ? ' day' : ' days'), 'data-fixtab="overdue"', allowed('overdue')); }
+  function payChk(inv, st, row) { return st !== 'Overdue' ? row : row + chaseLine(inv.number); }
   function wrow(key, attrs, no, date, client, total, pill, body) {
     return '<details data-ic="row" class="lrow wrow" data-wk="' + esc(key) + '"' + attrs + (S.wopen && S.wopen[key] ? ' open' : '') + '><summary><span class="lno">' + esc(no) + '</span><span class="ldate">' + date + '</span><span class="lcl">' + esc(client) + '</span><span class="ltot">' + total + '</span><span class="lst">' + pill + '</span></summary>' + body + '</details>';
   }
@@ -3623,15 +3699,19 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var sm = e.target.closest && e.target.closest('details.wrow > summary'); if (!sm) return; var d = sm.parentNode; S.wopen = S.wopen || {};
     if (!d.open) document.querySelectorAll('#main details.wrow[open]').forEach(function (o) { if (o !== d) { o.open = false; S.wopen[o.getAttribute('data-wk')] = false; } });
   }, true);
+  /* A customer document with Print, Save PDF and Create Gmail draft, for quotes and delivery notes */
+  function docBlock(key, label, html) {
+    return '<div class="itools"><button type="button" class="small ibtn" data-print="1" aria-label="Print ' + esc(label) + '"><span aria-hidden="true">&#9113;</span> Print</button><button type="button" class="small ibtn" data-print="1" aria-label="Save ' + esc(label) + ' as PDF"><span aria-hidden="true">&#8681;</span> Save PDF</button><button type="button" class="small ibtn" data-docdraft="' + esc(label) + '">Create Gmail draft</button></div><div class="invprev" data-ic="document" data-invdoc="' + esc(key) + '">' + html + '</div>';
+  }
   function lineTable(b) {
-    var ltr = b.lines.map(function (l) { return '<tr><td>' + esc(l.sku) + '</td><td>' + l.qty + ' at ' + money(l.unitPence) + '</td><td class="n">' + money(l.listNet !== undefined ? l.listNet : l.net) + '</td></tr>' + (l.discountPence !== undefined ? '<tr><td colspan="2">' + (l.discountPence >= 0 ? 'Discount ' : 'Price increase ') + Math.abs(l.discountPct) + '%: ' + esc(l.discountReason || '') + '</td><td class="n">' + (l.discountPence >= 0 ? '-' : '') + money(Math.abs(l.discountPence)) + '</td></tr>' : ''); }).join('');
-    return '<table class="ltab"><thead><tr><th scope="col">Item</th><th scope="col">Quantity and price</th><th scope="col" class="n">Amount</th></tr></thead><tbody>' + ltr + '</tbody><tfoot><tr><th scope="row" colspan="2">Amount excl. VAT</th><td class="n">' + money(b.totals.net) + '</td></tr><tr><th scope="row" colspan="2">VAT</th><td class="n">' + money(b.totals.vat) + '</td></tr><tr class="tot"><th scope="row" colspan="2">Total incl. VAT</th><td class="n">' + money(b.totals.gross) + '</td></tr></tfoot></table>';
+    var ltr = b.lines.map(function (l) { return '<tr><td class="cd">' + esc(l.sku) + '</td><td>' + esc(l.description || '') + '</td><td class="n">' + l.qty + '</td><td class="n">' + money(l.unitPence) + '</td><td class="n">' + money(l.listNet !== undefined ? l.listNet : l.net) + '</td></tr>' + (l.discountPence !== undefined ? '<tr class="disc"><td colspan="4" data-keep data-label="Discount">' + (l.discountPence >= 0 ? 'Discount ' : 'Price increase ') + Math.abs(l.discountPct) + '%: ' + esc(l.discountReason || '') + '</td><td class="n" data-keep data-label="Amount excl. VAT">' + (l.discountPence >= 0 ? '-' : '') + money(Math.abs(l.discountPence)) + '</td></tr>' : ''); }).join('');
+    return '<table class="ltab"><thead><tr><th scope="col">Product code</th><th scope="col">Description</th><th scope="col" class="n">Quantity</th><th scope="col" class="n">Unit price excl. VAT</th><th scope="col" class="n">Amount excl. VAT</th></tr></thead><tbody>' + ltr + '</tbody><tfoot><tr><th scope="row" colspan="4">Amount excl. VAT</th><td class="n">' + money(b.totals.net) + '</td></tr><tr><th scope="row" colspan="4">VAT</th><td class="n">' + money(b.totals.vat) + '</td></tr><tr class="tot"><th scope="row" colspan="4">Total incl. VAT</th><td class="n">' + money(b.totals.gross) + '</td></tr></tfoot></table>';
   }
   function safeBuild(input, id) { try { return buildInvoice(input, ctx(), id); } catch (x) { return null; } }
   function invBucket(inv) {
-    if (inv.void) return 'closed'; var st = invoiceStatus(inv, S.payments, S.today);
+    var st = invoiceStatus(inv, S.payments, S.today); if (inv.void && st !== 'Withdrawn') return 'void';
     if (st === 'Overdue') return 'overdue'; if (st === 'Paid') return 'paid'; if (st === 'Sent' || st === 'Part paid' || st === 'Part credited') return 'sent';
-    if (st === 'Credited' || st === 'Void' || st === 'Withdrawn') return 'closed';
+    if (st === 'Credited') return 'credited'; if (st === 'Void') return 'void'; if (st === 'Withdrawn') return 'withdrawn';
     if (st === 'Waiting for approval') return 'waiting'; if (st === 'Changes requested') return 'changes'; return 'generated';
   }
   function markSent(number) {
@@ -3670,6 +3750,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   }
   new MutationObserver(function () { if (!icQueued) { icQueued = true; Promise.resolve().then(icMark); } }).observe(document.body, { childList: true, subtree: true });
   function clearSaid() {
+    var tt = document.getElementById('toast'); if (tt) { tt.classList.remove('show'); tt.textContent = ''; }
     document.querySelectorAll('.status, #cashMsg').forEach(function (e) { e.textContent = ''; });
     document.querySelectorAll('.errbox').forEach(function (e) { e.hidden = true; e.innerHTML = ''; });
     document.querySelectorAll('[data-inv][aria-invalid]').forEach(function (f) { f.removeAttribute('aria-invalid'); });
@@ -3684,6 +3765,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     try { window.print(); } finally { document.body.classList.remove('printing'); box.innerHTML = ''; }
   });
   document.getElementById('main').addEventListener('click', function (e) {
+    var dd = e.target.closest('[data-docdraft]'); if (dd) { var el = $(STAT_EL[S.tab]); if (el) el.innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created: ' + esc(dd.getAttribute('data-docdraft')) + '.</span>'; return; }
+    var cd = e.target.closest('[data-cndrive]'); if (cd) { $('nStatus').innerHTML = '<span style="color:var(--good)">&#10003; Saved ' + esc(cd.getAttribute('data-cndrive')) + '.pdf to Drive.</span>'; return; }
     var cg = e.target.closest('[data-cngdraft]'); if (cg) { $('nStatus').innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created.</span>'; return; }
     var b = e.target.closest('[data-drive],[data-gdraft]'); if (!b) return; var inv = byNum(S.invoices, 'number', b.getAttribute('data-drive') || b.getAttribute('data-gdraft')); if (!inv) return;
     logStat().innerHTML = b.hasAttribute('data-drive') ? 'Saved ' + esc(inv.number) + '.pdf to Drive.' : 'Gmail draft created.';
@@ -3691,7 +3774,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
 
   /* ---------- 4. cash flow ---------- */
   function statHtml(tone, label, value, sub) {
-    return '<div data-ic="tile" class="stat' + (tone ? ' ' + tone : '') + '"><div class="box"><div class="v" data-ic-num>' + value + '</div></div><div class="k" data-ic-label>' + label + '</div><div class="sub">' + sub + '</div></div>';
+    return '<div data-ic="kpi" class="stat' + (tone ? ' ' + tone : '') + '"><div class="box"><div class="v" data-ic-num>' + value + '</div></div><div class="k" data-ic-label>' + label + '</div><div class="sub">' + sub + '</div></div>';
   }
   var focusKey = null;
   function cashItems() {
@@ -3707,8 +3790,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   function itemHtml(it) {
     var key = it.kind + '|' + it.id;
     if (it.cat === 'other') return '<div data-ic="item" class="item setitem"><span class="otherlbl">' + esc(it.label) + '</span><span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
-    if (!can('editCash')) return '<div data-ic="item" class="item roitem"><span class="rolabel">' + esc(it.label) + (it.paid ? ' <span class="small">(paid)</span>' : '') + (it.locked ? ' <span class="small">(paid by a recorded payment)</span>' : '') + '</span><span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
-    return '<div data-ic="item" class="item"><input type="checkbox" id="pd-' + esc(key) + '" data-key="' + esc(key) + '"' + (it.paid ? ' checked' : '') + (it.locked || !can('editCash') ? ' disabled' : '') + '><label for="pd-' + esc(key) + '"><span class="sr">Paid: </span>' + esc(it.label) + (it.locked ? ' <span class="small">(paid by a recorded payment, so it stays ticked)</span>' : '') + '</label>' +
+    if (!can('editCash')) return '<div data-ic="item" class="item roitem"><span class="rolabel">' + esc(it.label) + (it.paid ? ' <span class="small">(paid)</span>' : '') + (it.locked ? '' : '') + '</span><span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
+    return '<div data-ic="item" class="item"><input type="checkbox" id="pd-' + esc(key) + '" data-key="' + esc(key) + '"' + (it.paid ? ' checked' : '') + (it.locked || !can('editCash') ? ' disabled' : '') + '><label for="pd-' + esc(key) + '"><span class="sr">Paid: </span>' + esc(it.label) + (it.locked ? '' : '') + '</label>' +
       '<span class="amt ' + (it.kind === 'in' ? 'in-amt' : 'out-amt') + '">' + (it.kind === 'in' ? '+' : '-') + money(it.amountPence) + '</span></div>';
   }
   function weekLabel(w) { return formatUK(w.start).replace(/ \d{4}$/, '') + ' to ' + formatUK(w.end).replace(/ \d{4}$/, ''); }
@@ -3735,7 +3818,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     $('balRO').innerHTML = ed ? '' : '<div class="field"><span class="lbl">Opening bank balance</span><p class="rov">' + money(toPence(S.opening) || 0) + '</p></div><div class="field"><span class="lbl">Minimum cash balance</span><p class="rov">' + money(toPence(S.minimum) || 0) + '</p></div>';
     var r = !pr.ok ? { ok: false, bad: pr.problems[0] } : buildCashPeriods({ settle: true, today: S.today, from: pr.from, to: pr.to, by: by, opening: S.opening, minimum: S.minimum, items: all });
     var out = [];
-    if (!r.ok) { $('cNeeds').className = 'card needs'; $('cAlerts').innerHTML = ''; $('cNeeds').innerHTML = '<p class="sumline">' + esc(r.bad || (r.problems && r.problems[0]) || 'Type the opening balance and the minimum as amounts to see the forecast.') + '</p>'; $('cashBody').innerHTML = ''; return; }
+    if (!r.ok) { $('cNeeds').className = 'card needs'; $('cAlerts').innerHTML = ''; $('cNeeds').innerHTML = '<p class="sumline">' + esc(r.bad || (r.problems && r.problems[0]) || 'Enter the opening balance and the minimum as amounts to see the forecast.') + '</p>'; $('cashBody').innerHTML = ''; return; }
     var pname = periodName(r.from, r.to), noun = BY_NOUN[by];
     var paid = all.filter(function (x) { return x.paid && x.cat !== 'other'; }), checks = S.bills.filter(function (b) { return b.check && !b.paid; });
     function det(key, label, open, body) { var cm = /\((\d+)/.exec(label); return '<details data-sec="' + key + '"' + (cm ? ' data-ic="section" data-count="' + cm[1] + '"' : '') + (open ? ' open' : '') + '><summary>' + label + '</summary>' + body + '</details>'; }
@@ -3788,18 +3871,18 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     }).join('');
     out.push('<div class="wk-cards">' + det('weeks', 'By ' + noun[0] + ' <span class="cnt">(' + W.length + ')</span>', !!S.open.weeks, cards) + '</div>');
     var rowName = function (t) { return t.cat === 'customers' ? 'Cash from customers' : t.cat === 'suppliers' ? 'Payments to suppliers' : t.cat === 'overdue' ? 'Overdue supplier bills' : t.cat === 'vat' ? 'VAT' : t.kind === 'in' ? 'Other receipts' : 'Other payments'; };
-    var sdOf = function (x) { var d = normaliseDate(x.due); return !d ? x.due : paysBefore_(x) ? settleBackDate(d, S.today) : settleDate(d, x.kind, S.today); };
+    var sdOf = function (x) { var d = normaliseDate(x.due); if (d && x.kind === 'out' && d < S.today) return S.today; return !d ? x.due : paysBefore_(x) ? settleBackDate(d, S.today) : settleDate(d, x.kind, S.today); };
     var exp = all.filter(function (x) { return !x.paid && sdOf(x) >= r.from && sdOf(x) <= r.to; }).sort(function (a, b) { return sdOf(a) < sdOf(b) ? -1 : sdOf(a) > sdOf(b) ? 1 : 0; });
-    out.push(det('items', 'Expected receipts and payments <span class="cnt">(' + exp.length + ')</span>', !!S.open.items, '<div class="paidlist">' + (exp.map(function (x) { return '<div class="small muted">' + formatUK(sdOf(x), true) + '</div>' + itemHtml(Object.assign({}, x, { paid: false, label: labelFor(x) })); }).join('') || '<p class="small muted">None.</p>') + '</div>'));
+    out.push(det('items', 'Expected receipts and payments <span class="cnt">(' + exp.length + ')</span>', !!S.open.items, '<p class="small muted">' + paid.length + ' of ' + (paid.length + exp.length) + ' done</p><div class="paidlist">' + (exp.map(function (x) { return '<div class="small muted">' + formatUK(sdOf(x), true) + '</div>' + itemHtml(Object.assign({}, x, { paid: false, label: labelFor(x) })); }).join('') || '<p class="small muted">None.</p>') + '</div>'));
     // supplier invoices
-    var sb = '<div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+    var sb = '<div class="tablewrap"><table class="t-sup"><thead><tr><th>Supplier</th><th>Invoice no</th><th class="n">Amount due</th><th>Due date</th><th>Status</th>' + (can('editCash') ? '<th>Action</th>' : '') + '</tr></thead><tbody>';
     S.bills.forEach(function (b) {
       var late = !b.paid && b.due < S.today, st = b.paid ? 'Paid' : late ? 'Overdue' : b.checked && !b.check ? 'Checked' : 'Due', dl = late ? daysBetween(b.due, S.today) : 0;
       var openB = S.billRow === b.id && !b.paid && can('editCash');
-      sb += '<tr data-ic="item" data-bill="' + esc(b.id) + '"' + (openB ? ' class="open"' : '') + '><td>' + esc(b.supplier) + '</td><td>' + esc(b.ref) + '</td><td class="n">' + money(b.amountPence) + '</td><td>' + formatUK(b.due) + '</td><td><span class="sttext">' + st + '</span></td><td>' +
-        (!b.paid && can('editCash') ? '<button type="button" data-ic-opens class="small" data-review="' + esc(b.id) + '" aria-expanded="' + (openB ? 'true' : 'false') + '">Review</button>' : '&ndash;') + '</td></tr>';
+      sb += '<tr data-ic="item" data-bill="' + esc(b.id) + '"' + (openB ? ' class="open"' : '') + '><td>' + esc(b.supplier) + '</td><td>' + esc(b.ref) + '</td><td class="n">' + money(b.amountPence) + '</td><td>' + formatUK(b.due) + '</td><td>' + statusPill(st) + '</td>' +
+        (can('editCash') ? '<td>' + (!b.paid ? '<button type="button" data-ic-opens class="small" data-review="' + esc(b.id) + '" aria-expanded="' + (openB ? 'true' : 'false') + '">Review</button>' : '&ndash;') + '</td>' : '') + '</tr>';
       var why = b.check && !b.paid ? chkWhy(b).replace(/^Check: /, '') : late ? 'overdue ' + dl + (dl === 1 ? ' day' : ' days') : '';
-      if (why) sb += '<tr class="chkrow"><td colspan="6">' + chkLine(why, 'data-review="' + esc(b.id) + '"', can('editCash')) + '</td></tr>';
+      if (why) sb += '<tr class="chkrow"><td colspan="' + (can('editCash') ? 6 : 5) + '">' + chkLine(why, 'data-review="' + esc(b.id) + '"', can('editCash')) + '</td></tr>';
       if (openB) sb += '<tr class="epr"><td colspan="6"><div data-ic="form" class="epanel"><div class="imgbtns">' + (b.check ? '<button type="button" data-ic="primary" class="small primary" data-checked="' + esc(b.id) + '">Mark as checked</button>' : '') + '<button type="button" class="small" data-delay="' + esc(b.id) + '">Move payment one week</button></div></div></td></tr>';
     });
     sb += '</tbody></table></div>';
@@ -3829,8 +3912,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   $('balUpdate').addEventListener('click', function () {
     if (!can('editCash')) { showDenied('cash'); return; }
     var o = $('opening').value, m = $('minimum').value, errs = [], mp = toPence(m);
-    if (toPence(o) === null) errs.push({ text: 'Type the opening bank balance like 600.00.', field: 'opening' });
-    if (mp === null || mp < 0) errs.push({ text: 'Type the minimum cash balance like 500.00.', field: 'minimum' });
+    if (toPence(o) === null) errs.push({ text: 'Enter the opening bank balance like 600.00.', field: 'opening' });
+    if (mp === null || mp < 0) errs.push({ text: 'Enter the minimum cash balance like 500.00.', field: 'minimum' });
     if (errs.length) { $('cashMsg').textContent = ''; showErrs('balChecks', 'bal', 'before updating the forecast', errs, true); return; }
     showErrs('balChecks', 'bal', '', []);
     var oldO = S.opening, oldM = S.minimum; S.opening = o.trim(); S.minimum = m.trim(); renderCash();
@@ -3883,14 +3966,14 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     if (!can('editCash')) return;
     d.supplier = $('bSup').value; d.ref = $('bRef').value; d.amount = $('bAmt').value; d.vat = $('bVat').value; d.date = $('bDate').value; d.due = $('bDue').value;
     if (!d.supplier) errs.push('Select a supplier.');
-    if (!d.ref.trim()) errs.push('Copy the invoice reference from the supplier invoice, for example PBM-8950.');
+    if (!d.ref.trim()) errs.push('Enter the invoice reference from the supplier invoice, for example PBM-8950.');
     var p = toPence(d.amount);
-    if (p === null) errs.push('Type the invoice total like 250.00.'); else if (p <= 0) errs.push('Type an invoice total above zero.');
+    if (p === null) errs.push('Enter the invoice total like 250.00.'); else if (p <= 0) errs.push('Enter an invoice total above zero.');
     var vp = toPence(d.vat === '' ? '0' : d.vat);
-    if (vp === null || vp < 0 || (p !== null && vp > p)) errs.push('Type the VAT printed on the invoice, like 52.08, or 0.00 if none.');
-    if (!normaliseDate(d.date)) errs.push('Pick the invoice date printed on the invoice.');
-    if (!normaliseDate(d.due)) errs.push('Pick the due date printed on the invoice.');
-    if (!errs.length && S.bills.some(function (b) { return b.supplier === d.supplier && b.ref.toLowerCase() === d.ref.trim().toLowerCase(); })) errs.push('Use a different reference, because that supplier invoice is already listed.');
+    if (vp === null || vp < 0 || (p !== null && vp > p)) errs.push('Enter the VAT printed on the invoice, like 52.08, or 0.00 if none.');
+    if (!normaliseDate(d.date)) errs.push('Enter the invoice date printed on the invoice.');
+    if (!normaliseDate(d.due)) errs.push('Enter the due date printed on the invoice.');
+    if (!errs.length && S.bills.some(function (b) { return b.supplier === d.supplier && b.ref.toLowerCase() === d.ref.trim().toLowerCase(); })) errs.push('Enter a different reference, because that supplier invoice is already listed.');
     S.billErr = errs;
     if (!errs.length) {
       S.bills.push({ id: 'SI' + (S.bills.length + 1 + Math.floor(Math.random() * 1000)), supplier: d.supplier, ref: d.ref.trim(), amountPence: p, vatPence: vp, date: normaliseDate(d.date), due: normaliseDate(d.due), check: false, paid: false, note: '' });
@@ -3915,7 +3998,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   function renderImport() {
     $("impText").classList.toggle("has", !!$("impText").value);
     var text = $('impText').value; impResult = null; showErrs('impSum', 'imp', '', []);
-    if (!text.trim() && !S.importFiles.length) { $('impChecks').innerHTML = ''; return; }
+    if (!text.trim() && !S.importFiles.length) { $('impChecks').innerHTML = ''; $('impPrev').innerHTML = ''; return; }
     impResult = checkPriceList(text, categories(), S.importFiles.map(function (f) { return { name: f.name, type: f.type, size: f.size }; }));
     var formatBad = impResult.problems.some(function (p) { return p.kind === 'format'; });
     var groups = formatBad ? CHECK_GROUPS.slice(-1) : CHECK_GROUPS.slice(0, -1).filter(function (g) { return g.kinds[0] !== 'image' || impResult.hasImages; });
@@ -3926,6 +4009,12 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       return '<li class="bad"><span aria-hidden="true">&#9888;</span><span>' + g.label + '</span><span class="st">' + probs.length + ' to fix</span><ul class="fixes">' +
         probs.slice(0, 4).map(function (p) { return '<li>' + esc(p.text) + '</li>'; }).join('') + more + '</ul></li>';
     }).join('') + '</ul>';
+    var pr = impResult.rows.map(function (r) {
+      var cur = S.products.filter(function (p) { return p.sku.toUpperCase() === r.sku; })[0], ch = [];
+      if (cur) { if (cur.pricePence !== r.pricePence) ch.push('price ' + money(cur.pricePence) + ' to ' + money(r.pricePence)); if (cur.vatRate !== r.vatRate) ch.push('VAT rate ' + cur.vatRate + '% to ' + r.vatRate + '%'); if (cur.name !== r.name) ch.push('name'); if (cur.category !== r.category || cur.size !== r.size || cur.colour !== r.colour) ch.push('details'); if (r.image && !cur.image) ch.push('picture'); }
+      return { r: r, cur: cur, ch: ch };
+    }).filter(function (x) { return !x.cur || x.ch.length; });
+    $('impPrev').innerHTML = pr.length ? '<h3>Rows to add or change</h3><div class="tablewrap"><table class="t-imp"><thead><tr><th>Product code</th><th>Name</th><th class="n">Unit price excl. VAT</th><th>VAT rate</th><th>Result</th></tr></thead><tbody>' + pr.map(function (x) { return '<tr data-ic="item"><td>' + esc(x.r.sku) + '</td><td>' + esc(x.r.name) + '</td><td class="n">' + money(x.r.pricePence) + '</td><td>' + x.r.vatRate + '%</td><td>' + (x.cur ? 'Change: ' + esc(x.ch.join(', ')) : 'Add') + '</td></tr>'; }).join('') + '</tbody></table></div>' : (impResult.rows.length ? '<p class="hint">No rows to add or change.</p>' : '');
   }
   $('impText').addEventListener('input', function () { $('impStatus').textContent = ''; renderImport(); });
   $('impFile').addEventListener('change', function () {
@@ -4032,8 +4121,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     late = late.filter(function (r) { return !of || (of === 'notchased' ? !chasedThisWeek(r.number) : chasedThisWeek(r.number)); });
     kfRow('kfs-overdue', 'overdue', 'overdue invoices', late.length, all.length);
     $('odBody').innerHTML = late.length ? late.map(function (r) {
-      return '<tr data-ic="item"><td>' + esc(r.number) + '</td><td>' + esc(r.client) + (chasedThisWeek(r.number) ? ' <span class="wnote good">&#10003; ' + chasedText(r.number) + '</span>' : '') + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
-        '<td><button type="button" class="small" data-rem="' + esc(r.number) + '"' + (S.reminder === r.number ? ' aria-pressed="true"' : '') + '>Create reminder draft</button></td></tr>';
+      return '<tr data-ic="item"><td>' + esc(r.number) + '</td><td>' + esc(r.client) + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + r.daysLate + '</td><td class="n">' + money(r.owedPence) + '</td>' +
+        '<td><button type="button" class="small" data-rem="' + esc(r.number) + '"' + (S.reminder === r.number ? ' aria-pressed="true"' : '') + '>Create reminder draft</button></td></tr><tr class="chkrow"><td colspan="6">' + chaseLine(r.number) + '</td></tr>';
     }).join('') : '<tr><td colspan="6">None.</td></tr>';
     $('allDrafts').disabled = !late.length; $('odWhy').textContent = late.length ? '' : 'No overdue invoices.';
     var rem = S.reminder && late.some(function (r) { return r.number === S.reminder; }) ? reminderFor(S.reminder) : null;
@@ -4052,7 +4141,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   });
   $('draftRem').addEventListener('click', function () {
     var r = S.reminder && reminderFor(S.reminder); if (!r) return;
-    $('remStatus').innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created.</span>';
+    $('remStatus').innerHTML = '<span style="color:var(--good)">&#10003; Reminder draft created: ' + esc(S.reminder) + '.</span>';
   });
   $('sentRem').addEventListener('click', function () {
     var r = S.reminder && reminderFor(S.reminder); if (!r) return;
@@ -4143,7 +4232,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       if (q.decidedAt) qev.push({ date: q.decidedAt, text: 'Marked as ' + (q.status === 'Accepted' ? 'accepted' : 'declined') + '.' });
       if (q.order) { var oo = byNum(S.orders, 'number', q.order); qev.push({ date: oo ? oo.date : q.decidedAt || q.date, html: 'Turned into order ' + jumpBtn('orders', q.order) + '.' }); }
       var b = simpleBuild(q.clientId, q.date, q.lines, q.id);
-      var body = '<p class="meta lmeta">Valid until ' + formatUK(q.validUntil) + '</p>' + chainHtml('quote', q) + (b ? lineTable(b) : '') + (act ? '<div class="decide btnrow-inline">' + act.replace('class="small"', 'data-ic="primary" class="small primary"') + '</div>' : '') + histHtml(qev);
+      var body = '<p class="meta lmeta">Valid until ' + formatUK(q.validUntil) + '</p>' + chainHtml('quote', q) + (b ? docBlock(q.id, qNo(q), renderQuoteHtml(q, b)) : '') + (act ? '<div class="decide btnrow-inline">' + act.replace('class="small"', 'data-ic="primary" class="small primary"') + '</div>' : '') + histHtml(qev);
       rows[st.toLowerCase()].push(wrow(q.id, ' data-quote="' + esc(q.id) + '"', qNo(q), formatUK(q.date), clientName(q.clientId), money(quoteTotal(q)), '<span data-ic="pill" class="pill ' + QPILL[st] + '">' + (st === 'Expired' ? '&#9888; ' : '') + st + '</span>', body));
     });
     kpiRow('qNeeds', 'Quotes summary', [{ tab: 'quotes', sec: 'sec-q-draft', n: rows.draft.length, label: 'Draft' }, { tab: 'quotes', sec: 'sec-q-sent', n: rows.sent.length, label: 'Sent' }, { tab: 'quotes', sec: 'sec-q-accepted', n: rows.accepted.length, label: 'Accepted', attn: toOrder > 0 }, { tab: 'quotes', sec: 'sec-q-declined', n: rows.declined.length, label: 'Declined' }, { tab: 'quotes', sec: 'sec-q-expired', n: rows.expired.length, label: 'Expired', attn: true }], '{n} quotes. ' + (rows.sent.length ? money(openP) + ' waiting for an answer across ' + rows.sent.length + (rows.sent.length === 1 ? ' sent quote.' : ' sent quotes.') : 'None waiting for an answer.'));
@@ -4212,8 +4301,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       act = '<button type="button" data-ic="primary" class="small primary" data-oa="dn" data-o="' + esc(o.number) + '">Create delivery note</button><button type="button" class="small" data-oa="cancel" data-o="' + esc(o.number) + '">' + (hasDn ? 'Cancel the rest' : 'Cancel order') + '</button>';
     }
     var anyCut = o.lines.some(function (l) { return l.cancelled; });
-    var rows = o.lines.map(function (l) { var bi = b && b.keep ? b.keep.indexOf(l) : -1; return '<tr><td>' + esc(l.sku) + '<span class="sdesc">' + esc(l.description) + '</span></td><td class="n">' + l.qty + '</td>' + (anyCut ? '<td class="n">' + (l.cancelled || 0) + '</td>' : '') + '<td class="n">' + orderDeliveredQty(o, S.deliveries, l.sku) + '</td><td class="n">' + (bi >= 0 && b.lines[bi] ? money(b.lines[bi].net) : '–') + '</td></tr>'; }).join('');
-    var tbl = '<table class="ltab"><thead><tr><th scope="col">Item</th><th scope="col" class="n">Ordered</th>' + (anyCut ? '<th scope="col" class="n">Cancelled</th>' : '') + '<th scope="col" class="n">Delivered</th><th scope="col" class="n">Amount excl. VAT</th></tr></thead><tbody>' + rows + '</tbody>' + (b ? '<tfoot><tr class="tot"><th scope="row" colspan="' + (anyCut ? 4 : 3) + '">Total incl. VAT</th><td class="n">' + money(b.totals.gross) + '</td></tr></tfoot>' : '') + '</table>';
+    var rows = o.lines.map(function (l) { var bi = b && b.keep ? b.keep.indexOf(l) : -1; return '<tr><td class="cd">' + esc(l.sku) + '</td><td>' + esc(l.description) + '</td><td class="n">' + l.qty + '</td>' + (anyCut ? '<td class="n">' + (l.cancelled || 0) + '</td>' : '') + '<td class="n">' + orderDeliveredQty(o, S.deliveries, l.sku) + '</td><td class="n">' + (bi >= 0 && b.lines[bi] ? money(b.lines[bi].net) : '–') + '</td></tr>'; }).join('');
+    var tbl = '<table class="ltab"><thead><tr><th scope="col">Product code</th><th scope="col">Description</th><th scope="col" class="n">Ordered</th>' + (anyCut ? '<th scope="col" class="n">Cancelled</th>' : '') + '<th scope="col" class="n">Delivered</th><th scope="col" class="n">Amount excl. VAT</th></tr></thead><tbody>' + rows + '</tbody>' + (b ? '<tfoot><tr class="tot"><th scope="row" colspan="' + (anyCut ? 5 : 4) + '">Total incl. VAT</th><td class="n">' + money(b.totals.gross) + '</td></tr></tfoot>' : '') + '</table>';
     var note = o.cancelled ? '<p class="small stnote">Cancelled by ' + esc(o.cancelled.by) + ', ' + formatUK(o.cancelled.date) + '. Reason: ' + esc(o.cancelled.reason) + '</p>' : '';
     var panel = '';
     if (open && S.oPanel.kind === 'dn') {
@@ -4282,13 +4371,13 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       if (ok && !del) act = '<button type="button" data-ic="primary" class="small primary" data-da="open" data-d="' + esc(d.number) + '">Mark as delivered</button>';
       if (ok && del && !d.invoice) act = '<button type="button" data-ic="primary" class="small primary" data-da="invoice" data-d="' + esc(d.number) + '">Generate invoice</button>';
       var items = d.lines.reduce(function (t, l) { return t + l.qty; }, 0);
-      var tbl = '<table class="ltab"><thead><tr><th scope="col">Product code</th><th scope="col">Description</th><th scope="col" class="n">Quantity</th></tr></thead><tbody>' + d.lines.map(function (l) { return '<tr><td>' + esc(l.sku) + '</td><td>' + esc(l.description) + '</td><td class="n">' + l.qty + '</td></tr>'; }).join('') + '</tbody></table>';
+      var tbl = '<table class="ltab"><thead><tr><th scope="col">Product code</th><th scope="col">Description</th><th scope="col" class="n">Quantity</th></tr></thead><tbody>' + d.lines.map(function (l) { return '<tr><td class="cd">' + esc(l.sku) + '</td><td>' + esc(l.description) + '</td><td class="n">' + l.qty + '</td></tr>'; }).join('') + '</tbody></table>';
       var meta = del ? 'Delivered ' + formatUK(d.deliveredDate) + ', received by ' + esc(d.receivedBy) : 'Not delivered yet';
       var panel = open ? '<div data-ic="form" class="epanel" role="group" aria-label="Mark ' + esc(d.number) + ' as delivered"><div data-ic="error-summary" class="box errbox" id="dnbChecks" aria-live="polite" hidden></div><div class="egrid">' + fld('dnBy', 'Received by', S.dnRecv.by) + fld('dnDate', 'Delivery date', S.dnRecv.date, { type: 'date' }) + '</div><div class="btnrow two"><button type="button" data-ic="primary" class="primary" data-da="save" data-d="' + esc(d.number) + '">Mark as delivered</button><button type="button" data-da="close">Cancel</button></div></div>' : '';
       var ev = [{ date: d.date, html: 'Delivery note made for order ' + jumpBtn('orders', d.order) + ' (' + items + ' items).' }].concat((d.hist || []).map(function (e) { return { date: e.date, text: e.text }; }));
       if (del) ev.push({ date: d.deliveredDate, text: 'Marked as delivered. Received by ' + d.receivedBy + '.' });
       if (inv) ev.push({ date: inv.issueDate, html: 'Invoice ' + jumpBtn('log', inv.number) + ' generated from this delivery note.' });
-      var body = '<p class="meta lmeta">' + meta + '</p>' + chainHtml('delivery', d) + tbl + (d.invoice ? '<p class="small stnote">Invoiced on ' + jumpBtn('log', d.invoice) + '.</p>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + panel + histHtml(ev);
+      var body = '<p class="meta lmeta">' + meta + '</p>' + chainHtml('delivery', d) + docBlock(d.number, d.number, renderDeliveryNoteHtml(d, ctx().clients.filter(function (x) { return x.id === d.clientId; })[0] || d.client)) + (d.invoice ? '<p class="small stnote">Invoiced on ' + jumpBtn('log', d.invoice) + '.</p>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + panel + histHtml(ev);
       rows[del ? 'delivered' : 'ready'].push(wrow(d.number, ' data-dn="' + esc(d.number) + '"' + (open ? ' open' : ''), d.number, formatUK(d.date), d.client.name, items + (items === 1 ? ' item' : ' items'), '<span data-ic="pill" class="pill ' + DPILL[d.status] + '">' + d.status + '</span>', body) + (del && !d.invoice ? chkLine('delivered, not invoiced', 'data-openrow="' + esc(d.number) + '"', can('issueInvoice')) : ''));
     });
     kpiRow('delNeeds', 'Deliveries summary', [{ tab: 'deliveries', sec: 'sec-d-ready', n: rows.ready.length, label: 'Ready to despatch', attn: true }, { tab: 'deliveries', sec: 'sec-d-delivered', n: rows.delivered.length, label: 'Delivered' }],
@@ -4343,18 +4432,18 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       if (st === 'Changes requested') note = '<p class="small stnote">Changes requested: ' + esc(c.approval.reason) + ' (' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + ')</p>';
       if (st === 'Approved' && c.approval && c.approval.by) note = '<p class="small stnote">Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + '. It reduces what is owed on ' + esc(c.invoice) + '.</p>';
     } else note = '<p class="small stnote">' + esc(c.status) + ' by ' + esc(c.by) + ', ' + formatUK(c.date) + '. Reason: ' + esc(c.why) + '</p>';
-    var body = '<p class="meta lmeta">Credit amount incl. VAT ' + money(c.amountPence) + ' &middot; of which VAT ' + money(c.vatPence || 0) + '</p><p class="small">Reason: ' + esc(String(c.reason || '').replace(/[.\s]+$/, '')) + '. ' + (c.by ? 'Requested by ' + esc(c.by) + ' on ' + formatUK(c.date) + '. ' : '') + 'Invoice ' + jumpBtn('log', c.invoice) + '</p>' + (inv ? chainHtml('credit', c) : '') + note + (inv && !c.closed ? (st === 'Approved' ? '<div class="itools"><button type="button" class="small ibtn" data-print="1" aria-label="Print ' + esc(c.id) + '"><span aria-hidden="true">&#9113;</span> Print</button><button type="button" class="small ibtn" data-print="1" aria-label="Save ' + esc(c.id) + ' as PDF"><span aria-hidden="true">&#8681;</span> Save PDF</button><button type="button" class="small ibtn" data-cngdraft="' + esc(c.id) + '">Create Gmail draft</button></div>' : '') + '<div class="preview" data-invdoc="' + esc(c.id) + '">' + renderCreditNoteHtml(c, inv) + '</div>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + histHtml(cnEvents(c));
+    var body = '<p class="meta lmeta">Credit amount incl. VAT ' + money(c.amountPence) + ' &middot; of which VAT ' + money(c.vatPence || 0) + '</p><p class="small">Reason: ' + esc(String(c.reason || '').replace(/[.\s]+$/, '')) + '. ' + (c.by ? 'Requested by ' + esc(c.by) + ' on ' + formatUK(c.date) + '. ' : '') + 'Invoice ' + jumpBtn('log', c.invoice) + '</p>' + (inv ? chainHtml('credit', c) : '') + note + (inv && !c.closed ? (st === 'Approved' ? '<div class="itools"><button type="button" class="small ibtn" data-print="1" aria-label="Print ' + esc(c.id) + '"><span aria-hidden="true">&#9113;</span> Print</button><button type="button" class="small ibtn" data-print="1" aria-label="Save ' + esc(c.id) + ' as PDF"><span aria-hidden="true">&#8681;</span> Save PDF</button><button type="button" class="small ibtn" data-cndrive="' + esc(c.id) + '">Save PDF to Drive</button><button type="button" class="small ibtn" data-cngdraft="' + esc(c.id) + '">Create Gmail draft</button></div>' : '') + '<div class="preview" data-ic="document" data-invdoc="' + esc(c.id) + '">' + renderCreditNoteHtml(c, inv) + '</div>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + histHtml(cnEvents(c));
     return { st: st, row: wrow(c.id, ' data-cn="' + esc(c.id) + '"', cnLbl(c.id), formatUK(c.date), inv ? inv.client.name : '', money(c.amountPence), '<span data-ic="pill" class="pill ' + CPILL[st] + '">' + st + '</span>', body) + (st === 'Waiting for approval' ? chkLine('waiting for approval', 'data-openrow="' + esc(c.id) + '"', can('approve')) : st === 'Changes requested' ? chkLine('changes requested', 'data-openrow="' + esc(c.id) + '"', can('creditNote')) : '') };
   }
   function renderCredits() {
     renderPer('cn');
-    var inR = inRange('cn'), rows = { waiting: [], changes: [], approved: [], declined: [] }, key = { 'Waiting for approval': 'waiting', 'Changes requested': 'changes', 'Approved': 'approved', 'Declined': 'declined', 'Withdrawn': 'declined' };
+    var inR = inRange('cn'), rows = { waiting: [], changes: [], approved: [], declined: [], withdrawn: [] }, key = { 'Waiting for approval': 'waiting', 'Changes requested': 'changes', 'Approved': 'approved', 'Declined': 'declined', 'Withdrawn': 'withdrawn' };
     S.payments.filter(isCreditNote).concat(S.cnClosed.map(function (x) { return Object.assign({ closed: true }, x); })).sort(newestFirst('id', 'date')).forEach(function (c) {
       if (!inR(c.date)) return; var r = cnRow(c); rows[key[r.st]].push(r.row);
     });
-    kpiRow('nNeeds', 'Credit notes summary', [{ tab: 'credits', sec: 'sec-cn-waiting', n: rows.waiting.length, label: 'Waiting for approval', attn: true }, { tab: 'credits', sec: 'sec-cn-changes', n: rows.changes.length, label: 'Changes requested', attn: true }, { tab: 'credits', sec: 'sec-cn-approved', n: rows.approved.length, label: 'Approved' }, { tab: 'credits', sec: 'sec-cn-declined', n: rows.declined.length, label: 'Declined' }],
+    kpiRow('nNeeds', 'Credit notes summary', [{ tab: 'credits', sec: 'sec-cn-waiting', n: rows.waiting.length, label: 'Waiting for approval', attn: true }, { tab: 'credits', sec: 'sec-cn-changes', n: rows.changes.length, label: 'Changes requested', attn: true }, { tab: 'credits', sec: 'sec-cn-approved', n: rows.approved.length, label: 'Approved' }, { tab: 'credits', sec: 'sec-cn-declined', n: rows.declined.length, label: 'Declined' }, { tab: 'credits', sec: 'sec-cn-withdrawn', n: rows.withdrawn.length, label: 'Withdrawn' }],
       '{n} credit notes. ' + (rows.waiting.length ? rows.waiting.length + (rows.waiting.length === 1 ? ' is' : ' are') + ' waiting for the owner.' : 'None waiting for approval.'));
-    $('nList').innerHTML = secList('cn', [{ key: 'waiting', label: 'Waiting for approval', rows: rows.waiting, empty: 'None.' }, { key: 'changes', label: 'Changes requested', rows: rows.changes, empty: 'None.' }, { key: 'approved', label: 'Approved', rows: rows.approved, empty: 'None.' }, { key: 'declined', label: 'Declined', rows: rows.declined, empty: 'None.' }]);
+    $('nList').innerHTML = secList('cn', [{ key: 'waiting', label: 'Waiting for approval', rows: rows.waiting, empty: 'None.' }, { key: 'changes', label: 'Changes requested', rows: rows.changes, empty: 'None.' }, { key: 'approved', label: 'Approved', rows: rows.approved, empty: 'None.' }, { key: 'declined', label: 'Declined', rows: rows.declined, empty: 'None.' }, { key: 'withdrawn', label: 'Withdrawn', rows: rows.withdrawn, empty: 'None.' }]);
     labelCells($('p-credits'));
   }
   function approveCn(id) {
@@ -4454,7 +4543,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     if (r.kind === 'volume') r.minQty = parseFloat(val('ef-minQty')) || 0; else r.clientIds = [].slice.call(document.querySelectorAll('.epanel [data-eclient]:checked')).map(function (c) { return c.value; });
     return { st: st, r: r };
   }
-  function ruleErrors(x) { var e = []; if (!x.r.label) e.push('Name the rule, for example Trade discount.'); if (x.r.kind === 'trade' && !x.r.clientIds.length) e.push('Pick at least one customer for this trade rule.'); return e; }
+  function ruleErrors(x) { var e = []; if (!x.r.label) e.push('Name the rule, for example Trade discount.'); if (x.r.kind === 'trade' && !x.r.clientIds.length) e.push('Select at least one customer for this trade rule.'); return e; }
   EDIT_SAVE.rule = EDIT_SAVE.addrule = function (key) {
     if (!can('settings')) { showDenied('settings'); return; }
     var add = key === 'addrule', x = readRule(key, add), pre = ruleErrors(x);
@@ -4512,16 +4601,28 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       act2 = editBtn(key, u.name);
       var row = '<tr data-ic="item" data-key="' + esc(key) + '"' + (open ? ' class="open"' : '') + '><td><span class="atitle">' + esc(u.name) + '</span></td><td>' + esc(u.email) + '</td><td>' + esc(rolesLabel(u)) + '</td><td>' + pill + '</td><td>' + (u.lastActive ? formatUK(u.lastActive) : 'Never') + '</td><td><div class="aact">' + act2 + '</div></td></tr>';
       var panel = '';
-      if (S.confirm === u.email) panel = '<div data-ic="form" class="epanel"><div class="confirmbar"><span>Remove ' + esc(u.name) + '?</span><button type="button" data-ic="primary" class="primary" id="uYes">Remove</button><button type="button" id="uNo">Keep</button></div></div>';
+      if (S.confirm === u.email) panel = '<div data-ic="form" class="epanel" role="dialog" aria-label="Remove ' + esc(u.name) + '"><div class="confirmbar"><span>Remove ' + esc(u.name) + '?</span><button type="button" data-ic="primary" class="primary" id="uYes">Remove</button><button type="button" id="uNo">Cancel</button></div></div>';
       else if (S.edit === key && removed) panel = epanel('<p class="hint">Their access is switched off.</p>', { label: 'Edit ' + u.name, save: 'Restore access', noreq: true });
       else if (S.edit === key) panel = epanel(userRolesPanel(u, false), { label: 'Edit ' + u.name, extra: lastOwner ? '<span class="lockwhy">Add another Owner to remove this one.</span>' : me ? '<span class="lockwhy">This is you.</span>' : '<button type="button" data-ic-opens class="small" data-remove-user="' + esc(u.email) + '" aria-label="Remove access for ' + esc(u.name) + '">Remove</button>' });
       return row + (panel ? '<tr class="epr"><td colspan="6">' + panel + '</td></tr>' : '');
     }).join('');
-    $('uList').innerHTML = (S.edit === 'adduser' ? '<div data-ic="item" class="arow open addrow">' + epanel(userRolesPanel(null, true), { label: 'Add a user', save: 'Add user' }).replace('data-esave', 'id="invBtn" data-esave') + '</div>' : '') +
+    $('uList').innerHTML = (S.edit === 'adduser' ? '<div data-ic="item" class="arow open addrow">' + epanel(userRolesPanel(null, true), { label: 'Add a user', save: 'Add a user' }).replace('data-esave', 'id="invBtn" data-esave') + '</div>' : '') +
       '<div class="tablewrap"><table class="t-users"><thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th>Last active</th><th>Actions</th></tr></thead><tbody>' + urows + '</tbody></table></div>';
     $('rolesBody').innerHTML = roleIds().map(function (id) { return '<tr data-ic="item"><td>' + esc(roleLabel(id)) + '</td><td>' + esc(ROLE_DEFS[id].sees) + '</td><td>' + esc(ROLE_DEFS[id].does) + '</td></tr>'; }).join('');
     labelCells($('p-users'));
   }
+  $('lockedList').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-reopen')) { if (!can('adjustPack')) { showDenied('pack'); return; } S.reopen = b.getAttribute('data-reopen'); S.wopen['lock-' + S.reopen] = true; renderPack(); var w = $('reopenWhy'); if (w) w.focus(); return; }
+    if (b.hasAttribute('data-reopen-no')) { S.reopen = ''; renderPack(); return; }
+    if (b.hasAttribute('data-reopen-go')) {
+      var m = b.getAttribute('data-reopen-go'), why = $('reopenWhy').value.trim();
+      if (!can('adjustPack')) { showDenied('pack'); return; }
+      if (!why) { showErrs('reopenChecks', 'reopen', 'before reopening ' + monthLabel(m), [{ text: 'Enter the reason.', field: 'reopenWhy' }], true); return; }
+      delete S.reviews[m]; (S.packLog[m] = S.packLog[m] || []).push({ date: S.today, text: 'Reopened by ' + S.user.name + '. Reason: ' + why });
+      S.reopen = ''; renderAll(); showToast(monthLabel(m) + ' reopened.');
+    }
+  });
   function usersDone(r, okText) {
     if (!r.ok) { $('uStatus').innerHTML = '<span class="err">&#9888; ' + esc(r.problems[0]) + '</span>'; return false; }
     S.users = r.users; S.edit = ''; S.confirm = '';
@@ -4533,14 +4634,14 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     var inv = { name: $('invName').value, email: $('invEmail').value, role: [].slice.call($('invRole').querySelectorAll('input:checked')).map(function (c) { return c.value; }) }, r = inviteUser(S.users, inv, S.today);
     if (!r.ok) { showErrs('eChecks', 'e', 'before sending the invite', r.problems.map(function (m) { return { text: m, field: /person's name/.test(m) ? 'invName' : /^Tick/.test(m) ? 'invRole' : 'invEmail' }; }), true); return; }
     S.users = r.users; S.edit = ''; renderAll();
-    $('uStatus').innerHTML = '<span style="color:var(--good)">&#10003; Invite created for ' + esc(inv.name.trim()) + ' (' + esc(inv.email.trim()) + ') as ' + esc(rolesLabel(inv.role)) + '. Status: Invited.</span>';
+    $('uStatus').innerHTML = '<span style="color:var(--good)">&#10003; Invite sent to ' + esc(inv.name.trim()) + ' (' + esc(inv.email.trim()) + ') as ' + esc(rolesLabel(inv.role)) + '.</span>';
   };
   EDIT_SAVE.user = function (key) {
     if (!can('manageUsers')) { showDenied('users'); return; }
     var email = key.slice(5), u = findUser(S.users, email);
-    if (u.status === 'Removed') { var rr = restoreUser(S.users, email); usersDone(rr, u.name + ' restored.'); return; }
+    if (u.status === 'Removed') { var rr = restoreUser(S.users, email); usersDone(rr, 'Access restored: ' + u.name + '.'); return; }
     var now = [].slice.call($('urRole').querySelectorAll('input:checked')).map(function (c) { return c.value; }), r = updateUser(S.users, email, { name: $('urName').value, email: $('urEmail').value, role: now }), was = rolesLabel(u);
-    if (!r.ok) { showErrs('eChecks', 'e', 'before saving', r.problems.map(function (m) { return { text: m, field: /name\./.test(m) ? 'urName' : /^Tick/.test(m) ? 'urRole' : /Make someone/.test(m) ? 'urRole' : 'urEmail' }; }), true); return; }
+    if (!r.ok) { showErrs('eChecks', 'e', 'before saving', r.problems.map(function (m) { return { text: m, field: /name\./.test(m) ? 'urName' : /^Tick/.test(m) ? 'urRole' : /another person as an Owner/.test(m) ? 'urRole' : 'urEmail' }; }), true); return; }
     usersDone(r, $('urName').value.trim() + ' saved. Roles: ' + rolesLabel(now) + '.');
   };
   $('p-users').addEventListener('click', function (e) {
@@ -4566,6 +4667,9 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   function chasesFor(n) { return S.chases.filter(function (c) { return c.invoice === n; }).sort(function (x, y) { return x.date < y.date ? 1 : x.date > y.date ? -1 : 0; }); }
   function chasedThisWeek(n) { var from = addDays(S.today, -6); return S.chases.some(function (c) { return c.invoice === n && c.date >= from && c.date <= S.today; }); }
   function chasedText(n) { var c = chasesFor(n)[0]; return c ? 'Chased ' + formatUK(c.date).replace(/ \d{4}$/, '') + (c.by ? ' by ' + esc(c.by) : '') : 'Chased'; }
+  /* One chase status for an overdue invoice, used by Aged debtors, Credit control and Payments received */
+  function chaseAlert(n) { var last = chasesFor(n)[0]; return chasedThisWeek(n) ? '' : (last ? 'not chased since ' + formatUK(last.date).replace(/ \d{4}$/, '') : 'never chased'); }
+  function chaseLine(n) { var a = chaseAlert(n); return a ? chkLine(a, 'data-fixtab="overdue"', allowed('overdue')) : '<p class="chasecell">' + esc(chasedText(n)) + '</p>'; }
   function logChase(n, kind, note) { S.chases.push({ invoice: n, date: S.today, kind: kind, note: note, by: S.user ? S.user.name : '' }); }
   function renderAgeing() {
     var at = S.ageAt || S.today, live = at === S.today, ag = buildAgeing(owedInv(at), S.payments, at), od = ag.totalPence - ag.bands['current'].pence, old = { pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
@@ -4578,7 +4682,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     }).join('');
     $('ageBody').innerHTML = ag.rows.map(function (r) {
       var over = r.daysLate >= 1, ch = chasesFor(r.number), last = ch[0];
-      var chasedCell = !over || !live ? '&ndash;' : chasedThisWeek(r.number) ? '<span class="chasecell">' + esc(chasedText(r.number)) + '</span>' : chkLine(last ? 'not chased since ' + formatUK(last.date).replace(/ \d{4}$/, '') : 'never chased', 'data-fixtab="overdue"', allowed('overdue'));
+      var chasedCell = !over || !live ? '&ndash;' : chaseLine(r.number);
       var canChase = over && live && can('sendReminders'), openRow = canChase && S.chaseRow === r.number;
       return '<tr data-ic="item"' + (openRow ? ' class="open"' : '') + '><td>' + esc(r.number) + '</td><td>' + esc(r.client) + '</td><td>' + formatUK(r.due) + '</td><td class="n">' + (r.daysLate <= 0 ? '&ndash;' : r.daysLate) + '</td><td class="n">' + money(r.owedPence) + '</td>' +
         '<td>' + chasedCell + '</td>' +
@@ -4618,7 +4722,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   $('chaseDraft').addEventListener('click', function () {
     if (!can('sendReminders') || !S.chase) return;
     var n = S.chase.invoice, rem = reminderFor(n);
-    $('chaseStatus').innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created.</span>';
+    $('chaseStatus').innerHTML = '<span style="color:var(--good)">&#10003; Reminder draft created: ' + esc(n) + '.</span>';
   });
   $('chaseSent').addEventListener('click', function () {
     if (!can('sendReminders') || !S.chase) return;
@@ -4629,23 +4733,23 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   $('callSave').addEventListener('click', function () {
     if (!can('sendReminders') || !S.chase) return;
     var d = normaliseDate($('cDate').value), note = $('cNote').value.trim(), errs = [];
-    if (!d) errs.push('Pick the day you called.');
-    else if (d > S.today) errs.push('Pick today or an earlier day as the call date.');
-    if (!note) errs.push('Write what was said, for example "Promised payment by Friday".');
-    if (errs.length) { showErrs('callChecks', 'call', 'before marking the chase as sent', errs.map(function (t) { return { text: t, field: /what was said/i.test(t) ? 'cNote' : 'cDate' }; }), true); return; }
+    if (!d) errs.push('Enter the day you called.');
+    else if (d > S.today) errs.push('Enter today or an earlier day as the call date.');
+    if (!note) errs.push('Enter what was said, for example "Promised payment by Friday".');
+    if (errs.length) { showErrs('callChecks', 'call', 'before logging the call', errs.map(function (t) { return { text: t, field: /what was said/i.test(t) ? 'cNote' : 'cDate' }; }), true); return; }
     showErrs('callChecks', 'call', '', []);
     var n = S.chase.invoice; S.chases.push({ invoice: n, date: d, kind: 'Call', note: note, by: S.user.name });
     $('callErr').textContent = ''; S.chase = null; renderAgeing();
-    $('chaseSec').hidden = false; $('chaseReminder').hidden = true; $('chaseCall').hidden = true; $('chaseTitle').textContent = 'Chase marked as sent';
-    $('chaseStatus').innerHTML = '<span style="color:var(--good)">&#10003; Chase marked as sent for ' + esc(n) + ' (call) on ' + formatUK(d) + ' by ' + esc(S.user.name) + ': ' + esc(note) + '</span>';
+    $('chaseSec').hidden = false; $('chaseReminder').hidden = true; $('chaseCall').hidden = true; $('chaseTitle').textContent = 'Call logged';
+    $('chaseStatus').innerHTML = '<span style="color:var(--good)">&#10003; Call logged: ' + esc(n) + ' on ' + formatUK(d) + ' by ' + esc(S.user.name) + ': ' + esc(note) + '</span>';
   });
   function salesPeriod() { return perRange('sales'); }
   function vatPeriod() { return perRange('vat'); }
   function renderPeriodPickers() { renderPer('sales'); renderPer('vat'); }
   $('ageAt').addEventListener('change', function () {
     var v = normaliseDate(this.value);
-    if (!v) { $('ageErr').innerHTML = '&#9888; Pick a real date like 30 Nov 2026.'; this.value = S.ageAt || S.today; return; }
-    if (v > S.today) { $('ageErr').innerHTML = '&#9888; Pick today or an earlier date.'; this.value = S.ageAt || S.today; return; }
+    if (!v) { $('ageErr').innerHTML = '&#9888; Enter a real date like 30 Nov 2026.'; this.value = S.ageAt || S.today; return; }
+    if (v > S.today) { $('ageErr').innerHTML = '&#9888; Enter today or an earlier date.'; this.value = S.ageAt || S.today; return; }
     $('ageErr').textContent = ''; S.ageAt = v === S.today ? '' : v; renderAgeing();
   });
   function renderVat() {
@@ -4713,7 +4817,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   }
   function packNow() { var rv = packCustom() ? null : S.reviews[S.month]; if (rv && !rv.snapshot) rv.snapshot = snapshotFor(S.month, rv.date); return rv ? rv.snapshot : packMe(); }
   function renderPack() {
-    var custom = packCustom(), rv = custom ? null : S.reviews[S.month], me = packNow(), acct = isAcct(), from = reviewFrom(S.month), early = S.today < from, lockedLine = rv ? 'Locked on ' + formatUK(rv.date) + ' by ' + rv.by + '.' : '';
+    var custom = packCustom(), rv = custom ? null : S.reviews[S.month], me = packNow(), acct = isAcct(), from = reviewFrom(S.month), early = S.today < from, lockedLine = rv ? monthLabel(S.month) + ' locked on ' + formatUK(rv.date) + ' by ' + rv.by + '.' : '';
     var checks = me.rows.filter(function (r) { return r.status !== 'Ready'; }), first = checks[0];
     var pev = (S.packLog[S.month] || []).slice(); if (rv) pev.push({ date: rv.date, text: 'Locked by ' + rv.by + (rv.note ? '. Reason: ' + rv.note : '.') });
     $('packHist').innerHTML = histHtml(pev, 'packHistLog');
@@ -4728,7 +4832,8 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       return '<tr data-ic="row"><td><span class="rowtoggle" tabindex="0" aria-expanded="false">' + esc(r.item) + '</span></td><td>' + packDetail(r) + '</td><td><span data-ic="pill" class="pill ' + (r.status === 'Ready' ? 'home' : 'low') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : 'Not ready') + '</span></td><td>' + chk + '</td></tr>';
     }).join('');
     var lb = $('packLock'); lb.hidden = false; lb.className = 'lockbar';
-    lb.innerHTML = rv ? ICONS.lock + '<span>' + esc(lockedLine) + '</span>' : (can('reviewPack') && !early ? '<a href="#markReviewed" data-ic="check" class="sev warn alertbtn" data-focus="markReviewed"><span class="hd">&#9888; ' + (S.packBack[S.month] ? 'Check: changes requested' : 'Check: not reviewed') + '</span></a>' : '<div data-ic="check" class="sev warn" role="note"><span class="hd">&#9888; ' + (S.packBack[S.month] ? 'Check: changes requested' : 'Check: not reviewed') + '</span><span class="dt">The owner or accountant can lock the month.</span></div>');
+    lb.innerHTML = rv ? ICONS.lock + '<span>' + esc(lockedLine) + '</span>' : (can('reviewPack') && !early ? '<a href="#markReviewed" data-ic="check" class="sev warn alertbtn" data-focus="markReviewed"><span class="hd">&#9888; ' + (S.packBack[S.month] ? 'Check: changes requested' : 'Check: lock ' + monthLabel(S.month)) + '</span></a>' : '<div data-ic="check" class="sev warn" role="note"><span class="hd">&#9888; ' + (S.packBack[S.month] ? 'Check: changes requested' : can('reviewPack') ? 'Check: lock ' + monthLabel(S.month) + ' from ' + formatUK(from) : 'Check: not reviewed') + '</span><span class="dt">The owner or accountant can lock the month.</span></div>');
+    lb.setAttribute('data-ic', rv ? 'info' : 'check'); if (!rv) lb.querySelectorAll('[data-ic=check]').forEach(function (c) { c.removeAttribute('data-ic'); });
     if (!$('packStatus').getAttribute('data-done') || rv) { $('packStatus').removeAttribute('data-done'); $('packStatus').textContent = rv ? '' : ''; }
     var may = can('reviewPack');
     $('revText').textContent = rv ? '' : (may && early ? 'Lock month from ' + formatUK(from) + '.' : '');
@@ -4757,6 +4862,12 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     rows.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; });
     $('adjBody').innerHTML = rows.map(function (r) { return '<tr data-ic="item"><td>' + formatUK(r[0]) + '</td><td>' + esc(r[1]) + '</td><td class="n">' + money(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>'; }).join('') || '<tr data-ic="item"><td colspan="5">None.</td></tr>';
     $('adjDet').hidden = !can('adjustPack');
+    var lm = Object.keys(S.reviews).sort().reverse();
+    $('lockedList').innerHTML = lm.length ? '<h3>Locked months</h3>' + lm.map(function (m) {
+      var r = S.reviews[m], dlg = S.reopen === m ? '<div data-ic="form" class="epanel" role="dialog" aria-label="Reopen ' + monthLabel(m) + '"><div data-ic="error-summary" class="box errbox" id="reopenChecks" aria-live="polite" hidden></div><div class="field"><label for="reopenWhy">Reason for reopening ' + monthLabel(m) + '</label><input type="text" id="reopenWhy" autocomplete="off"></div><div class="btnrow two"><button type="button" data-ic="primary" class="primary" data-reopen-go="' + m + '">Reopen ' + monthLabel(m) + '</button><button type="button" data-reopen-no="1">Cancel</button></div></div>' : '';
+      var act = can('adjustPack') ? (S.reopen === m ? '' : '<button type="button" class="small" data-ic-opens data-reopen="' + m + '">Reopen ' + monthLabel(m) + '</button>') : '<span class="lockwhy">The owner can change this.</span>';
+      return wrow('lock-' + m, ' data-ic-closed', monthLabel(m), 'Locked ' + formatUK(r.date), r.by, '', '', '<p class="meta lmeta">' + esc(monthLabel(m)) + ' locked on ' + formatUK(r.date) + ' by ' + esc(r.by) + '.</p><div class="decide btnrow-inline">' + act + '</div>' + dlg);
+    }).join('') : '';
     labelCells($('p-pack'));
   }
   function packDetail(r) {
@@ -4784,7 +4895,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
     if (!can('reviewPack')) { showDenied('pack'); return; }
     var pb = S.packBack[S.month], why = $('backWhy').value.trim(), isOwner = hasRole(S.user, 'owner');
     if (pb ? !isOwner : isOwner) return;
-    if (!why) { showErrs('backChecks', 'back', pb ? 'before resubmitting' : 'before requesting changes', [{ text: (pb ? 'Say what you changed.' : 'Say what the owner should change.'), field: 'backWhy' }], true); return; }
+    if (!why) { showErrs('backChecks', 'back', pb ? 'before resubmitting' : 'before requesting changes', [{ text: (pb ? 'Enter what you changed.' : 'Enter what the owner should change.'), field: 'backWhy' }], true); return; }
     showErrs('backChecks', 'back', '', []); $('backWhy').value = '';
     if (pb) { (S.packLog[S.month] = S.packLog[S.month] || []).push({ date: S.today, text: 'Resubmitted for review by ' + S.user.name + '. Fixed: ' + why }); delete S.packBack[S.month]; renderPack(); $('revStatus').innerHTML = '<span style="color:var(--good)">&#10003; Resubmitted for review by ' + esc(S.user.name) + ' on ' + formatUK(S.today) + '. Fixed: ' + esc(why) + '</span>'; return; }
     S.packBack[S.month] = { by: S.user.name, date: S.today, reason: why }; (S.packLog[S.month] = S.packLog[S.month] || []).push({ date: S.today, text: 'Changes requested by ' + S.user.name + '. Reason: ' + why }); renderPack();
@@ -4806,7 +4917,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   })();
   $('today').addEventListener('change', function () {
     var v = normaliseDate(this.value);
-    if (!v) { $('todayMsg').textContent = 'Pick a real date.'; this.value = S.today; return; }
+    if (!v) { $('todayMsg').textContent = 'Enter a real date.'; this.value = S.today; return; }
     $('todayMsg').textContent = ''; S.today = v; S.ageAt = ''; S.month = v.slice(0, 7); S.per.cash = newPers(v).cash; S.payDraft.date = v; renderAll();
   });
   $('resetBtn').addEventListener('click', function () { var keepU = S.user && S.user.email; S = fresh(); S.user = keepU ? findUser(S.users, keepU) : null; $('packStatus').removeAttribute('data-done'); $('today').value = S.today; $('opening').value = S.opening; $('minimum').value = S.minimum; $('todayMsg').textContent = ''; clearSaid(); S.importFiles = []; $('impImgName').textContent = ''; $('impText').value = ''; $('pSearch').value = ''; $('pCat').value = ''; $('impStatus').textContent = ''; $('payStatus').textContent = ''; $('payChecks').hidden = true; $('remStatus').textContent = ''; $('odStatus').textContent = ''; showTab(S.user ? firstTab() : 'quotes'); });
@@ -4818,7 +4929,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.trim(); });
       t.querySelectorAll('tbody tr').forEach(function (tr) {
         Array.prototype.forEach.call(tr.children, function (td, i) {
-          td.setAttribute('data-label', heads[i] || '');
+          if (!td.hasAttribute('data-keep')) td.setAttribute('data-label', heads[i] || '');
           var empty = td.textContent.trim() === '' && !td.querySelector('input,select,button,.thumb');
           td.classList.toggle('e', empty);
         });
@@ -4890,6 +5001,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
       else if (/credit/i.test(t)) ic = 'cr';
       else ic = 'open';
       el.setAttribute('data-icon', ic);
+      var sp = document.createElement('span'); sp.setAttribute('aria-hidden', 'true'); sp.className = 'pi'; sp.textContent = { ok: '\u2713', warn: '\u26A0', open: '\u25CB', x: '\u2715', cr: '\u25C7' }[ic] + ' '; el.insertBefore(sp, el.firstChild);
     });
   }
   /* every save confirmation is a toast that fades; the text stays in the page for screen readers */
@@ -4913,7 +5025,7 @@ var SEED = {"demoToday":"2026-12-14","opening":60000,"quotes":[{"id":"QUO-2026-0
   numWrap(document.getElementById('main'));
   S = fresh(); $('today').value = S.today; $('opening').value = S.opening; $('minimum').value = S.minimum;
   (function () { var m = /^#\/([a-z]+)$/.exec(location.hash); S.pending = m && tabs.indexOf(m[1]) >= 0 ? m[1] : null; showSignin(); })();
-  window.__demo = { state: function () { return S; } };
+  window.__demo = { state: function () { return S; }, orderBuild: orderBuild };
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 # QA round 3: same alerts in every Show by, lock month only after month end, delivered date errors,
 # From never in the past, toasts clear on Switch role.
-import pathlib, sys
+import pathlib, sys, re
 from playwright.sync_api import sync_playwright
 url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri() + '?today=2026-12-14'
 bad = []
@@ -37,11 +37,11 @@ with sync_playwright() as p:
     ac.click('#markReviewed')
     if ac.locator('#revChecks a').count(): ac.fill('#revNote', 'Open items agreed'); ac.click('#markReviewed')
     check('November 2026 locked.' in ac.inner_text('#p-pack'), 'the confirmation names what happened only: November 2026 locked.')
-    check('Locked on 14 Dec 2026 by R. Patel.' in ac.inner_text('#packLock'), 'a locked month shows only: Locked on <date> by <name>.')
+    check('November 2026 locked on 14 Dec 2026 by R. Patel.' in ac.inner_text('#packLock'), 'a locked month shows only: Locked on <date> by <name>.')
 
     ac.evaluate("document.querySelector('[data-perkey=pack][data-quick=thisMonth]') && document.querySelector('[data-perkey=pack][data-quick=thisMonth]').click()")
     pills = ac.eval_on_selector_all('#packBody td:nth-child(3) .pill', 'ps => ps.map(p => p.textContent.trim())')
-    check(pills and all(x in ('\u2713 Ready', 'Not ready') for x in pills), f'pack status pills are plain: Ready or Not ready ({pills})')
+    check(pills and all(re.sub(r'^[^A-Za-z]+', '', x) in ('Ready', 'Not ready') for x in pills), f'pack status pills are plain: Ready or Not ready ({pills})')
     check(ac.locator('#packBody .rowchk [data-fixtab]').count() >= 1 and 'Check:' in ac.inner_text('#packBody'), 'each pack row that needs attention has a Check sentence that links to the fix')
     ph = b.new_page(viewport={'width': 390, 'height': 800}); ph.goto(url); ph.click('[data-email^="r.patel"]'); ph.click('#r-reports'); ph.click('#t-pack')
     check(ph.locator('#packBody .rowchk').first.is_visible(), 'the Check sentence shows on a phone without opening the row')

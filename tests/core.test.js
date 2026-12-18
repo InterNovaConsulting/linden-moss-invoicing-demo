@@ -137,7 +137,7 @@ test('checks: every error is one plain sentence', () => {
   C.checkInvoice(bad, ctx).forEach(e => { assert.ok(e.text.length > 10); assert.doesNotMatch(e.text, /Fix:|Problem:/); });
 });
 test('checks: missing quantity', () => {
-  const i = good(); i.lines[0].qty = ''; assert.match(texts(C.checkInvoice(i, ctx)), /Line 1: type the quantity/);
+  const i = good(); i.lines[0].qty = ''; assert.match(texts(C.checkInvoice(i, ctx)), /Line 1: enter the quantity/);
 });
 test('checks: bad quantities', () => {
   ['0', '-2', '2.5', 'many', '100000'].forEach(q => { const i = good(); i.lines[0].qty = q; assert.equal(C.checkInvoice(i, ctx).length, 1, q); });
@@ -268,11 +268,11 @@ test('payments: checks with plain messages', () => {
   same(C.checkPayment(ok, allInv, [], '2026-12-14'), []);
   assert.match(t(Object.assign({}, ok, { invoice: '' })), /Select the invoice/);
   assert.match(t(Object.assign({}, ok, { invoice: 'INV-9' })), /from the Invoices list/);
-  assert.match(t(Object.assign({}, ok, { date: '' })), /Pick a real payment date/);
+  assert.match(t(Object.assign({}, ok, { date: '' })), /Enter a real payment date/);
   assert.match(t(Object.assign({}, ok, { date: '2026-12-20' })), /earlier day as the payment date/);
   assert.match(t(Object.assign({}, ok, { date: '2026-09-01' })), /on or after the invoice date/);
-  assert.match(t(Object.assign({}, ok, { amount: '' })), /Type the amount received/);
-  assert.match(t(Object.assign({}, ok, { amount: 'abc' })), /Type the amount received as a number, like 250\.00/);
+  assert.match(t(Object.assign({}, ok, { amount: '' })), /Enter the amount received/);
+  assert.match(t(Object.assign({}, ok, { amount: 'abc' })), /Enter the amount received as a number, like 250\.00/);
   assert.match(t(Object.assign({}, ok, { amount: '0' })), /above zero/);
   assert.match(t(Object.assign({}, ok, { amount: '744.01' })), /£744\.00 or less/);
   same(C.checkPayment(Object.assign({}, ok, { amount: '744.00' }), allInv, [], '2026-12-14'), []);
@@ -371,23 +371,23 @@ test('price import: a clean list passes', () => {
 test('price import: each data check gives a plain message and blocks approval', () => {
   const run = rows => C.checkPriceList(HEAD + rows, cats);
   let r = run('BX-A,Box,Boxes,S,Red,1.00,20\nbx-a,Box again,Boxes,S,Red,1.00,20\n');
-  assert.equal(r.ok, false); assert.match(texts(r.problems), /Line 3: keep one line for the code bx-a, which is also on line 2/);
-  r = run('BX-B,Box,Boxes,S,Red,1.00,\n'); assert.match(texts(r.problems), /Line 2: type the VAT rate/);
+  assert.equal(r.ok, false); assert.match(texts(r.problems), /Line 3: enter the code bx-a once. It is also on line 2/);
+  r = run('BX-B,Box,Boxes,S,Red,1.00,\n'); assert.match(texts(r.problems), /Line 2: enter the VAT rate/);
   r = run('BX-C,Box,Boxes,S,Red,0,20\nBX-D,Box,Boxes,S,Red,-1.50,20\nBX-E,Box,Boxes,S,Red,abc,20\nBX-F,Box,Boxes,S,Red,,20\n');
-  assert.match(texts(r.problems), /Line 2: type a unit price above zero/); assert.match(texts(r.problems), /Line 3: type a unit price above zero/);
-  assert.match(texts(r.problems), /Line 4: type the unit price like 4\.50/); assert.match(texts(r.problems), /Line 5: type the unit price before VAT/);
+  assert.match(texts(r.problems), /Line 2: enter a unit price above zero/); assert.match(texts(r.problems), /Line 3: enter a unit price above zero/);
+  assert.match(texts(r.problems), /Line 4: enter the unit price like 4\.50/); assert.match(texts(r.problems), /Line 5: enter the unit price before VAT/);
   r = run('BX-G,Box,Gadgets,S,Red,1.00,20\n'); assert.match(texts(r.problems), /Line 2: select a category from/);
   r = run('BX-H,Box <b>,Boxes,S,Red,1.00,20\nBX I,Box,Boxes,S,Red,1.00,20\nBX-J,Bo\u0007x,Boxes,S,Red,1.00,20\nBX-K,Box ☃,Boxes,S,Red,1.00,20\n');
-  assert.match(texts(r.problems), /Line 2: remove the unsupported character from the name \("<"\)/);
-  assert.match(texts(r.problems), /Line 3: use letters, numbers and hyphens only in the code/);
-  assert.match(texts(r.problems), /Line 4: remove the unsupported character from the name \(a hidden control character\)/);
-  assert.match(texts(r.problems), /Line 5: remove the unsupported character from the name \("☃"\)/);
+  assert.match(texts(r.problems), /Line 2: enter the name without the unsupported character \("<"\)/);
+  assert.match(texts(r.problems), /Line 3: enter a code with letters, numbers and hyphens only/);
+  assert.match(texts(r.problems), /Line 4: enter the name without the unsupported character \(a hidden control character\)/);
+  assert.match(texts(r.problems), /Line 5: enter the name without the unsupported character \("☃"\)/);
   r = run('BX-L,Box,Boxes,S,Red,1.00,150\nBX-M,,Boxes,S,Red,1.00,20\n,Box,Boxes,S,Red,1.00,20\n');
-  assert.match(texts(r.problems), /Line 2: type a VAT rate between 0 and 100/); assert.match(texts(r.problems), /Line 3: type a name for/); assert.match(texts(r.problems), /Line 4: give the product a code/);
+  assert.match(texts(r.problems), /Line 2: enter a VAT rate between 0 and 100/); assert.match(texts(r.problems), /Line 3: enter a name for/); assert.match(texts(r.problems), /Line 4: enter the product code/);
   r = run('BX-N,Box,Gadgets,S,Red,0,\n'); assert.equal(r.problems.length, 3, 'every problem on a line is listed'); assert.equal(r.rows.length, 0);
   assert.match(texts(C.checkPriceList('', cats).problems), /Paste the price list/);
   assert.match(texts(C.checkPriceList('Code,Name\nA,B\n', cats).problems), /Start the list with this heading row/);
-  assert.match(texts(C.checkPriceList(HEAD, cats).problems), /Add at least one product line/);
+  assert.match(texts(C.checkPriceList(HEAD, cats).problems), /Enter at least one product line/);
 });
 test('price import: bad lines do not reach the products, good lines add and update', () => {
   const list = [{ sku: 'BX-A', name: 'Old', pricePence: 100, vatRate: 20, category: 'Boxes', size: 'S', colour: 'Red' }];
@@ -415,7 +415,7 @@ test('price list images: matched by file name, with checks for missing, wrong ty
   assert.equal(r.ok, true); assert.equal(r.rows[0].image, 'bx-a.JPG'); assert.equal(r.rows[1].image, ''); assert.equal(r.hasImages, true);
   // image named in a row but not added
   r = C.checkPriceList(H + 'BX-A,Box,Boxes,M,Red,1.50,20,BX-A.jpg\n', cats, []);
-  assert.equal(r.ok, false); assert.equal(r.problems[0].kind, 'image'); assert.match(r.problems[0].text, /Line 2: add the image file BX-A\.jpg/);
+  assert.equal(r.ok, false); assert.equal(r.problems[0].kind, 'image'); assert.match(r.problems[0].text, /Line 2: select the image file BX-A\.jpg/);
   // wrong type and too big
   r = C.checkPriceList(H + 'BX-A,Box,Boxes,M,Red,1.50,20,BX-A.gif\nBX-B,Box two,Boxes,M,Red,2.00,20,BX-B.jpg\n', cats, [f('BX-A.gif', 'image/gif'), f('BX-B.jpg', 'image/jpeg', 3 * 1024 * 1024)]);
   same(r.problems.map(p => p.kind), ['image', 'image']); assert.match(r.problems[0].text, /as a \.jpg or \.png/); assert.match(r.problems[1].text, /2 MB or smaller/);
@@ -476,7 +476,7 @@ test('access: a role change takes effect straight away; removing locks the perso
 });
 test('access: the last Owner cannot be removed or demoted', () => {
   const a = C.removeUser(USERS, 'hannah.linden@example.com'), b = C.changeRole(USERS, 'hannah.linden@example.com', 'clerk');
-  assert.equal(a.ok, false); assert.equal(b.ok, false); assert.match(a.problems[0], /Make someone else an Owner/);
+  assert.equal(a.ok, false); assert.equal(b.ok, false); assert.match(a.problems[0], /Select another person as an Owner/);
 });
 test('access: invite checks and a new person starts as Invited (not active)', () => {
   assert.equal(C.checkInvite(USERS, { name: '', email: 'nope', role: '' }).length, 3);
@@ -593,7 +593,7 @@ test('periods: January looks back into the old year; leap February', () => {
   assert.equal(C.periodRange('custom', '2028-03-01', '2028-02-01', '2028-02-29').to, '2028-02-29');
 });
 test('periods: custom checks with plain messages', () => {
-  assert.match(C.periodRange('custom', '2026-12-14', '', '2026-12-31').problems[0], /Pick a real From date like/);
+  assert.match(C.periodRange('custom', '2026-12-14', '', '2026-12-31').problems[0], /Enter a real From date like/);
   assert.match(C.periodRange('custom', '2026-12-14', '2026-12-31', '2026-12-01').problems[0], /on or before the To date/);
   const ok = C.periodRange('custom', '2026-12-14', '2026-10-05', '2026-11-20'); assert.equal(ok.ok, true); assert.equal(ok.label, '5 Oct 2026 to 20 Nov 2026');
 });
@@ -790,7 +790,7 @@ test('roles: changing and inviting with several roles, and the last owner rule s
 test('request changes: needs a reason, keeps the number, stays out of the reports', () => {
   const approval = { status: 'Waiting', by: '', date: '', reasons: ['Price changed by hand: sample'], requestedBy: 'Sam Moss', requestedOn: '2026-12-14' };
   assert.equal(C.sendBack(approval, '   ', 'Hannah Linden', '2026-12-14').ok, false);
-  assert.match(C.sendBack(approval, '', 'H', '2026-12-14').problems[0], /Say what the clerk should change/);
+  assert.match(C.sendBack(approval, '', 'H', '2026-12-14').problems[0], /Enter what the clerk should change/);
   const r = C.sendBack(approval, ' Please use the list price ', 'Hannah Linden', '2026-12-14');
   assert.ok(r.ok); assert.equal(r.approval.status, 'Changes requested'); assert.equal(r.approval.reason, 'Please use the list price'); assert.equal(r.approval.requestedBy, 'Sam Moss');
   assert.equal(approval.status, 'Waiting', 'the original is not changed');
@@ -853,8 +853,8 @@ test('orders: lines copy the product name with its colour, status follows the de
 test('delivery notes: quantities are checked against what is still to deliver, and carry no prices', () => {
   const o = C.buildOrder({ clientId: 'C1', lines: [{ sku: 'AA-1', qty: '100' }, { sku: 'BB-2', qty: '50' }] }, ctx, 'ORD-2026-0001');
   const t = r => r.map(x => x.text).join(' | ');
-  assert.match(t(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: '' }, { sku: 'BB-2', qty: '0' }] })), /Type a quantity for at least one line\./);
-  assert.match(t(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: '101' }] })), /Type a quantity of 100 or less for AA-1, the amount still to deliver\./);
+  assert.match(t(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: '' }, { sku: 'BB-2', qty: '0' }] })), /Enter a quantity for at least one line\./);
+  assert.match(t(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: '101' }] })), /Enter a quantity of 100 or less for AA-1, the amount still to deliver\./);
   assert.match(t(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: 'lots' }] })), /whole-number quantity for AA-1/);
   assert.equal(C.checkDelivery(o, [], { lines: [{ sku: 'AA-1', qty: '40' }] }).length, 0);
   const d = C.buildDelivery(o, { lines: [{ sku: 'AA-1', qty: '40' }, { sku: 'BB-2', qty: '' }] }, 'DN-2026-0001', '2026-12-14');
@@ -875,9 +875,9 @@ test('invoices are never typed: the input copies the delivery note customer and 
 });
 test('seed chain: every number runs 1, 2, 3 with no gaps, earlier dates have lower numbers, and links agree both ways', () => {
   const { build } = require('../build/build.js'), S = build();
-  [['QUO', S.quotes.filter(q => q.number).map(q => q.number)], ['ORD', S.orders.map(o => o.number)], ['DN', S.deliveries.map(d => d.number)], ['INV', S.invoices.map(i => i.number)], ['PAY', S.payments.map(p => p.id)]].forEach(([pre, list]) => same(C.checkDocSequence(pre, list), [], pre));
+  [['QUO', S.quotes.filter(q => q.number).map(q => q.number)], ['ORD', S.orders.map(o => o.number)], ['DN', S.deliveries.map(d => d.number)], ['INV', S.invoices.map(i => i.number)], ['PAY', S.payments.filter(p => !/^DCN-/.test(p.id)).map(p => p.id)]].forEach(([pre, list]) => same(C.checkDocSequence(pre, list), [], pre));
   const byDate = (list, key, dk) => { const s = list.slice().sort((a, b) => a[key] < b[key] ? -1 : 1); for (let i = 1; i < s.length; i++) assert.ok(s[i - 1][dk] <= s[i][dk], key + ' ' + s[i][key]); };
-  byDate(S.orders, 'number', 'date'); byDate(S.deliveries, 'number', 'date'); byDate(S.invoices, 'number', 'issueDate'); byDate(S.quotes.filter(q => q.number), 'number', 'sentAt'); byDate(S.payments, 'id', 'date');
+  byDate(S.orders, 'number', 'date'); byDate(S.deliveries, 'number', 'date'); byDate(S.invoices, 'number', 'issueDate'); byDate(S.quotes.filter(q => q.number), 'number', 'sentAt'); byDate(S.payments.filter(p => !/^DCN-/.test(p.id)), 'id', 'date');
   S.invoices.forEach(i => { const d = S.deliveries.find(x => x.number === i.dn), o = S.orders.find(x => x.number === i.order); assert.ok(d && o, i.number); assert.equal(d.invoice, i.number); assert.equal(d.order, o.number); assert.ok(o.date <= d.date && d.date <= i.issueDate, 'dates run in order for ' + i.number); });
   S.quotes.filter(q => q.order).forEach(q => assert.equal(S.orders.find(o => o.number === q.order).quote, q.number));
   S.orders.filter(o => o.quote).forEach(o => assert.equal(S.quotes.find(q => q.number === o.quote).order, o.number));
@@ -914,6 +914,23 @@ test('credit note document: Draft label, no DCN, owed line only after approval',
   assert.match(draft, /Draft/); assert.doesNotMatch(draft, /DCN/);
   const done = C.renderCreditNoteHtml({ id: 'CN-2026-0001', date: '2026-12-14', invoice: 'INV-2026-0001', reason: 'x', netPence: 100, vatPence: 20, amountPence: 120 }, inv);
   assert.match(done, /CN-2026-0001/); assert.match(done, /INV-2026-0001/); assert.doesNotMatch(done, /reduces/);
+  assert.match(done, /VAT rate/); assert.match(done, /Unit price excl\. VAT/); assert.match(done, /Quantity/); assert.match(done, /Reason:/); assert.match(done, /Invoice credited/);
+  const two = C.creditNoteLines({ invoice: 'INV-1', netPence: 1000, vatPence: 150, amountPence: 1150 }, { vatSummary: [{ ratePct: 20, net: 500, vat: 100 }, { ratePct: 5, net: 500, vat: 25 }] });
+  assert.equal(two.length, 2); assert.equal(two[0].netPence + two[1].netPence, 1000); assert.equal(two[0].vatPence + two[1].vatPence, 150);
+});
+
+test('cash flow weeks run Monday to Sunday, the first one may be short', () => {
+  const base = { today: '2026-12-18', opening: 1000, items: [] };
+  const r = C.buildCashPeriods(Object.assign({}, base, { by: 'week', from: '2026-12-18', to: '2027-01-10' }));
+  assert.equal(JSON.stringify(r.weeks.map(w => [w.start, w.end])), JSON.stringify([['2026-12-18', '2026-12-20'], ['2026-12-21', '2026-12-27'], ['2026-12-28', '2027-01-03'], ['2027-01-04', '2027-01-10']]));
+});
+
+test('error messages start with Enter or Select, and a due date never lands on a bank holiday', () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const src = fs.readFileSync(path.join(root, 'src/Core.gs'), 'utf8') + fs.readFileSync(path.join(root, 'build/page.template.html'), 'utf8');
+  assert.equal((src.match(/'(Type|Pick|Tick|Say|Write|Put|Choose|Fill|Copy|Make) [a-z]/g) || []).filter(m => !/Make sure/.test(m)).length, 0);
+  assert.equal(C.dueDate('2026-11-25', '30 days'), '2026-12-26');
+  assert.equal(C.dueDate('2026-11-28', '30 days'), '2026-12-29');
 });
 
 test('weekend and bank holiday settling: VAT, HMRC and wages move back, receipts move forward', () => {

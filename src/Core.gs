@@ -165,6 +165,8 @@ function settleBackDate(iso, today) {
   return today && r < today ? settleDate(iso, 'out', today) : r;
 }
 function paysBefore_(it) { return it.kind === 'out' && (it.cat === 'vat' || it.hmrc === true || (it.cat === 'other' && /wage|payroll|paye/i.test(String(it.label || '')))); }
+/** The Monday on or before a date: UK weeks run Monday to Sunday. */
+function weekMonday_(iso) { return addDays(iso, -((new Date(dayNumber(iso) * 86400000).getUTCDay() + 6) % 7)); }
 function weekdayOf(iso) { return WEEKDAYS[new Date(dayNumber(iso) * 86400000).getUTCDay()]; }
 
 function formatUK(iso, withWeekday) {
@@ -173,10 +175,12 @@ function formatUK(iso, withWeekday) {
   return withWeekday ? weekdayOf(iso) + ' ' + core : core;
 }
 
+/** A due date never lands on a UK bank holiday: it moves to the next day that is not one. */
+function skipBankHoliday(iso) { while (iso && BANK_HOLIDAYS.indexOf(iso) >= 0) iso = addDays(iso, 1); return iso; }
 function dueDate(issueIso, termsText) {
   var days = parseTerms(termsText);
   if (days === null || !parseISODate(issueIso)) return null;
-  return addDays(issueIso, days);
+  return skipBankHoliday(addDays(issueIso, days));
 }
 
 /* ---------- Document numbers: PREFIX-YYYY-NNNN, one sequence per type and year ---------- */
@@ -288,20 +292,20 @@ function checkInvoice(input, ctx) {
     add(0, 'Select a customer from your contacts, or add them in Admin first.');
   } else {
     if (!docTypeFor(client.country)) {
-      add(0, 'Set a country for ' + client.name + ' in Admin.');
+      add(0, 'Enter a country for ' + client.name + ' in Admin.');
     }
     if (parseTerms(client.terms) === null) {
-      add(0, 'Write the payment terms for ' + client.name + ' like "30 days" in Admin.');
+      add(0, 'Enter the payment terms for ' + client.name + ' like "30 days" in Admin.');
     }
   }
 
   var issue = normaliseDate(input.issueDate);
   if (!issue) {
-    add(0, 'Pick a real invoice date, such as 2026-12-14.');
+    add(0, 'Enter a real invoice date, such as 2026-12-14.');
   } else if (ctx.today) {
     var age = daysBetween(issue, ctx.today);
-    if (age < 0) add(0, 'Use today\'s date or an earlier one as the invoice date.');
-    else if (age > 30) add(0, 'Use an invoice date within the last 30 days.');
+    if (age < 0) add(0, 'Enter today\'s date or an earlier one as the invoice date.');
+    else if (age > 30) add(0, 'Enter an invoice date within the last 30 days.');
   }
 
   var used = 0;
@@ -320,27 +324,27 @@ function checkInvoice(input, ctx) {
       if (!prod) add(n, 'Line ' + n + ': select a product code from the Product list instead of "' + skuText + '", or add it in Admin first.');
       else {
         var key = prod.sku.toLowerCase();
-        if (seenSku[key]) add(n, 'Line ' + n + ': combine ' + prod.sku + ' with line ' + seenSku[key] + ' into one line.');
+        if (seenSku[key]) add(n, 'Line ' + n + ': ' + prod.sku + ' is also on line ' + seenSku[key] + '. Enter it on one line only.');
         else seenSku[key] = n;
         if (typeof prod.vatRate !== 'number' || !isFinite(prod.vatRate) || prod.vatRate < 0) {
-          add(n, 'Line ' + n + ': add a VAT rate for ' + prod.sku + ' in Admin.');
+          add(n, 'Line ' + n + ': enter a VAT rate for ' + prod.sku + ' in Admin.');
         }
       }
     }
     var q = parseQty(qtyText);
     if (!q.ok) {
       var why = {
-        missing: 'type the quantity, for example 12.',
-        notnumber: 'type the quantity in digits only, for example 12.',
-        notwhole: 'type the quantity as a whole number, for example 12.',
-        toosmall: 'type a quantity of 1 or more.',
-        toobig: 'type a quantity of ' + MAX_QTY + ' or less.'
+        missing: 'enter the quantity, for example 12.',
+        notnumber: 'enter the quantity in digits only, for example 12.',
+        notwhole: 'enter the quantity as a whole number, for example 12.',
+        toosmall: 'enter a quantity of 1 or more.',
+        toobig: 'enter a quantity of ' + MAX_QTY + ' or less.'
       }[q.reason];
       add(n, 'Line ' + n + ': ' + why);
     }
-    if (prod && !(prod.pricePence > 0)) add(n, 'Line ' + n + ': add a price for ' + prod.sku + ' in Admin.', 'price');
+    if (prod && !(prod.pricePence > 0)) add(n, 'Line ' + n + ': enter a price for ' + prod.sku + ' in Admin.', 'price');
   });
-  if (used === 0) add(0, 'Add a product on line 1, or remove the line.');
+  if (used === 0) add(0, 'Enter a product on line 1, or remove the line.');
   return errs;
 }
 
@@ -472,14 +476,62 @@ function renderInvoiceHtml(inv) {
     '<p class="small">' + escapeHtml(COMPANY.bank) + '</p></div>';
 }
 
-/** The credit note as a document: its number, the original invoice, the reason, and net, VAT and gross. */
+/** A priced line table shared by the quote document. */
+function docPricedRows_(b) {
+  return b.lines.map(function (l) {
+    var main = '<tr><td class="c" data-label="Product code">' + escapeHtml(l.sku) + '</td><td class="d" data-label="Description">' + escapeHtml(l.description) + '</td><td class="n" data-label="Quantity">' + l.qty +
+      '</td><td class="n" data-label="Unit price excl. VAT">' + formatMoney(l.unitPence) + '</td><td class="n" data-label="VAT rate">' + l.ratePct + '%</td><td class="n" data-label="Amount excl. VAT">' + formatMoney(l.listNet !== undefined ? l.listNet : l.net) + '</td></tr>';
+    if (l.discountPence === undefined) return main;
+    return main + '<tr class="disc"><td class="c" data-label="Product code"></td><td class="d" colspan="4" data-label="Discount">' + (l.discountPence >= 0 ? 'Discount' : 'Price increase') + ' ' + Math.abs(l.discountPct) + '%' + (l.discountReason ? ': ' + escapeHtml(l.discountReason) : '') + '</td><td class="n" data-label="Amount excl. VAT">' + (l.discountPence >= 0 ? '-' : '') + formatMoney(Math.abs(l.discountPence)) + '</td></tr>';
+  }).join('');
+}
+function docAddress_(client) { return escapeHtml(client.name) + (client.address ? '<br>' + String(client.address).split('|').map(escapeHtml).join('<br>') : '') + '<br>' + escapeHtml(client.country); }
+function docCompany_() { return '<div><strong>' + escapeHtml(COMPANY.name) + '</strong><br>' + COMPANY.address.map(escapeHtml).join('<br>') + '<br>' + escapeHtml(COMPANY.vatNo) + '</div>'; }
+/** The quote as a customer document: number, date, valid until, customer, priced lines with VAT rate, and net, VAT and gross. b comes from buildInvoice. */
+function renderQuoteHtml(q, b) {
+  var vatRows = (b.vatSummary || []).map(function (r) { return '<tr><td>VAT at ' + r.ratePct + '% on ' + formatMoney(r.net) + '</td><td class="n">' + formatMoney(r.vat) + '</td></tr>'; }).join('');
+  return '<div class="inv">' + invStyle_() +
+    '<div class="top"><div><h2>Quote</h2><div><strong>' + escapeHtml(/^QUO-/.test(String(q.number)) ? q.number : 'Draft') + '</strong></div><div>Date of quote: ' + formatUK(q.date) + '</div><div>Valid until: ' + formatUK(q.validUntil) + '</div></div>' + docCompany_() + '</div>' +
+    '<div><strong>Quote for</strong><br>' + docAddress_(b.client) + '</div>' +
+    '<div><table class="items"><thead><tr><th>Product code</th><th class="d">Description</th><th class="n">Quantity</th><th class="n">Unit price excl. VAT</th><th class="n">VAT rate</th><th class="n">Amount excl. VAT</th></tr></thead><tbody>' + docPricedRows_(b) + '</tbody></table></div>' +
+    '<table class="tot" style="width:100%;max-width:440px;margin-left:auto"><tbody><tr><td>Total excl. VAT</td><td class="n">' + formatMoney(b.totals.net) + '</td></tr>' + vatRows + '<tr><td>Total VAT</td><td class="n">' + formatMoney(b.totals.vat) + '</td></tr>' +
+    '<tr class="grand"><td>Total incl. VAT</td><td class="n">' + formatMoney(b.totals.gross) + '</td></tr></tbody></table></div>';
+}
+/** The delivery note as a customer document: number, date, order, customer, and the goods with quantities. No prices. */
+function renderDeliveryNoteHtml(d, client) {
+  var rows = d.lines.map(function (l) { return '<tr><td class="c" data-label="Product code">' + escapeHtml(l.sku) + '</td><td class="d" data-label="Description">' + escapeHtml(l.description) + '</td><td class="n" data-label="Quantity">' + l.qty + '</td></tr>'; }).join('');
+  return '<div class="inv">' + invStyle_() +
+    '<div class="top"><div><h2>Delivery note</h2><div><strong>' + escapeHtml(/^DN-/.test(String(d.number)) ? d.number : 'Draft') + '</strong></div><div>Date: ' + formatUK(d.date) + '</div>' + (d.order ? '<div>Order: ' + escapeHtml(d.order) + '</div>' : '') +
+    (d.deliveredDate ? '<div>Delivered: ' + formatUK(d.deliveredDate) + (d.receivedBy ? ', received by ' + escapeHtml(d.receivedBy) : '') + '</div>' : '') + '</div>' + docCompany_() + '</div>' +
+    '<div><strong>Deliver to</strong><br>' + docAddress_(client) + '</div>' +
+    '<div><table class="items"><thead><tr><th>Product code</th><th class="d">Description</th><th class="n">Quantity</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+}
+
+/** Credit note lines: the credit is spread over the VAT rates of the invoice it credits, one line per rate. */
+function creditNoteLines(c, inv) {
+  var rates = inv && inv.vatSummary && inv.vatSummary.length ? inv.vatSummary : [{ ratePct: c.netPence ? Math.round((c.vatPence || 0) / c.netPence * 100) : 0, net: c.netPence }];
+  var totalNet = rates.reduce(function (t, r) { return t + r.net; }, 0) || c.netPence, left = c.netPence, leftVat = c.vatPence || 0, out = [];
+  rates.forEach(function (r, i) {
+    var last = i === rates.length - 1, net = last ? left : Math.round(c.netPence * r.net / totalNet), vat = last ? leftVat : Math.round(net * r.ratePct / 100);
+    left -= net; leftVat -= vat;
+    out.push({ description: 'Credit against ' + c.invoice + (rates.length > 1 ? ' (goods at ' + r.ratePct + '% VAT)' : ''), qty: 1, unitPence: net, ratePct: r.ratePct, netPence: net, vatPence: vat });
+  });
+  return out;
+}
+
+/** The credit note as a UK VAT credit note: number, date, the invoice it credits, the reason, lines with VAT rate, and net, VAT and gross. */
 function renderCreditNoteHtml(c, inv) {
   var addr = inv && inv.client.address ? String(inv.client.address).split('|').map(escapeHtml).join('<br>') + '<br>' : '';
+  var rows = creditNoteLines(c, inv).map(function (l) {
+    return '<tr><td class="d" data-label="Description">' + escapeHtml(l.description) + '</td><td class="n" data-label="Quantity">' + l.qty + '</td><td class="n" data-label="Unit price excl. VAT">' + formatMoney(l.unitPence) +
+      '</td><td class="n" data-label="VAT rate">' + l.ratePct + '%</td><td class="n" data-label="VAT">' + formatMoney(l.vatPence) + '</td><td class="n" data-label="Amount excl. VAT">' + formatMoney(l.netPence) + '</td></tr>';
+  }).join('');
   return '<div class="inv">' + invStyle_() +
-    '<div class="top"><div><h2>Credit note</h2><div><strong>' + escapeHtml(creditNoteLabel(c)) + '</strong></div><div>Date of issue: ' + formatUK(c.date) + '</div><div>Against invoice: <strong>' + escapeHtml(c.invoice) + '</strong></div></div>' +
+    '<div class="top"><div><h2>Credit note</h2><div><strong>' + escapeHtml(creditNoteLabel(c)) + '</strong></div><div>Date of issue: ' + formatUK(c.date) + '</div><div>Invoice credited: <strong>' + escapeHtml(c.invoice) + '</strong>' + (inv && inv.issueDate ? ' of ' + formatUK(inv.issueDate) : '') + '</div></div>' +
     '<div><strong>' + escapeHtml(COMPANY.name) + '</strong><br>' + COMPANY.address.map(escapeHtml).join('<br>') + '<br>' + escapeHtml(COMPANY.vatNo) + '</div></div>' +
     '<div><strong>Credit to</strong><br>' + escapeHtml(inv ? inv.client.name : '') + '<br>' + addr + escapeHtml(inv ? inv.client.country : '') + '</div>' +
     '<p><strong>Reason:</strong> ' + escapeHtml(c.reason || '') + '</p>' +
+    '<div><table class="items"><thead><tr><th class="d">Description</th><th class="n">Quantity</th><th class="n">Unit price excl. VAT</th><th class="n">VAT rate</th><th class="n">VAT</th><th class="n">Amount excl. VAT</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '<table class="tot" style="width:100%;max-width:440px;margin-left:auto"><tbody><tr><td>Total credited excl. VAT</td><td class="n">' + formatMoney(c.netPence) + '</td></tr>' +
     '<tr><td>Total VAT credited</td><td class="n">' + formatMoney(c.vatPence) + '</td></tr>' +
     '<tr class="grand"><td>Total credited incl. VAT</td><td class="n">' + formatMoney(c.amountPence) + '</td></tr></tbody></table>' +
@@ -496,9 +548,9 @@ function renderCreditNoteHtml(c, inv) {
 function buildCashflow(opts) {
   var problems = [];
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Pick a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
-  if (open === null) return { ok: false, problems: ['Type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var n = opts.days || CASHFLOW_DAYS;
   var days = [];
   for (var i = 0; i < n; i++) days.push({ date: addDays(today, i), items: [], inPence: 0, outPence: 0, closingPence: 0 });
@@ -542,11 +594,11 @@ var FORECAST_WEEKS = 13;
 var DEFAULT_MINIMUM_PENCE = 50000;
 function buildWeekly(opts) {
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Pick a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
-  if (open === null) return { ok: false, problems: ['Type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
-  if (min === null || min < 0) return { ok: false, problems: ['Type an amount like 500 or 500.00.'] };
+  if (min === null || min < 0) return { ok: false, problems: ['Enter an amount like 500 or 500.00.'] };
   var n = opts.weeks || FORECAST_WEEKS, weeks = [], i, problems = [];
   for (i = 0; i < n; i++) weeks.push({ index: i, start: addDays(today, i * 7), end: addDays(today, i * 7 + 6),
     customers: 0, otherIn: 0, receipts: 0, suppliers: 0, overdueOut: 0, vat: 0, otherOut: 0, payments: 0, net: 0, opening: 0, closing: 0, checks: 0 });
@@ -628,7 +680,7 @@ function isHeld(x) { return isWaiting(x) || isSentBack(x); }
 /** Returns a copy of the approval, marked Changes requested. A reason is required. */
 function sendBack(approval, reason, by, date) {
   var why = String(reason || '').trim();
-  if (!why) return { ok: false, problems: ['Say what the clerk should change.'] };
+  if (!why) return { ok: false, problems: ['Enter what the clerk should change.'] };
   var a = {}; Object.keys(approval || {}).forEach(function (k) { a[k] = approval[k]; });
   a.status = 'Changes requested'; a.reason = why; a.by = by; a.date = date;
   return { ok: true, problems: [], approval: a };
@@ -731,11 +783,11 @@ function checkDelivery(order, dns, input) {
     var r = findByKey(rem, 'sku', l.sku), raw = String(l.qty === undefined || l.qty === null ? '' : l.qty).trim();
     if (raw === '' || raw === '0') return;
     var q = parseQty(raw);
-    if (!q.ok) { errs.push({ sku: l.sku, text: 'Type a whole-number quantity for ' + l.sku + ', like 50.' }); return; }
-    if (!r || q.value > r.remaining) { errs.push({ sku: l.sku, text: 'Type a quantity of ' + (r ? r.remaining : 0) + ' or less for ' + l.sku + ', the amount still to deliver.' }); return; }
+    if (!q.ok) { errs.push({ sku: l.sku, text: 'Enter a whole-number quantity for ' + l.sku + ', like 50.' }); return; }
+    if (!r || q.value > r.remaining) { errs.push({ sku: l.sku, text: 'Enter a quantity of ' + (r ? r.remaining : 0) + ' or less for ' + l.sku + ', the amount still to deliver.' }); return; }
     any = true;
   });
-  if (!errs.length && !any) errs.push({ sku: '', text: 'Type a quantity for at least one line.' });
+  if (!errs.length && !any) errs.push({ sku: '', text: 'Enter a quantity for at least one line.' });
   return errs;
 }
 function buildDelivery(order, input, number, date) {
@@ -798,17 +850,17 @@ function approvalReasons(inv, settings) {
 /** Checks on the Settings form. Returns a list of problems, each one a plain sentence that says what to do. */
 function checkSettings(st) {
   var p = [];
-  if (!(st.approvalThresholdPence > 0)) p.push('Type an approval limit above zero, like 5000.');
-  if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('Fill both early payment discount boxes, or clear both.');
+  if (!(st.approvalThresholdPence > 0)) p.push('Enter an approval limit above zero, like 5000.');
+  if (st.cashDiscount && !(st.cashDiscount.pct > 0 && st.cashDiscount.pct < 100 && st.cashDiscount.days > 0)) p.push('Enter both early payment discount boxes, or clear both.');
   (st.discountRules || []).forEach(function (r) {
-    if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': type a percentage between 0 and 100, such as 10.');
+    if (!(r.pct > 0 && r.pct < 100)) p.push(r.label + ': enter a percentage between 0 and 100, such as 10.');
     if (!String(r.reason || '').trim()) p.push(r.label + ': enter the reason for the discount.');
-    if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': type the quantity where the discount starts.');
+    if (r.kind === 'volume' && !(r.minQty > 0)) p.push(r.label + ': enter the quantity where the discount starts.');
   });
   (st.assumptions || []).forEach(function (a) {
     if (!String(a.label || '').trim()) p.push('Name the forecast line, for example Rent.');
-    if (!(a.amountPence > 0)) p.push((a.label || 'A forecast line') + ': type an amount above zero, like 850.');
-    if (!normaliseDate(a.start)) p.push((a.label || 'A forecast line') + ': pick a real first date.');
+    if (!(a.amountPence > 0)) p.push((a.label || 'A forecast line') + ': enter an amount above zero, like 850.');
+    if (!normaliseDate(a.start)) p.push((a.label || 'A forecast line') + ': enter a real first date.');
     if (ASSUMPTION_FREQS.indexOf(a.freq) < 0) p.push((a.label || 'A forecast line') + ': select how often it happens.');
   });
   return p;
@@ -820,14 +872,14 @@ function checkSettings(st) {
  */
 function buildCashPeriods(opts) {
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Pick a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
-  if (open === null) return { ok: false, problems: ['Type your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
+  if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
-  if (min === null || min < 0) return { ok: false, problems: ['Type an amount like 500 or 500.00.'] };
+  if (min === null || min < 0) return { ok: false, problems: ['Enter an amount like 500 or 500.00.'] };
   var from = normaliseDate(opts.from) || today, to = normaliseDate(opts.to) || addDays(from, 90), by = opts.by === 'day' || opts.by === 'month' ? opts.by : 'week';
   if (to < from) return { ok: false, problems: ['The To date must be on or after the From date.'] };
-  if (daysBetween(from, to) > 400) return { ok: false, problems: ['Pick dates less than 13 months apart.'] };
+  if (daysBetween(from, to) > 400) return { ok: false, problems: ['Enter dates less than 13 months apart.'] };
   if (from < today) return { ok: false, problems: ['Enter a From date from today.'] };
   if (to < from) return { ok: false, problems: ['The To date must be today or later, because the forecast looks ahead.'] };
   var nDays = daysBetween(today, to) + 1, days = [], i;
@@ -854,7 +906,7 @@ function buildCashPeriods(opts) {
   var periods = [], cur = null;
   days.forEach(function (dy) {
     if (dy.date < from) return;
-    var key = by === 'day' ? dy.date : by === 'month' ? dy.date.slice(0, 7) : String(Math.floor(daysBetween(from, dy.date) / 7));
+    var key = by === 'day' ? dy.date : by === 'month' ? dy.date.slice(0, 7) : weekMonday_(dy.date);
     if (!cur || cur.key !== key) {
       cur = { key: key, index: periods.length, start: dy.date, end: dy.date, customers: 0, otherIn: 0, receipts: 0, suppliers: 0, overdueOut: 0, vat: 0, otherOut: 0, payments: 0, net: 0, opening: 0, closing: 0, checks: 0 };
       periods.push(cur);
@@ -920,8 +972,8 @@ function makeCreditNote(opts) {
   if (!inv) problems.push('Select an invoice from the list.');
   else if (inv.void) return { ok: false, problems: [inv.number + ' is void, so pick another invoice.'] };
   var owed = inv ? outstandingPence(inv, opts.payments) : 0;
-  if (amt === null || amt <= 0) problems.push('Type the credit amount like 12.50.');
-  else if (inv && amt > owed) problems.push('Type a credit of ' + formatMoney(owed) + ' or less, the amount still owed.');
+  if (amt === null || amt <= 0) problems.push('Enter the credit amount like 12.50.');
+  else if (inv && amt > owed) problems.push('Enter a credit of ' + formatMoney(owed) + ' or less, the amount still owed.');
   if (!reason) problems.push('Enter a reason for the credit note.');
   if (problems.length) return { ok: false, problems: problems };
   var yr = +String(opts.date || inv.issueDate).slice(0, 4), allIds = (opts.payments || []).filter(isCreditNote).map(function (p) { return p.id; }).concat(opts.closedIds || []);
@@ -950,7 +1002,7 @@ function reviewPack(opts) {
 }
 function makeAdjustment(opts) {
   var problems = [], amt = toPence(opts.amount), reason = String(opts.reason || '').trim();
-  if (amt === null || amt === 0) problems.push('Type the adjustment amount like 25.00 or -25.00.');
+  if (amt === null || amt === 0) problems.push('Enter the adjustment amount like 25.00 or -25.00.');
   if (!reason) problems.push('Enter a reason for the adjustment.');
   if (problems.length) return { ok: false, problems: problems };
   return { ok: true, problems: [], adjustment: { month: opts.month, amountPence: amt, reason: reason, by: opts.by || '', date: opts.date } };
@@ -978,16 +1030,16 @@ function checkPayment(input, invoices, payments, today) {
     if (owed <= 0) { add('Select an invoice that is still owed, because ' + inv.number + ' is paid in full.'); owed = null; }
   }
   var d = normaliseDate(input.date);
-  if (!d) add('Pick a real payment date, such as 2026-12-14.');
+  if (!d) add('Enter a real payment date, such as 2026-12-14.');
   else {
-    if (today && daysBetween(today, d) > 0) add('Pick today or an earlier day as the payment date.');
-    if (inv && daysBetween(inv.issueDate, d) < 0) add('Pick a payment date on or after the invoice date, ' + formatUK(inv.issueDate) + '.');
+    if (today && daysBetween(today, d) > 0) add('Enter today or an earlier day as the payment date.');
+    if (inv && daysBetween(inv.issueDate, d) < 0) add('Enter a payment date on or after the invoice date, ' + formatUK(inv.issueDate) + '.');
   }
   var amt = toPence(input.amount === undefined ? null : input.amount);
-  if (String(input.amount === undefined || input.amount === null ? '' : input.amount).trim() === '') add('Type the amount received, like 250.00.');
-  else if (amt === null) add('Type the amount received as a number, like 250.00.');
-  else if (amt <= 0) add('Type an amount received above zero.');
-  else if (owed !== null && amt > owed) add('Type an amount of ' + formatMoney(owed) + ' or less, the amount still owed on ' + inv.number + '.');
+  if (String(input.amount === undefined || input.amount === null ? '' : input.amount).trim() === '') add('Enter the amount received, like 250.00.');
+  else if (amt === null) add('Enter the amount received as a number, like 250.00.');
+  else if (amt <= 0) add('Enter an amount received above zero.');
+  else if (owed !== null && amt > owed) add('Enter an amount of ' + formatMoney(owed) + ' or less, the amount still owed on ' + inv.number + '.');
   if (PAYMENT_METHODS.indexOf(input.method) < 0) add('Select how the money was paid.');
   return errs;
 }
@@ -1049,12 +1101,12 @@ function periodRange(kind, today, from, to) {
   else if (kind === 'thisYear') { r = { from: y + '-01-01', to: y + '-12-31' }; label = 'the year ' + y; }
   else if (kind === 'custom') {
     var f = normaliseDate(from), t = normaliseDate(to), problems = [];
-    if (!f) problems.push('Pick a real From date like 1 Oct 2026.');
-    if (!t) problems.push('Pick a real To date like 31 Dec 2026.');
-    if (f && t && f > t) problems.push('Pick a From date on or before the To date.');
+    if (!f) problems.push('Enter a real From date like 1 Oct 2026.');
+    if (!t) problems.push('Enter a real To date like 31 Dec 2026.');
+    if (f && t && f > t) problems.push('Enter a From date on or before the To date.');
     if (problems.length) return { ok: false, problems: problems };
     r = { from: f, to: t }; label = periodName(f, t);
-  } else return { ok: false, problems: ['Pick one of the periods from the list.'] };
+  } else return { ok: false, problems: ['Select one of the periods from the list.'] };
   return { ok: true, problems: [], from: r.from, to: r.to, label: label };
 }
 /** Calendar quarters for the VAT return picker: the current one and the three before it, newest first. */
@@ -1217,8 +1269,8 @@ function checkImageFile(file) {
   ext = ext ? ext.toLowerCase() : '';
   var okExt = ext === 'jpg' || ext === 'jpeg' || ext === 'png';
   var okType = file.type === 'image/jpeg' || file.type === 'image/png';
-  if (!okExt || (file.type && !okType)) out.push('Save ' + name + ' as a .jpg or .png picture and add it again.');
-  else if (file.size > IMAGE_MAX_BYTES) out.push('Make ' + name + ' 2 MB or smaller and add it again.');
+  if (!okExt || (file.type && !okType)) out.push('Select ' + name + ' again as a .jpg or .png picture.');
+  else if (file.size > IMAGE_MAX_BYTES) out.push('Select a picture of 2 MB or smaller instead of ' + name + '.');
   else if (!(file.size > 0)) out.push('Select the picture ' + name + ' again, because the file is empty.');
   return out;
 }
@@ -1273,36 +1325,36 @@ function checkPriceList(text, categories, files) {
     var before = problems.length, imageName = imgIdx >= 0 && r.cells[imgIdx] !== undefined ? String(r.cells[imgIdx]).trim() : '';
     if (imageName) {
       var f = byName[imageName.toLowerCase()];
-      if (!f) add(ln, 'Line ' + ln + ': add the image file ' + imageName + ' with Add product images, or clear the Image cell.', 'image');
+      if (!f) add(ln, 'Line ' + ln + ': select the image file ' + imageName + ' with Add product images, or clear the Image cell.', 'image');
       else { used[imageName.toLowerCase()] = true; checkImageFile(f).forEach(function (m) { add(ln, 'Line ' + ln + ': ' + m, 'image'); }); }
     }
-    if (!code) add(ln, 'Line ' + ln + ': give the product a code.', 'code');
+    if (!code) add(ln, 'Line ' + ln + ': enter the product code.', 'code');
     else {
-      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': use letters, numbers and hyphens only in the code, with no spaces.', 'characters');
+      if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(code)) add(ln, 'Line ' + ln + ': enter a code with letters, numbers and hyphens only, and no spaces.', 'characters');
       var key = code.toUpperCase();
-      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': keep one line for the code ' + code + ', which is also on line ' + seen[key] + '.', 'code');
+      if (seen[key] !== undefined) add(ln, 'Line ' + ln + ': enter the code ' + code + ' once. It is also on line ' + seen[key] + '.', 'code');
       else seen[key] = ln;
     }
-    if (!name) add(ln, 'Line ' + ln + ': type a name for ' + (code || 'this product') + '.', 'name');
+    if (!name) add(ln, 'Line ' + ln + ': enter a name for ' + (code || 'this product') + '.', 'name');
     [['name', name], ['size', size], ['colour', colour]].forEach(function (p) {
       if (p[1] && !SAFE_TEXT.test(p[1])) {
         var bad = p[1].split('').filter(function (c) { return !SAFE_TEXT.test(c); })[0];
-        add(ln, 'Line ' + ln + ': remove the unsupported character from the ' + p[0] + ' (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
+        add(ln, 'Line ' + ln + ': enter the ' + p[0] + ' without the unsupported character (' + (bad.charCodeAt(0) < 32 ? 'a hidden control character' : '"' + bad + '"') + ').', 'characters');
       }
     });
     if (categories.indexOf(cat) < 0) add(ln, 'Line ' + ln + ': select a category from ' + categories.join(', ') + '.', 'category');
     var price = toPence(priceText);
-    if (priceText === '') add(ln, 'Line ' + ln + ': type the unit price before VAT, like 4.50.', 'price');
-    else if (price === null) add(ln, 'Line ' + ln + ': type the unit price like 4.50.', 'price');
-    else if (price <= 0) add(ln, 'Line ' + ln + ': type a unit price above zero.', 'price');
+    if (priceText === '') add(ln, 'Line ' + ln + ': enter the unit price before VAT, like 4.50.', 'price');
+    else if (price === null) add(ln, 'Line ' + ln + ': enter the unit price like 4.50.', 'price');
+    else if (price <= 0) add(ln, 'Line ' + ln + ': enter a unit price above zero.', 'price');
     var rate = rateText === '' ? null : Number(rateText.replace(/%$/, ''));
-    if (rateText === '') add(ln, 'Line ' + ln + ': type the VAT rate like 20, 5 or 0.', 'vat');
-    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': type a VAT rate between 0 and 100, like 20, 5 or 0.', 'vat');
+    if (rateText === '') add(ln, 'Line ' + ln + ': enter the VAT rate like 20, 5 or 0.', 'vat');
+    else if (!isFinite(rate) || rate < 0 || rate > 100) add(ln, 'Line ' + ln + ': enter a VAT rate between 0 and 100, like 20, 5 or 0.', 'vat');
     if (problems.length === before) rows.push({ sku: code.toUpperCase(), name: name, category: cat, size: size, colour: colour, pricePence: price, vatRate: rate, image: imageName });
   });
-  if (!grid.slice(1).length) add(0, 'Add at least one product line to the price list.');
+  if (!grid.slice(1).length) add(0, 'Enter at least one product line to the price list.');
   files.forEach(function (f) {
-    if (!used[String(f.name).toLowerCase()]) add(0, 'Put the exact file name ' + f.name + ' in the Image column, or remove it from the added images.', 'image');
+    if (!used[String(f.name).toLowerCase()]) add(0, 'Enter the exact file name ' + f.name + ' in the Image column, or remove it from the added images.', 'image');
   });
   return { rows: rows, problems: problems, ok: problems.length === 0, hasImages: imgIdx >= 0 || files.length > 0 };
 }
@@ -1345,8 +1397,8 @@ var ROLE_DEFS = {
   },
   accountant: {
     label: 'Accountant',
-    sees: 'Reports and the month-end pack. Read only.',
-    does: 'Reviews figures and locks the month.',
+    sees: 'Reports and the month-end pack.',
+    does: 'Reviews the reports and locks the month.',
     tabs: ['cash', 'salesby', 'ageing', 'vat', 'pack'],
     actions: ['viewReports', 'downloadPack', 'emailPack', 'reviewPack']
   }
@@ -1395,11 +1447,11 @@ function ownersLeft(users, exceptEmail) {
 /** Checks for the Invite form. Returns a list of problems, each one a plain sentence that says what to do. */
 function checkInvite(users, inv) {
   var p = [], name = String(inv.name || '').trim(), email = String(inv.email || '').trim();
-  if (!name) p.push('Type the person\'s name.');
-  if (!email) p.push('Type their Google account email.');
-  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) p.push('Type the email like name@example.com.');
+  if (!name) p.push('Enter the person\'s name.');
+  if (!email) p.push('Enter their Google account email.');
+  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) p.push('Enter the email like name@example.com.');
   else if (findUser(users, email)) p.push('Change the role of ' + email + ', who is already on the list.');
-  if (!rolesOf(inv.role).length) p.push('Tick at least one of Owner, Accounts clerk or Accountant.');
+  if (!rolesOf(inv.role).length) p.push('Select at least one of Owner, Accounts clerk or Accountant.');
   return p;
 }
 function inviteUser(users, inv, today) {
@@ -1411,14 +1463,14 @@ function inviteUser(users, inv, today) {
 function changeRole(users, email, role) {
   var u = findUser(users, email);
   if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
-  if (!rolesOf(role).length) return { ok: false, problems: ['Tick at least one role.'], users: users };
-  if (hasRole(u, 'owner') && !hasRole(role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Make someone else an Owner first.'], users: users };
+  if (!rolesOf(role).length) return { ok: false, problems: ['Select at least one role.'], users: users };
+  if (hasRole(u, 'owner') && !hasRole(role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Select another person as an Owner first.'], users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: rolesText(role), status: x.status, lastActive: x.lastActive } : x; }) };
 }
 function removeUser(users, email) {
   var u = findUser(users, email);
   if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
-  if (hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Make someone else an Owner first.'], users: users };
+  if (hasRole(u, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) return { ok: false, problems: ['Select another person as an Owner first.'], users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: x.name, email: x.email, role: x.role, status: 'Removed', lastActive: x.lastActive } : x; }) };
 }
 /** Edit a person: name, email and roles. The same checks as adding a person. */
@@ -1426,7 +1478,7 @@ function updateUser(users, email, input) {
   var u = findUser(users, email);
   if (!u) return { ok: false, problems: ['Refresh the page.'], users: users };
   var others = users.filter(function (x) { return x !== u; }), p = checkInvite(others, input);
-  if (!p.length && hasRole(u, 'owner') && !hasRole(input.role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) p.push('Make someone else an Owner first.');
+  if (!p.length && hasRole(u, 'owner') && !hasRole(input.role, 'owner') && u.status === 'Active' && ownersLeft(users, u.email) === 0) p.push('Select another person as an Owner first.');
   if (p.length) return { ok: false, problems: p, users: users };
   return { ok: true, problems: [], users: users.map(function (x) { return x === u ? { name: String(input.name).trim(), email: String(input.email).trim(), role: rolesText(input.role), status: x.status, lastActive: x.lastActive } : x; }) };
 }
