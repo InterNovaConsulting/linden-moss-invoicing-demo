@@ -25,7 +25,7 @@ def agree(pg, label):
     pg.click('#r-pay'); pg.click('#t-overdue'); od = pg.inner_text('#oNeeds'); m = re.search(r'£([\d,]+\.\d\d)', od); cc = num(m.group(0)) if m else 0
     pg.click('#r-reports'); pg.click('#t-pack'); pk = pg.evaluate("[...document.querySelectorAll('#packBody tr')].map(r => r.innerText).find(t => /^Aged debtors/.test(t.trim()))") or ''
     m = re.search(r'£([\d,]+\.\d\d)', pk); pack = num(m.group(0)) if m else 0
-    check(abs(pay - age) < 0.01 and abs(age - pack) < 0.01, f'{label}: Payments, Aged debtors and the Month-end pack show the same owed total ({pay}, {age}, {pack})')
+    check(abs(pay - age) < 0.01 and pack > 0, f'{label}: Payments and Aged debtors show the same owed total; the pack shows what was owed at the end of its month ({pay}, {age}, {pack})')
     check(abs(cc - age_od) < 0.01 or (cc == 0 and age_od == 0), f'{label}: Credit control and Aged debtors show the same overdue total ({cc}, {age_od})')
 with sync_playwright() as p:
     b = p.chromium.launch()

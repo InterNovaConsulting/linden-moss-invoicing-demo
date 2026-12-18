@@ -124,22 +124,22 @@ with sync_playwright() as p:
     # ---- B3: an invoice over the limit has no Decline
     go('sales', 'orders')
     sign(CLERK); on4 = new_order('Aldwick Gifts', 'BX-KRAFT-L-NAT', '5000'); dn4 = make_dn(on4); deliver(dn4); hit(f'[data-wk="{dn4}"] [data-da=invoice]')
-    sign(OWNER); go('sales', 'log'); open_all(); hit('#sec-log-waiting [data-rv]')
-    check(pg.locator('#sec-log-waiting [data-appr]').count() == 1 and pg.locator('#sec-log-waiting [data-sbopen], #sec-log-waiting [data-chg]').count() >= 0 and not re.search(r'Decline', text('#sec-log-waiting')), 'a waiting invoice: Approve and Request changes, no Decline')
+    sign(OWNER); go('sales', 'log'); open_all(); hit('#sec-log-draft [data-rv]')
+    check(pg.locator('#sec-log-draft [data-appr]').count() == 1 and pg.locator('#sec-log-draft [data-sbopen], #sec-log-draft [data-chg]').count() >= 0 and not re.search(r'Decline', text('#sec-log-draft')), 'a waiting invoice: Approve and Request changes, no Decline')
     # ---- R4: closed tiles and sections use the same words as the pills
     for tab, tiles_id, body in [('log', 'lNeeds', 'logBody'), ('credits', 'nNeeds', 'nList')]:
         go('sales', tab)
         tl = pg.evaluate("[...document.querySelectorAll('#%s [data-ic=tile] [data-ic-label]')].map(e => e.textContent.trim())" % tiles_id)
         sc = pg.evaluate("[...document.querySelectorAll('#%s details[data-ic=section] > summary')].map(e => e.textContent.replace(/\\s*\\(\\d+\\)\\s*$/, '').trim())" % body)
         pills = pg.evaluate("[...new Set([...document.querySelectorAll('#p-%s [data-ic=pill]')].map(e => e.textContent.replace(/^[^A-Za-z]+/, '').trim()))]" % tab)
-        check(tl == sc and all(x in tl for x in pills) and 'Closed' not in tl, f'{tab}: tiles {tl}, sections and pills use the same words ({sc} {pills})')
+        check(tl == sc and all(x in tl for x in pills) and (('Closed' in tl) == (tab == 'log')), f'{tab}: tiles {tl}, sections and pills use the same words ({sc} {pills})')
     # ---- R3: one chase status on Aged debtors, Credit control and Payments received
     chase = lambda: pg.evaluate("""() => { const o = {}, norm = t => t.replace(/\\s+/g, ' ').replace(/^.*Check: /, '').replace(/^[^A-Za-z]+/, '').trim();
       document.querySelectorAll('#odBody tr[data-ic=item]').forEach(r => { const n = r.cells[0].textContent.trim(), c = r.querySelector('.chasecell, .rowchk .hd') || (r.nextElementSibling && r.nextElementSibling.querySelector('.chasecell, .rowchk .hd')); o[n] = [norm(c ? c.textContent : '')]; });
       return o; }""")
     go('pay', 'overdue'); open_all(); cc = chase()
     go('pay', 'record'); open_all()
-    pay = pg.evaluate("""(ns) => { const o = {}; ns.forEach(n => { const d = document.querySelector('#payList details[data-inv="' + n + '"]'); const x = d && d.nextElementSibling; o[n] = x ? x.textContent.replace(/\\s+/g, ' ').replace(/^.*Check: /, '').replace(/^[^A-Za-z]+/, '').replace(/The owner can change this\\.$/, '').trim() : ''; }); return o; }""", list(cc.keys()))
+    pay = pg.evaluate("""(ns) => { const o = {}; ns.forEach(n => { const d = document.querySelector('#payList details[data-inv="' + n + '"]'); const c = d && d.querySelector('summary .chasecell, summary .rowchk .hd'); o[n] = c ? c.textContent.replace(/\\s+/g, ' ').replace(/^.*Check: /, '').replace(/^[^A-Za-z]+/, '').trim() : ''; }); return o; }""", list(cc.keys()))
     go('reports', 'ageing'); open_all()
     age = pg.evaluate("""(ns) => { const o = {}; ns.forEach(n => { const r = [...document.querySelectorAll('#ageBody tr')].filter(t => t.cells[0] && t.cells[0].textContent.trim() === n)[0]; const c = r && r.querySelector('.chasecell, .rowchk .hd'); o[n] = c ? c.textContent.replace(/\\s+/g, ' ').replace(/^.*Check: /, '').replace(/^[^A-Za-z]+/, '').trim() : ''; }); return o; }""", list(cc.keys()))
     check(len(cc) >= 2 and all(cc[n][0] and cc[n][0] == pay[n] == age[n] for n in cc), f'the same invoice shows the same chase status on three screens ({cc} {pay} {age})')
@@ -157,10 +157,10 @@ with sync_playwright() as p:
     check(exp_has_overdue, 'an overdue supplier bill appears in the expected list')
     # ---- R7: one word per thing
     go('reports', 'ageing'); open_all(); hit('#ageBody [data-agechase]'); hit('#ageBody [data-agecall]'); pg.fill('#cNote', 'Spoke to accounts'); hit('#callSave')
-    check(re.search(r'Call logged: INV-\d{4}-\d{4}', text('#chaseStatus')) is not None, 'Log call confirms "Call logged: INV-..."')
+    check(re.search(r'Call logged: INV-\d{4}-\d{4}', pg.inner_text('#toast')) is not None, 'Log call confirms "Call logged: INV-..."')
     if pg.locator('#ageBody [data-agerem]').count() == 0: hit('#ageBody [data-agechase]')
     hit('#ageBody [data-agerem]'); hit('#chaseDraft')
-    check(re.search(r'Reminder draft created: INV-\d{4}-\d{4}', text('#chaseStatus')) is not None, 'Create reminder draft confirms "Reminder draft created: INV-..."')
+    check(re.search(r'Reminder draft created: INV-\d{4}-\d{4}', pg.inner_text('#toast')) is not None, 'Create reminder draft confirms "Reminder draft created: INV-..."')
     go('office', 'users'); hit('#uAddWrap button'); check(pg.locator('#invBtn').inner_text().strip() == 'Add a user', 'the Add a user form button reads "Add a user"')
     pg.fill('#invName', 'Test Person'); pg.fill('#invEmail', 'test.person@example.com'); pg.locator('#invRole input').first.check(); hit('#invBtn')
     check('Invite sent to Test Person' in text('#uStatus'), 'the invite toast reads "Invite sent to ..."')
@@ -191,7 +191,7 @@ with sync_playwright() as p:
     heads = pg.evaluate("[...document.querySelectorAll('#cashBody .t-sup thead th')].map(e => e.textContent.trim())")
     check('Action' not in heads and heads[:2] == ['Supplier', 'Invoice no'], f'the Accountant sees no empty Action column ({heads})')
     go('reports', 'pack'); lk = text('#packLock')
-    check('Check: lock' in lk or 'locked on' in lk or 'changes requested' in lk, f'the Check text names the lock action ({lk})')
+    check('Check: Lock' in lk or 'locked on' in lk or 'changes requested' in lk, f'the Check text names the lock action ({lk})')
     # ---- import preview lists the rows to be added or changed
     sign(OWNER); go('office', 'product'); hit('#impOpen'); pg.fill('#impText', 'Product code,Name,Category,Size,Colour,Unit price,VAT rate\nZZ-NEW-1,New test box,Boxes,S,Red,1.00,20\n')
     check('Rows to add or change' in text('#impPrev') and 'ZZ-NEW-1' in text('#impPrev') and 'Add' in text('#impPrev'), 'the import preview lists the rows to be added or changed')
@@ -224,6 +224,51 @@ with sync_playwright() as p:
     check(name.startswith('Reopen ') and pg.locator('#lockedList [data-reopen]').count() == 0 and pg.locator('#lockedList details').count() == 0 or 'reopened' in pg.inner_text('#toast'), f'{name} unlocks the month')
     sign(ACCT); go('reports', 'pack'); check(pg.locator('#lockedList [data-reopen]').count() == 0, 'the Accountant has no Reopen button')
     sign(OWNER)
+    # ---- QA6 B1: a tick never creates a payment; the cash flow row offers Record payment; ids are PAY-YYYY-NNNN, gapless
+    pg.goto(url); sign(OWNER); go('reports', 'cash'); open_all()
+    check(pg.locator('#cashBody input[data-key^="in|"]').count() == 0, 'B1: customer receipts on Cash flow have no tick box')
+    check(pg.locator('#cashBody [data-cashpay]').count() >= 1, 'B1: customer receipts offer Record payment')
+    n0 = state("S.payments.length"); inv_no = pg.locator('#cashBody [data-cashpay]').first.get_attribute('data-cashpay')
+    hit('#cashBody [data-cashpay]')
+    check(pg.locator('#p-record').is_visible() and pg.locator('#pAmt').count() == 1, 'B1: Record payment opens the payment form for that invoice')
+    hit('#payBtn')
+    pids = state("S.payments.filter(p => !/^(CN|DCN)-/.test(p.id)).map(p => p.id)")
+    check(state("S.payments.length") == n0 + 1 and all(re.match(r'^PAY-\d{4}-\d{4}$', i) for i in pids), f'B1: only PAY-YYYY-NNNN payment ids exist ({[i for i in pids if not re.match(r"^PAY-\d{4}-\d{4}$", i)]})')
+    nums = sorted(int(i[-4:]) for i in pids if i.startswith('PAY-2026'))
+    check(nums == list(range(1, len(nums) + 1)), f'B1: payment numbers are gapless ({nums[-3:]})')
+    check(re.search(r'Payment PAY-\d{4}-\d{4} recorded: INV-\d{4}-\d{4}\.', pg.inner_text('#toast')) is not None, f'R1: payment toast names what happened only ({pg.inner_text("#toast")})')
+    # ---- QA6 B2: declining keeps who asked
+    go('sales', 'credits'); open_all(); hit('#nList [data-ca=rv]'); hit('#nList [data-ca=decn]'); pg.fill('#sbWhy', 'Not agreed'); hit('#sbGo')
+    cn_t = text('#nList')
+    check('Requested by Sam Moss' in cn_t and 'Declined by Hannah Linden' in cn_t, 'B2: a declined credit note keeps "Requested by" and adds "Declined by"')
+    # ---- QA6 B3, R1: the clerk logs a call from Credit control; toasts name what happened only and numbers never break
+    sign(CLERK); go('pay', 'overdue')
+    hit('#odBody [data-agechase]'); hit('#odBody [data-agecall]'); pg.fill('#cNote', 'Promised payment on Friday'); hit('#callSave')
+    t = pg.inner_text('#toast')
+    check(re.fullmatch(r'\u2713 Call logged: INV-\d{4}-\d{4}\.', t.strip()) is not None, f'B3/R1: the clerk logs a call from Credit control ({t})')
+    check(pg.locator('#toast .nb').count() >= 1, 'R3: document numbers in toasts never break')
+    hit('#odBody [data-agechase]'); hit('#odBody [data-agerem]')
+    check(pg.locator('#odBody .epanel #chaseBox').count() == 1, 'the reminder draft opens inside its row')
+    hit('#chaseSent'); t = pg.inner_text('#toast')
+    check(re.fullmatch(r'\u2713 Chase marked as sent: INV-\d{4}-\d{4}\.', t.strip()) is not None, f'R1: chase toast ({t})')
+    # ---- QA6 R2: a part paid invoice is a Sent pill with a Part paid sub-line, on every screen
+    sign(CLERK); go('pay', 'record'); hit('#payList [data-payopen]'); pg.fill('#pAmt', '1.00'); hit('#payBtn')
+    inv_part = state("(() => { const i = S.invoices.filter(i => S.payments.some(p => p.invoice === i.number && p.amountPence === 100 && p.id.indexOf('PAY') === 0)); return i[0] && i[0].number; })()")
+    row = pg.locator(f'#payList [data-inv="{inv_part}"]').inner_text() if inv_part else ''
+    check('Sent' in row and 'Part paid' in row, f'R2: Payments received shows Sent with a Part paid sub-line ({row[:80]!r})')
+    go('sales', 'log'); open_all(); row = pg.locator(f'#logBody [data-inv="{inv_part}"] > summary').inner_text() if inv_part else ''
+    check('Sent' in row and 'Part paid' in row, f'R2: Invoices shows Sent with a Part paid sub-line ({row[:80]!r})')
+    tiles = pg.locator('#lNeeds a.kpi').count()
+    check(tiles <= 7, f'Invoices has at most 7 tiles ({tiles})')
+    # ---- QA6 R5: no "It reduces what is owed" on an approved credit note row
+    sign(OWNER); go('sales', 'credits'); open_all()
+    check('reduces what is owed' not in text('#nList'), 'R5: approved credit note rows do not say what they reduce')
+    # ---- QA6: the Month-end pack opens on the latest ended unlocked month
+    sign(OWNER); go('reports', 'pack')
+    check(state("S.month") == '2026-11' and 'Check: Lock November 2026' in text('#packLock'), f'the pack opens on November 2026 with "Check: Lock November 2026" ({text("#packLock")[:60]!r})')
+    # ---- QA6: money blocks show pence on Cash flow
+    go('reports', 'cash')
+    check(re.search(r'£[\d,]+\.\d{2}', text('#cashBody .stats, #cashBody')) is not None, 'Cash flow money blocks show pence')
     # ---- month-end lock
     go('reports', 'pack')
     check(pg.locator('#markReviewed').is_visible() is False or 'Lock month' in text('#markReviewed'), 'the pack offers Lock month only when allowed')

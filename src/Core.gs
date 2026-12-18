@@ -418,6 +418,35 @@ function buildInvoice(input, ctx, number) {
   };
 }
 
+/**
+ * The owner asked for changes to a draft invoice. The clerk changes the unit prices, the discount, the delivery date and the notes.
+ * edits: { prices: [pence per line], discountPct: number, supplyDate: 'YYYY-MM-DD', notes: string }. Returns { ok, problems }.
+ */
+function reviseInvoice(inv, edits) {
+  var problems = [];
+  (edits.prices || []).forEach(function (p, i) {
+    if (p === null || p === undefined || !(p > 0)) problems.push('Line ' + (i + 1) + ': enter the unit price like 12.50.');
+  });
+  var pct = Number(edits.discountPct);
+  if (isNaN(pct) || pct < 0 || pct > 100) problems.push('Enter the discount as a percentage from 0 to 100.');
+  var sd = edits.supplyDate ? normaliseDate(edits.supplyDate) : '';
+  if (edits.supplyDate && !sd) problems.push('Enter the delivery date like 14 Dec 2026.');
+  if (problems.length) return { ok: false, problems: problems };
+  var chargeVat = inv.docType === DOC_TAX, totals = { net: 0, vat: 0, gross: 0 }, byRate = {};
+  inv.lines.forEach(function (l, i) {
+    var list = edits.prices[i], net = Math.round(l.qty * list * (100 - pct) / 100), vat = chargeVat ? vatPence(net, l.ratePct) : 0;
+    l.unitPence = list; l.net = net; l.vat = vat; l.gross = net + vat;
+    if (pct > 0) { l.listNet = l.qty * list; l.discountPence = l.qty * list - net; l.discountPct = pct; l.discountReason = l.discountReason || 'Discount agreed with the owner'; }
+    else { delete l.listNet; delete l.discountPence; delete l.discountPct; delete l.discountReason; delete l.discountKind; delete l.discountRule; }
+    totals.net += net; totals.vat += vat; totals.gross += net + vat;
+    var k = String(l.ratePct); byRate[k] = byRate[k] || { ratePct: l.ratePct, net: 0, vat: 0 }; byRate[k].net += net; byRate[k].vat += vat;
+  });
+  inv.totals = totals;
+  inv.vatSummary = Object.keys(byRate).map(function (k) { return byRate[k]; }).sort(function (a, b) { return b.ratePct - a.ratePct; });
+  inv.supplyDate = sd || inv.supplyDate; inv.notes = String(edits.notes || '').trim();
+  return { ok: true, problems: [] };
+}
+
 /* ---------- Invoice page (used for the preview and for the PDF) ---------- */
 
 function escapeHtml(s) {
@@ -472,7 +501,7 @@ function renderInvoiceHtml(inv) {
     '<div><table class="items"><thead><tr><th>Product code</th><th class="d">Description</th><th class="n">Quantity</th><th class="n">Unit price excl. VAT</th>' + (isTax ? '<th class="n">VAT rate</th>' : '') + '<th class="n">Amount excl. VAT</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '<table class="tot" style="width:100%;max-width:440px;margin-left:auto"><tbody><tr><td>Total excl. VAT</td><td class="n">' + formatMoney(inv.totals.net) + '</td></tr>' + vatRows +
     '<tr class="grand"><td>Total incl. VAT</td><td class="n">' + formatMoney(inv.totals.gross) + '</td></tr></tbody></table>' +
-    (isTax ? '' : '<p class="small">Export invoice: zero-rated, no VAT charged.</p>') + (inv.cashDiscount ? '<p class="small">Early payment discount: ' + inv.cashDiscount.pct + '% off if paid within ' + inv.cashDiscount.days + ' days.</p>' : '') +
+    (inv.notes ? '<p class="small">Notes: ' + escapeHtml(inv.notes) + '</p>' : '') + (isTax ? '' : '<p class="small">Export invoice: zero-rated, no VAT charged.</p>') + (inv.cashDiscount ? '<p class="small">Early payment discount: ' + inv.cashDiscount.pct + '% off if paid within ' + inv.cashDiscount.days + ' days.</p>' : '') +
     '<p class="small">' + escapeHtml(COMPANY.bank) + '</p></div>';
 }
 

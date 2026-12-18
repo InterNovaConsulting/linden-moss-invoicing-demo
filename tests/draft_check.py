@@ -1,4 +1,4 @@
-"""A held draft invoice never shows its internal id (DINV) anywhere a person can read it:
+"""A held draft invoice never shows its internal id (DINV, or DCN for a credit note) anywhere a person can read it:
 every role, every screen, rows and sections opened, panels, toasts, history, chains, documents and drafts.
 Run: python3 -I tests/draft_check.py"""
 import re, pathlib, os as _os
@@ -12,8 +12,8 @@ problems = []
 def check(c, m):
     print(('PASS ' if c else 'FAIL ') + m)
     if not c: problems.append(m)
-SCAN = """() => { const out = []; const t = document.body.innerText + ' ' + ['toast', 'previewBox'].map(i => (document.getElementById(i) || {}).textContent || '').join(' '); if (/DINV/.test(t)) out.push('text');
-  document.querySelectorAll('[aria-label],[title],[alt],[placeholder],[value]').forEach(e => { for (const a of ['aria-label', 'title', 'alt', 'placeholder', 'value']) { const v = e.getAttribute(a); if (v && /DINV/.test(v)) out.push(a + ': ' + v.slice(0, 60)); } });
+SCAN = """() => { const out = []; const t = document.body.innerText + ' ' + ['toast', 'previewBox'].map(i => (document.getElementById(i) || {}).textContent || '').join(' '); if (/DINV|DCN-/.test(t)) out.push('text');
+  document.querySelectorAll('[aria-label],[title],[alt],[placeholder],[value]').forEach(e => { for (const a of ['aria-label', 'title', 'alt', 'placeholder', 'value']) { const v = e.getAttribute(a); if (v && /DINV|DCN-/.test(v)) out.push(a + ': ' + v.slice(0, 60)); } });
   return out; }"""
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_context(locale='en-GB', viewport={'width': 1280, 'height': 900}).new_page()
@@ -25,8 +25,9 @@ with sync_playwright() as p:
     def go(role, tab): hit('#r-' + role); hit('#t-' + tab)
     def scan(label):
         pg.evaluate("document.querySelectorAll('#main details').forEach(d => d.open = true)")
-        bad = pg.evaluate(SCAN); check(not bad, f'no DINV on {label} ({bad[:2]})')
+        bad = pg.evaluate(SCAN); check(not bad, f'no DINV or DCN on {label} ({bad[:2]})')
     pg.goto(url); sign(CLERK)
+    go('sales', 'log'); scan('Invoices, history log with the seed credit note'); go('sales', 'credits'); scan('Credit notes')
     go('sales', 'orders'); hit('#oNew'); pg.select_option('#oc', label='Aldwick Gifts'); pg.fill('#os0', 'BX-KRAFT-L-NAT'); pg.fill('#oq0', '5000'); pg.click('[data-qsave]')
     on = re.search(r'ORD-2026-\d{4}', text('#oStatus')).group(0)
     hit(f'[data-wk="{on}"] [data-oa=dn]'); hit('[data-oa=dnsave]')
@@ -47,7 +48,7 @@ with sync_playwright() as p:
             hit('#logBody [data-rv]'); scan('owner Review panel'); hit('#logBody [data-sb^="inv|"]'); scan('owner Request changes panel')
             pg.fill('#sbWhy', 'Check'); hit('#sbGo'); scan('owner after Request changes')
     sign(CLERK); go('sales', 'log'); pg.evaluate("document.querySelectorAll('#main details').forEach(d => d.open = true)")
-    check(pg.locator('[data-resub]').count() == 1, 'the clerk sees Resubmit on the draft'); hit('[data-resub]'); scan('clerk after Resubmit')
+    check(pg.locator('[data-resub]').count() == 1, 'the clerk sees Resubmit on the draft'); hit('[data-resub]'); scan('clerk Edit and resubmit panel'); hit('#ivBtn'); scan('clerk after Resubmit')
     pg.evaluate("document.querySelectorAll('#main details').forEach(d => d.open = true)"); hit('[data-withdraw]'); scan('clerk Withdraw panel'); pg.fill('#sbWhy', 'Not needed'); hit('#sbGo'); scan('clerk after Withdraw')
     # a second draft for documents: approved invoice's print box and Gmail draft
     sign(CLERK); go('sales', 'orders'); hit('#oNew'); pg.select_option('#oc', label='Aldwick Gifts'); pg.fill('#os0', 'BX-KRAFT-L-NAT'); pg.fill('#oq0', '5000'); pg.click('[data-qsave]')

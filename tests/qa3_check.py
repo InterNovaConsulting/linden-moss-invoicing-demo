@@ -29,7 +29,7 @@ with sync_playwright() as p:
     check(ow.input_value('#cashFrom') == '14 Dec 2026' and 'Enter a From date from today.' not in ow.inner_text('#cashPer'), 'a quick pick puts the field and the figures back in step')
 
     # 2: Lock month only after the month has ended
-    ac = login('r.patel'); ac.click('#r-reports'); ac.click('#t-pack')
+    ac = login('r.patel'); ac.click('#r-reports'); ac.click('#t-pack'); ac.click('[data-perkey=pack][data-quick=thisMonth]')
     t = ac.inner_text('#p-pack')
     check(not ac.is_visible('#markReviewed') and 'Reason for locking early' not in t and 'Lock month from 1 Jan 2027.' in t, 'December cannot be locked yet: no button, no early reason, a line saying when')
     ac.evaluate(LAST)
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     pills = ac.eval_on_selector_all('#packBody td:nth-child(3) .pill', 'ps => ps.map(p => p.textContent.trim())')
     check(pills and all(re.sub(r'^[^A-Za-z]+', '', x) in ('Ready', 'Not ready') for x in pills), f'pack status pills are plain: Ready or Not ready ({pills})')
     check(ac.locator('#packBody .rowchk [data-fixtab]').count() >= 1 and 'Check:' in ac.inner_text('#packBody'), 'each pack row that needs attention has a Check sentence that links to the fix')
-    ph = b.new_page(viewport={'width': 390, 'height': 800}); ph.goto(url); ph.click('[data-email^="r.patel"]'); ph.click('#r-reports'); ph.click('#t-pack')
+    ph = b.new_page(viewport={'width': 390, 'height': 800}); ph.goto(url); ph.click('[data-email^="r.patel"]'); ph.click('#r-reports'); ph.click('#t-pack'); ph.click('[data-perkey=pack][data-quick=thisMonth]')
     check(ph.locator('#packBody .rowchk').first.is_visible(), 'the Check sentence shows on a phone without opening the row')
 
     # 3: delivered date validation

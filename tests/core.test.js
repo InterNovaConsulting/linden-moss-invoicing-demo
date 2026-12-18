@@ -971,3 +971,14 @@ test('README: no banned words, and it matches the screens on the main names', ()
   banned.forEach(re => assert.ok(!re.test(txt.replace(/a scan that no message starts with "Fix:"/g, '').replace(/Simply Business/g, '')), 'README has a banned word: ' + re));
   ['Lock month', 'Create reminder draft', 'Request changes', 'Next 4 weeks', 'Next 13 weeks', 'Next 2 weeks', 'Tax point', 'Delivery date', 'Demo sign-in. Real users sign in with their own account.', 'returns, statements, purchase orders and stock are out of scope'].forEach(w => assert.ok(txt.includes(w), 'README should mention: ' + w));
 });
+
+test('reviseInvoice: new prices, a discount, delivery date and notes recalculate the totals', () => {
+  const inv = C.buildInvoice({ clientId: 'C1', issueDate: '2026-12-14', lines: [{ sku: 'AA-1', qty: '10', price: '' }] }, ctx, 'DINV-1');
+  const bad = C.reviseInvoice(inv, { prices: [0], discountPct: 5, supplyDate: '2026-12-10', notes: '' });
+  assert.equal(bad.ok, false); assert.match(bad.problems[0], /^Line 1: enter the unit price/);
+  const r = C.reviseInvoice(inv, { prices: [100], discountPct: 10, supplyDate: '2026-12-10', notes: ' Split delivery ' });
+  assert.equal(r.ok, true); assert.equal(inv.lines[0].net, 900); assert.equal(inv.totals.vat, 180); assert.equal(inv.totals.gross, 1080);
+  assert.equal(inv.supplyDate, '2026-12-10'); assert.equal(inv.notes, 'Split delivery');
+  C.reviseInvoice(inv, { prices: [100], discountPct: 0, supplyDate: '', notes: '' });
+  assert.equal(inv.lines[0].discountPct, undefined); assert.equal(inv.totals.net, 1000);
+});

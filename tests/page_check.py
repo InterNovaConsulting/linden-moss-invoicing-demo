@@ -90,6 +90,7 @@ def chase_btn(q, which, n=0):
     if q.locator(sel).count() == 0:
         q.evaluate("document.getElementById('ageDet') && (document.getElementById('ageDet').open = true)")
         q.locator('[data-agechase]').nth(n).click()
+        if q.locator(sel).count() == 0: q.locator('[data-agechase]').nth(n).click()
     return q.locator(sel).first
 def kpi_check(pg, label):
     for tab in ['cash', 'ageing']:
@@ -103,7 +104,7 @@ def gap_check(pg, label, phone):
     for tab in ALL_TABS:
         go(pg, tab)
         if tab == 'product': pg.evaluate("document.querySelector('#filtersBox').open = true")
-        if tab == 'overdue': pg.evaluate("document.getElementById('remSec').hidden || 0")
+        
         g = pg.evaluate(GAPS_JS, phone)
         for k in allg: allg[k] += g[k]
         if any(abs(x - 16) > 1 for x in g['field']): print('   field gap offender on', tab, g['field'])
@@ -282,7 +283,7 @@ with sync_playwright() as p:
     pg.fill('#pAmt', '99999'); pg.click('#payBtn')
     check('or less' in pg.inner_text('#payChecks'), 'overpayment refused')
     pg.fill('#pAmt', '500'); pg.select_option('#pMethod', 'Bank transfer'); pg.click('#payBtn')
-    check('£666.76 still owed' in pg.inner_text('#payStatus') and 'PAY-2026-' in pg.inner_text('#payStatus'), 'partial payment recorded, balance 666.76 (' + pg.inner_text('#payStatus') + ')')
+    check('recorded: INV-2026-0004' in pg.inner_text('#payStatus') and 'PAY-2026-' in pg.inner_text('#payStatus') and 'PAY-2026-' in pg.inner_text('#toast'), 'partial payment recorded (' + pg.inner_text('#payStatus') + ')')
     # Record payment as a row action in the Sales log: only Sent, Part paid and Overdue
     go(pg, 'log'); pg.evaluate("document.querySelectorAll('.statsec, .lrow').forEach(d => d.open = true)")
     rows = pg.evaluate("[...document.querySelectorAll('#logBody .wrow')].map(d => [d.querySelector('.lst').textContent.replace(/[^A-Za-z ]/g, '').trim(), !!d.querySelector('[data-payopen]')])")
@@ -293,10 +294,10 @@ with sync_playwright() as p:
     go(pg, 'overdue')
     check(pg.locator('#oNeeds a.kpi').count() == 2 and pg.locator('#oNeeds a.kpi').first.inner_text().split('\n')[0].strip() == '1' and pg.locator('#odBody tr[data-ic=item]').count() == 3, 'overdue list: 3 invoices (' + pg.inner_text('#oNeeds')[:60] + ')')
     check('666.76' in pg.inner_text('#odBody'), 'overdue list shows the part-paid balance')
-    pg.click('[data-rem="INV-2026-0004"]'); check('Subject:' in pg.inner_text('#remBox'), 'reminder draft text shown')
-    check('£666.76' in pg.inner_text('#remBox'), 'reminder asks for the balance only')
-    pg.click('#draftRem'); check('Reminder draft created: INV-' in pg.inner_text('#remStatus'), 'reminder is a Gmail draft only')
-    pg.click('#allDrafts'); check('created in Gmail' in pg.inner_text('#odStatus'), 'all reminders are drafts, nothing sent')
+    pg.click('#odBody [data-agechase="INV-2026-0004"]'); pg.click('#odBody [data-agerem]'); check('Subject:' in pg.inner_text('#chaseBox'), 'reminder draft text shown')
+    check('£666.76' in pg.inner_text('#chaseBox'), 'reminder asks for the balance only')
+    pg.click('#chaseDraft'); check('Reminder draft created: INV-' in pg.inner_text('#toast'), 'reminder is a Gmail draft only')
+    pg.click('#allDrafts'); check('reminder drafts created' in pg.inner_text('#toast'), 'all reminders are drafts, nothing sent')
 
     # reports
     go(pg, 'ageing')
@@ -433,7 +434,7 @@ with sync_playwright() as p:
     def pay_fill(q): open_pay(q); q.fill('#pAmt', '500')
     def pay_done(q): pay_fill(q); q.click('#payBtn')
     def pay_fresh(q): pass
-    def rem_open(q): q.click('[data-rem="INV-2026-0004"]')
+    def rem_open(q): q.click('[data-agechase="INV-2026-0004"]'); q.click('[data-agerem]')
     def open_age(q): q.evaluate("document.getElementById('ageDet').open = true")
     def open_demo(q): pass
     def sb_error(q): owner_log(q); q.evaluate("document.querySelectorAll('.statsec, .wrow').forEach(d => d.open = true)"); q.click('#logBody [data-rv]'); q.click('#logBody [data-sb^="inv|"]'); q.click('#sbGo')
@@ -505,7 +506,7 @@ with sync_playwright() as p:
     check(n_over >= 3 and ap.locator('.chkbtn,[data-agechase]').count() >= 3 and ap.locator('[data-agerem]').count() == 0, f'Aged debtors: each overdue row has one Chase button; the reminder and call sit inside ({n_over})')
     t0 = ap.inner_text('#ageBody'); check('never chased' in t0 and 'Check' in t0, 'each overdue row shows a Check sentence that says when it was last chased')
     sm = ap.inner_text('#aNeeds'); check(re.match(r'^£[\d,.]+ owed: £[\d,.]+ current, £[\d,.]+ overdue\.$', sm.strip()) is not None, 'ageing summary reads "£x owed: £y current, £z overdue." (' + sm[:160].replace(chr(10), ' ') + ')')
-    chase_btn(ap, 'rem', 0).click(); check(ap.get_attribute('#t-ageing', 'aria-selected') == 'true' and ap.is_visible('#chaseReminder') and 'Reminder' in ap.inner_text('#chaseTitle'), 'Create reminder draft opens the draft in place and stays on Aged debtors')
+    chase_btn(ap, 'rem', 0).click(); check(ap.get_attribute('#t-ageing', 'aria-selected') == 'true' and ap.is_visible('#chaseBox') and 'Subject:' in ap.inner_text('#chaseBox'), 'Create reminder draft opens the draft in place and stays on Aged debtors')
     ap.click('#chaseClose')
     ap.click('[data-agechase]'); chase_btn(ap, 'call', 0).click(); ap.fill('#cDate', ''); ap.fill('#cNote', ''); ap.click('#callSave'); check(ap.locator('#callChecks a[data-jump]').count() >= 2, 'Log call needs a date and a note, with plain messages')
     ap.fill('#cDate', '2026-12-14'); ap.fill('#cNote', 'Spoke to accounts, paying Friday'); ap.click('#callSave'); check('Chased 14 Dec' in ap.inner_text('#ageBody'), 'a logged call sets the chased date and person')
@@ -837,9 +838,9 @@ with sync_playwright() as p:
     check(q.evaluate("window.__demo.state().chases.length") == c0 , 'making the reminder draft does not mark the invoice as chased')
     q.click('#chaseSent'); ch = q.evaluate("window.__demo.state().chases.slice(-1)[0]")
     check(ch['date'] == '2026-12-14' and ch['by'] == 'Hannah Linden', 'Mark chase as sent records the date and the person')
-    go(q, 'overdue'); q.locator('[data-rem]').first.click(); c1 = q.evaluate("window.__demo.state().chases.length"); q.click('#draftRem'); q.click('#allDrafts')
+    go(q, 'overdue'); q.locator('#odBody [data-agechase]').first.click(); q.locator('[data-agerem]').first.click(); c1 = q.evaluate("window.__demo.state().chases.length"); q.click('#chaseDraft'); q.click('#allDrafts')
     check(q.evaluate("window.__demo.state().chases.length") == c1, 'drafting on Credit control does not log a chase either')
-    q.click('#sentRem'); check(q.evaluate("window.__demo.state().chases.length") == c1 + 1, 'Mark chase as sent on Credit control logs it')
+    q.click('#chaseSent'); check(q.evaluate("window.__demo.state().chases.length") == c1 + 1, 'Mark chase as sent on Credit control logs it')
     q.close()
     # payments
     q = fresh_as(OWNER, 'record'); open_pay(q); owed = q.input_value('#pAmt')
@@ -848,7 +849,7 @@ with sync_playwright() as p:
     q.close()
     # pack
     q = fresh_as(OWNER, 'pack'); q.evaluate("document.querySelectorAll('#p-pack details').forEach(d => d.open = true)")
-    check('December only' in q.inner_text('#packBody'), 'the pack labels December Net VAT as December only')
+    check('November only' in q.inner_text('#packBody'), 'the pack labels November Net VAT as November only')
     q.close()
 
     # ---- round 6: sign-in by role, and the error summary pattern ----
@@ -916,7 +917,7 @@ with sync_playwright() as p:
     q = b.new_page(locale='en-GB', viewport={'width': 1280, 'height': 900}); open_(q); go(q, 'users')
     em = q.evaluate("__demo.state().users.filter(u => u.status === 'Active' && u.role.indexOf('owner') < 0)[0].email")
     q.click(f'[data-edit="user|{em}"]'); q.check('#ur-clerk'); q.check('#ur-accountant'); q.click('[data-esave]')
-    check('Accounts clerk and Accountant' in q.inner_text('#uStatus') or 'now has' in q.inner_text('#uStatus') or 'Saved changes' in q.inner_text('#uStatus'), 'saving a role change gives that person the combined access and says so')
+    check('Accounts clerk and Accountant' in q.inner_text('#uStatus') or 'now has' in q.inner_text('#uStatus') or 'saved.' in q.inner_text('#uStatus'), 'saving a role change gives that person the combined access and says so')
     q.click(f'[data-edit="user|{em}"]'); q.uncheck('#ur-accountant'); q.uncheck('#ur-clerk'); q.uncheck('#ur-owner'); q.click('[data-esave]'); check(len(q.inner_text('#eChecks').strip()) > 8, 'a person cannot be left with no role')
     q.close()
 
