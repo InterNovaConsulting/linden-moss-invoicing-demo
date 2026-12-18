@@ -1,0 +1,64 @@
+# QA round 3: same alerts in every Show by, lock month only after month end, delivered date errors,
+# From never in the past, toasts clear on Switch role.
+import pathlib, sys
+from playwright.sync_api import sync_playwright
+url = (pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'index.html').as_uri()
+bad = []
+def check(c, m):
+    print(('PASS ' if c else 'FAIL ') + m)
+    if not c: bad.append(m)
+LAST = "(() => { const b = document.querySelector('[data-perkey=pack][data-quick=lastMonth]'); b && b.click(); })()"
+with sync_playwright() as p:
+    b = p.chromium.launch(); errs = []
+    def login(who):
+        pg = b.new_page(viewport={'width': 1280, 'height': 900}); pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(url); pg.click(f'[data-email^="{who}"]'); return pg
+
+    # 1 and 4: Cash flow alerts agree in Day, Week and Month; From in the past is refused
+    ow = login('hannah'); ow.click('#r-reports'); ow.click('#t-cash')
+    alerts = {}; tiles = {}
+    for by in ['day', 'week', 'month']:
+        ow.click('[data-quick=next6m]'); ow.click(f'[data-cashby={by}]')
+        alerts[by] = ow.inner_text('#cAlerts'); tiles[by] = ow.eval_on_selector_all('#p-cash .stat', 'els => els.map(e => e.innerText.replace(/\\s+/g, " "))')
+    check(alerts['day'] == alerts['week'] == alerts['month'] and 'Check' in alerts['week'], 'Day, Week and Month show the same alerts')
+    check('Month ending' in ' '.join(tiles['month']) and 'Week ending' in ' '.join(tiles['week']), 'the closing tile follows the Show by choice (Month ending, Week ending)')
+    check('Lowest balance in the month' in ow.inner_text('#cashBody'), 'the month view shows the lowest balance reached within each month')
+    check(ow.locator('#cashBody .pill.check, #cashBody .pill.warn').count() == 0 and '\u26a0' not in ' '.join(tiles['month']), 'no warning pills and no warning marks in tile sub-lines')
+    ow.fill('#cashFrom', '2026-12-01'); ow.dispatch_event('#cashFrom', 'change')
+    check('Enter a From date from today.' in ow.inner_text('#cashPer'), 'a From date in the past says: Enter a From date from today.')
+    ow.click('[data-quick=next13w]')
+    check(ow.input_value('#cashFrom') == '2026-12-14' and 'Enter a From date from today.' not in ow.inner_text('#cashPer'), 'a quick pick puts the field and the figures back in step')
+
+    # 2: Lock month only after the month has ended
+    ac = login('r.patel'); ac.click('#r-reports'); ac.click('#t-pack')
+    t = ac.inner_text('#p-pack')
+    check(not ac.is_visible('#markReviewed') and 'Reason for locking early' not in t and 'Lock month from 1 Jan 2027.' in t, 'December cannot be locked yet: no button, no early reason, a line saying when')
+    ac.evaluate(LAST)
+    check(ac.is_visible('#markReviewed') and ac.inner_text('#markReviewed') == 'Lock month', 'November has ended, so Lock month is offered')
+    ac.click('#markReviewed')
+    if ac.locator('#revChecks a').count(): ac.fill('#revNote', 'Open items agreed'); ac.click('#markReviewed')
+    check('November 2026 locked.' in ac.inner_text('#p-pack'), 'the confirmation names what happened only: November 2026 locked.')
+    check('Locked on 14 Dec 2026 by R. Patel.' in ac.inner_text('#packLock'), 'a locked month shows only: Locked on <date> by <name>.')
+
+    ac.evaluate("document.querySelector('[data-perkey=pack][data-quick=thisMonth]') && document.querySelector('[data-perkey=pack][data-quick=thisMonth]').click()")
+    pills = ac.eval_on_selector_all('#packBody td:nth-child(3) .pill', 'ps => ps.map(p => p.textContent.trim())')
+    check(pills and all(x in ('\u2713 Ready', 'Not ready') for x in pills), f'pack status pills are plain: Ready or Not ready ({pills})')
+    check(ac.locator('#packBody .rowchk [data-fixtab]').count() >= 1 and 'Check:' in ac.inner_text('#packBody'), 'each pack row that needs attention has a Check sentence that links to the fix')
+    ph = b.new_page(viewport={'width': 390, 'height': 800}); ph.goto(url); ph.click('[data-email^="r.patel"]'); ph.click('#r-reports'); ph.click('#t-pack')
+    check(ph.locator('#packBody .rowchk').first.is_visible(), 'the Check sentence shows on a phone without opening the row')
+
+    # 3: delivered date validation
+    cl = login('sam'); cl.click('#r-sales'); cl.click('#t-deliveries')
+    cl.evaluate("document.querySelectorAll('#p-deliveries .statsec, #p-deliveries .wrow').forEach(d => d.open = true)")
+    cl.locator('[data-da=open]').first.click(); cl.fill('#dnBy', 'Goods in')
+    for date, msg in [('2027-01-05', 'Enter a delivered date that is not in the future.'), ('2020-01-05', 'Enter a delivered date on or after the order date.'), ('2026-11-10', 'November 2026 is locked. Enter a date in an open month.')]:
+        cl.fill('#dnDate', date); cl.click('[data-da=save]')
+        txt = cl.inner_text('#dnbChecks')
+        check(msg in txt or (date == '2026-11-10' and 'Enter a delivered date on or after the order date.' in txt), f'delivered date {date}: {msg}')
+
+    # 5: toasts clear on Switch role
+    cl.click('#switchRole'); cl.click('[data-email^="hannah"]')
+    check(all(cl.inner_text(f'#{i}').strip() == '' for i in ['dStatus', 'logStatus', 'cashMsg'] if cl.locator(f'#{i}').count()), 'messages are cleared on Switch role')
+    check(not errs, 'no console errors: ' + '; '.join(errs[:2]))
+    b.close()
+print('\nPROBLEMS:' if bad else '\nALL QA ROUND 3 CHECKS PASSED'); [print(' -', x) for x in bad]
+sys.exit(1 if bad else 0)

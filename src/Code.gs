@@ -118,7 +118,7 @@ function onOpen() {
     .addItem('Create Gmail draft for an invoice', 'menuCreateDraft')
     .addSeparator()
     .addItem('Record this payment', 'menuRecordPayment')
-    .addItem('Make reminder drafts for overdue invoices', 'menuReminderDrafts')
+    .addItem('Create reminder drafts for overdue invoices', 'menuReminderDrafts')
     .addSeparator()
     .addItem('Check the price list import', 'menuCheckImport')
     .addItem('Approve the price list import', 'menuApproveImport')
@@ -502,38 +502,34 @@ function menuCreditNote() {
   } catch (e) { ui.alert('Not made', e.message, ui.ButtonSet.OK); return null; }
 }
 /** Owner or accountant marks the month as reviewed. This locks the month. */
-function reviewPack_(month, note, early) {
+function reviewPack_(month, note) {
   var user = requireRole_('reviewPack');
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     var r = buildReports_(month);
-    var res = reviewPack({ month: r.pack.month, me: r.pack, by: user.name, today: todayIso_(), reviews: readReviews_(), note: note, early: !!early });
+    var res = reviewPack({ month: r.pack.month, me: r.pack, by: user.name, today: todayIso_(), reviews: readReviews_(), note: note });
     if (!res.ok) throw new Error(res.problems.join('\n'));
     var rv = res.reviews[r.pack.month];
-    ensureSheet_(SHEET.reviews, REVIEWS_HEADER).appendRow([r.pack.month, rv.by, isoToSheetDate_(rv.date), rv.note, !!rv.early, JSON.stringify(rv.snapshot)]);
+    ensureSheet_(SHEET.reviews, REVIEWS_HEADER).appendRow([r.pack.month, rv.by, isoToSheetDate_(rv.date), rv.note, false, JSON.stringify(rv.snapshot)]);
     return rv;
   } finally { lock.releaseLock(); }
 }
 function menuMarkReviewed() {
   requireRole_('reviewPack');
   var ui = SpreadsheetApp.getUi();
-  var note = '', month = monthOf(todayIso_()), early = todayIso_() < reviewFrom(month);
+  var note = '';
   var r = buildReports_();
-  if (early) {
-    var e = ui.prompt('Lock month', 'Locking opens on ' + formatUK(reviewFrom(month)) + '. Enter a reason for locking early.', ui.ButtonSet.OK_CANCEL);
-    if (e.getSelectedButton() !== ui.Button.OK) return null;
-    note = e.getResponseText();
-  } else if (r.pack.ready < r.pack.total) {
+  if (r.pack.ready < r.pack.total) {
     var a = ui.prompt('Lock month', r.pack.total - r.pack.ready + ' item(s) to check. Enter a reason to go ahead.', ui.ButtonSet.OK_CANCEL);
     if (a.getSelectedButton() !== ui.Button.OK) return null;
     note = a.getResponseText();
   }
   try {
-    var rv = reviewPack_(undefined, note, early);
-    ui.alert('Reviewed and locked', 'The pack was marked as reviewed by ' + rv.by + '. That month is now locked and its figures are frozen. A later change needs a credit note or an adjustment with a reason.', ui.ButtonSet.OK);
+    var rv = reviewPack_(undefined, note);
+    ui.alert('Month locked', 'Locked by ' + rv.by + '.', ui.ButtonSet.OK);
     return rv;
-  } catch (e2) { ui.alert('Not reviewed', e2.message, ui.ButtonSet.OK); return null; }
+  } catch (e2) { ui.alert('Not locked', e2.message, ui.ButtonSet.OK); return null; }
 }
 /** Owner only. A correction to a locked month, with a reason. It shows on the pack. */
 function adjustPack_(month, amount, reason) {

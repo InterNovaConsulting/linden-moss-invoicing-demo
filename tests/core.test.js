@@ -667,15 +667,14 @@ test('address on the invoice page, and no tax point', () => {
   const html = C.renderInvoiceHtml(C.buildInvoice(base, ctx2, 'INV-2026-0100'));
   assert.match(html, /1 Test Row<br>Testville<br>TT1 1TT/); assert.match(html, /Date of issue: 14 Dec 2026/); assert.doesNotMatch(html, /Tax point|United Kingdom: Local|Early payment discount/);
 });
-test('review: only on or after the last day of the month, or closed early with a reason', () => {
+test('lock month: only from the first day of the next month, no early locking', () => {
   const me = { total: 7, ready: 7 };
-  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {} }).problems[0], /Wait until 31 Dec 2026/);
-  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: '' }).problems[0], /Enter a reason for locking early/);
-  assert.equal(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {}, early: true, note: 'Year end audit' }).ok, true);
-  const ok = C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-31', reviews: {} }); assert.equal(ok.ok, true); assert.equal(ok.reviews['2026-12'].early, false); assert.equal(ok.reviews['2026-12'].snapshot.total, 7);
-  assert.equal(C.reviewPack({ month: '2026-11', me, by: 'A', today: '2026-12-14', reviews: {} }).ok, true, 'a past month can be reviewed');
+  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-14', reviews: {} }).problems[0], /Lock December 2026 from 1 Jan 2027/);
+  assert.match(C.reviewPack({ month: '2026-12', me, by: 'A', today: '2026-12-31', reviews: {}, early: true, note: 'Year end' }).problems[0], /Lock December 2026 from 1 Jan 2027/);
+  const ok = C.reviewPack({ month: '2026-12', me, by: 'A', today: '2027-01-01', reviews: {} }); assert.equal(ok.ok, true); assert.equal(ok.reviews['2026-12'].snapshot.total, 7);
+  assert.equal(C.reviewPack({ month: '2026-11', me, by: 'A', today: '2026-12-14', reviews: {} }).ok, true, 'a past month can be locked');
+  assert.match(C.lockProblem({ '2026-12': { date: '2027-01-02' } }, '2026-12-10'), /^December 2026 is locked\. Enter a date in an open month\.$/);
 });
-
 /* ---------- quotes, sent, void, approval, discounts, forecast sources ---------- */
 test('invoice shows Delivery date, and a Tax point line only when issued more than 14 days after delivery', () => {
   const inv = C.buildInvoice(good(), ctx, 'INV-2026-0100');
@@ -862,7 +861,10 @@ test('delivery notes: quantities are checked against what is still to deliver, a
   same(d.lines, [{ sku: 'AA-1', description: 'Box', qty: 40 }]); assert.ok(!JSON.stringify(d).match(/price|pence|net|gross/i));
   assert.match(t(C.checkDelivery(o, [d], { lines: [{ sku: 'AA-1', qty: '61' }] })), /60 or less/);
   assert.match(t(C.checkMarkDelivered({ receivedBy: ' ', date: '2026-12-14' }, '2026-12-14')), /name of the person who received/);
-  assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-20' }, '2026-12-14')), /today or an earlier day/);
+  assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-20' }, '2026-12-14')), /Enter a delivered date that is not in the future\./);
+  assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-05' }, '2026-12-14', '2026-12-08')), /Enter a delivered date on or after the order date\./);
+  assert.match(t(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-10' }, '2026-12-14', '2026-12-08', { '2026-12': { date: '2027-01-02' } })), /December 2026 is locked\. Enter a date in an open month\./);
+  assert.equal(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-10' }, '2026-12-14', '2026-12-08', {}).length, 0);
   assert.equal(C.checkMarkDelivered({ receivedBy: 'A', date: '2026-12-14' }, '2026-12-14').length, 0);
 });
 test('invoices are never typed: the input copies the delivery note customer and lines', () => {
@@ -909,7 +911,46 @@ test('cash flow periods: one forecast by day, week or month for any From and To 
 test('credit note document: Draft label, no DCN, owed line only after approval', () => {
   const inv = { client: { name: 'A', address: '', country: 'United Kingdom' } };
   const draft = C.renderCreditNoteHtml({ id: 'DCN-2026-0001', date: '2026-12-14', invoice: 'INV-2026-0001', reason: 'x', netPence: 100, vatPence: 20, amountPence: 120 }, inv);
-  assert.match(draft, /Draft/); assert.doesNotMatch(draft, /DCN/); assert.doesNotMatch(draft, /reduces the amount owed/);
+  assert.match(draft, /Draft/); assert.doesNotMatch(draft, /DCN/);
   const done = C.renderCreditNoteHtml({ id: 'CN-2026-0001', date: '2026-12-14', invoice: 'INV-2026-0001', reason: 'x', netPence: 100, vatPence: 20, amountPence: 120 }, inv);
-  assert.match(done, /CN-2026-0001/); assert.match(done, /reduces the amount owed/);
+  assert.match(done, /CN-2026-0001/); assert.match(done, /INV-2026-0001/); assert.doesNotMatch(done, /reduces/);
+});
+
+test('weekend and bank holiday settling: VAT, HMRC and wages move back, receipts move forward', () => {
+  assert.equal(C.settleBackDate('2026-12-19', '2026-12-14'), '2026-12-18');   // Saturday
+  assert.equal(C.settleBackDate('2026-12-20', '2026-12-14'), '2026-12-18');   // Sunday
+  assert.equal(C.settleBackDate('2026-12-25', '2026-12-14'), '2026-12-24');   // bank holiday
+  const items = [
+    { id: 'V', kind: 'out', cat: 'vat', label: 'VAT', due: '2026-12-19', amountPence: 10000 },
+    { id: 'W', kind: 'out', cat: 'other', label: 'Wages', due: '2026-12-20', amountPence: 20000 },
+    { id: 'H', kind: 'out', cat: 'other', label: 'PAYE', hmrc: true, due: '2026-12-26', amountPence: 5000 },
+    { id: 'R', kind: 'in', label: 'INV-9', due: '2026-12-19', amountPence: 30000 }
+  ];
+  const r = C.buildCashPeriods({ today: '2026-12-14', opening: '1000', minimum: '0', items, from: '2026-12-14', to: '2026-12-31', by: 'day', settle: true });
+  assert.ok(r.ok, JSON.stringify(r.problems));
+  const at = d => r.weeks.find(w => w.start === d);
+  assert.equal(at('2026-12-18').payments, 10000 + 20000, 'VAT Saturday and wages Sunday paid Friday');
+  assert.equal(at('2026-12-24').payments, 5000, 'HMRC item on 26 Dec paid on 24 Dec');
+  assert.equal(at('2026-12-21').receipts, 30000, 'Saturday receipt arrives Monday');
+  assert.equal(at('2026-12-19').payments + at('2026-12-20').payments + at('2026-12-26').payments, 0);
+});
+
+test('cash flow: From in the past is refused; day, week and month give the same alerts', () => {
+  const items = [{ id: 'I1', kind: 'in', label: 'INV-1', due: '2026-12-16', amountPence: 10000 }, { id: 'B1', kind: 'out', label: 'Bill', due: '2026-12-18', amountPence: 150000 }, { id: 'I2', kind: 'in', label: 'INV-2', due: '2027-01-20', amountPence: 200000 }];
+  const base = { today: '2026-12-14', opening: '1000', minimum: '500', items, from: '2026-12-14', to: '2027-03-31' };
+  const past = C.buildCashPeriods(Object.assign({}, base, { from: '2026-12-01', by: 'week' }));
+  assert.equal(past.ok, false); assert.equal(past.problems[0], 'Enter a From date from today.');
+  const rs = ['day', 'week', 'month'].map(by => C.buildCashPeriods(Object.assign({}, base, { by })));
+  rs.forEach(r => assert.ok(r.ok));
+  ['daysBelow'].forEach(k => assert.equal(rs[0][k], rs[1][k]) || assert.equal(rs[0][k], rs[2][k]));
+  assert.equal(rs[0].below.date, rs[1].below.date); assert.equal(rs[0].below.date, rs[2].below.date);
+  assert.equal(rs[0].lowest && rs[0].lowest.closingPence, rs[2].lowest && rs[2].lowest.closingPence);
+});
+
+test('README: no banned words, and it matches the screens on the main names', () => {
+  const fs = require('fs'), path = require('path');
+  const txt = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const banned = [/Heads up/i, /(^|[\s(])Fix:/m, /\bNote:/, /\bsimply\b/i, /\bjust\b/i, /\bseamless/i, /\bleverage/i, /\u2014/, /\bclose the month early\b/i, /Reason for locking early/i, /\bSend reminder\b/, /\bPay a week later\b/];
+  banned.forEach(re => assert.ok(!re.test(txt.replace(/a scan that no message starts with "Fix:"/g, '').replace(/Simply Business/g, '')), 'README has a banned word: ' + re));
+  ['Lock month', 'Create reminder draft', 'Request changes', 'Next 4 weeks', 'Next 13 weeks', 'Next 6 months', 'Tax point', 'Delivery date', 'Demo sign-in. Real users sign in with their own account.', 'returns, statements, purchase orders and stock are out of scope'].forEach(w => assert.ok(txt.includes(w), 'README should mention: ' + w));
 });

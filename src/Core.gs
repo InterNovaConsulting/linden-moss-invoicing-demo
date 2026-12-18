@@ -155,6 +155,14 @@ function settleDate(iso, kind, today) {
   for (var i = 0; i < 10 && !isWorkingDay(r); i++) r = addDays(r, 1);
   return r;
 }
+/* HMRC payments (VAT, PAYE) and wages are paid on the last working day before a weekend or bank holiday. */
+function settleBackDate(iso, today) {
+  var r = iso;
+  if (today && iso < today) return iso;
+  for (var i = 0; i < 10 && !isWorkingDay(r); i++) r = addDays(r, -1);
+  return today && r < today ? settleDate(iso, 'out', today) : r;
+}
+function paysBefore_(it) { return it.kind === 'out' && (it.cat === 'vat' || it.hmrc === true || (it.cat === 'other' && /wage|payroll|paye/i.test(String(it.label || '')))); }
 function weekdayOf(iso) { return WEEKDAYS[new Date(dayNumber(iso) * 86400000).getUTCDay()]; }
 
 function formatUK(iso, withWeekday) {
@@ -473,7 +481,7 @@ function renderCreditNoteHtml(c, inv) {
     '<table class="tot" style="width:100%;max-width:440px;margin-left:auto"><tbody><tr><td>Total credited excl. VAT</td><td class="n">' + formatMoney(c.netPence) + '</td></tr>' +
     '<tr><td>Total VAT credited</td><td class="n">' + formatMoney(c.vatPence) + '</td></tr>' +
     '<tr class="grand"><td>Total credited incl. VAT</td><td class="n">' + formatMoney(c.amountPence) + '</td></tr></tbody></table>' +
-    (/^CN-/.test(String(c.id)) ? '<p class="small">This credit note reduces the amount owed on ' + escapeHtml(c.invoice) + '.</p>' : '') + '</div>';
+    '</div>';
 }
 
 /* ---------- Cash flow ---------- */
@@ -495,7 +503,7 @@ function buildCashflow(opts) {
   var overdue = [], later = [];
   (opts.items || []).forEach(function (it) {
     if (it.paid) return;
-    var due = normaliseDate(it.due); if (due && opts.settle) due = settleDate(due, it.kind, today);
+    var due = normaliseDate(it.due); if (due && opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount);
     var name = it.label || it.id || 'An item';
     if (!due) { problems.push(name + ': enter a real due date.'); return; }
@@ -546,7 +554,7 @@ function buildWeekly(opts) {
     var due = normaliseDate(it.due), amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount), name = it.label || it.id || 'An item';
     if (!due) { problems.push(name + ': enter a real due date.'); return; }
     if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
-    if (due && opts.settle) due = settleDate(due, it.kind, today);
+    if (due && opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var d = daysBetween(today, due);
     if (d < 0) {
       if (it.kind === 'in') { overdueInPence += amt; overdueIn++; return; }
@@ -647,7 +655,7 @@ var INVOICE_STATUSES = [
   { name: 'Sent', means: 'Emailed or given to the customer, with the date and who sent it, and inside its payment terms.', next: 'The customer pays', buttons: 'Print or save as PDF, Record payment, Credit note, Void', goes: 'Part paid, Paid, Overdue, Credited or Void.' },
   { name: 'Part credited', means: 'A credit note has cut what is owed, but some is still owed. It sits with the Sent invoices.', next: 'Payments (clerk or owner)', buttons: 'Request credit note', goes: 'Paid, Overdue or Credited.' },
   { name: 'Part paid', means: 'Some money has arrived. Some is still owed. It sits with the Sent invoices.', next: 'Payments (clerk or owner)', buttons: 'Record payment, Credit note', goes: 'Paid, Overdue or Credited.' },
-  { name: 'Overdue', means: 'Past its due date and still owed.', next: 'Payments (clerk or owner)', buttons: 'Send reminder, Log call, Record payment', goes: 'Paid or Credited. Shown in Aged debtors.' },
+  { name: 'Overdue', means: 'Past its due date and still owed.', next: 'Payments (clerk or owner)', buttons: 'Create reminder draft, Log call, Record payment', goes: 'Paid or Credited. Shown in Aged debtors.' },
   { name: 'Paid', means: 'Everything owed has been received.', next: 'Nobody', buttons: 'None', goes: 'Counted in Payments received in the month-end pack.' },
   { name: 'Credited', means: 'Cancelled in full or part by a credit note. A reason is always kept. Credit notes need the owner to approve them.', next: 'Owner approves', buttons: 'Approve credit note', goes: 'Counted in Credit notes and adjustments in the month-end pack.' },
   { name: 'Withdrawn', means: 'The clerk took back an invoice that had a number but was never approved, with a reason. The record and its number are kept, never deleted. The delivery note can be invoiced again and gets a new number.', next: 'Sales (clerk or owner), if the work is still needed', buttons: 'None', goes: 'Left out of every report.' },
@@ -737,11 +745,13 @@ function buildDelivery(order, input, number, date) {
   });
   return { number: number, date: date, order: order.number, clientId: order.client.id, client: order.client, lines: lines, status: 'Ready to despatch', deliveredDate: '', receivedBy: '', invoice: '', hist: [] };
 }
-function checkMarkDelivered(input, today) {
+function checkMarkDelivered(input, today, orderDate, reviews) {
   var errs = [], by = String(input.receivedBy || '').trim(), d = normaliseDate(input.date);
-  if (!by) errs.push({ field: 'dnBy', text: 'Type the name of the person who received the goods.' });
-  if (!d) errs.push({ field: 'dnDate', text: 'Pick a real delivery date, such as 14 Dec 2026.' });
-  else if (today && daysBetween(today, d) > 0) errs.push({ field: 'dnDate', text: 'Pick today or an earlier day as the delivery date.' });
+  if (!by) errs.push({ field: 'dnBy', text: 'Enter the name of the person who received the goods.' });
+  if (!d) errs.push({ field: 'dnDate', text: 'Enter a real delivered date, such as 14 Dec 2026.' });
+  else if (today && daysBetween(today, d) > 0) errs.push({ field: 'dnDate', text: 'Enter a delivered date that is not in the future.' });
+  else if (orderDate && d < orderDate) errs.push({ field: 'dnDate', text: 'Enter a delivered date on or after the order date.' });
+  else if (reviews && lockProblem(reviews, d)) errs.push({ field: 'dnDate', text: lockProblem(reviews, d) });
   return errs;
 }
 /** The invoice is never typed: it copies the delivery note's client and lines. */
@@ -816,7 +826,7 @@ function buildCashPeriods(opts) {
   var from = normaliseDate(opts.from) || today, to = normaliseDate(opts.to) || addDays(from, 90), by = opts.by === 'day' || opts.by === 'month' ? opts.by : 'week';
   if (to < from) return { ok: false, problems: ['The To date must be on or after the From date.'] };
   if (daysBetween(from, to) > 400) return { ok: false, problems: ['Pick dates less than 13 months apart.'] };
-  if (from < today) from = today;
+  if (from < today) return { ok: false, problems: ['Enter a From date from today.'] };
   if (to < from) return { ok: false, problems: ['The To date must be today or later, because the forecast looks ahead.'] };
   var nDays = daysBetween(today, to) + 1, days = [], i;
   for (i = 0; i < nDays; i++) days.push({ date: addDays(today, i), customers: 0, otherIn: 0, suppliers: 0, overdueOut: 0, vat: 0, otherOut: 0, checks: 0 });
@@ -826,7 +836,7 @@ function buildCashPeriods(opts) {
     var due = normaliseDate(it.due), amt = it.amountPence !== undefined ? it.amountPence : toPence(it.amount), name = it.label || it.id || 'An item';
     if (!due) { problems.push(name + ': enter a real due date.'); return; }
     if (amt === null || !isFinite(amt) || amt <= 0) { problems.push(name + ': enter an amount above zero.'); return; }
-    if (opts.settle) due = settleDate(due, it.kind, today);
+    if (opts.settle) due = paysBefore_(it) ? settleBackDate(due, today) : settleDate(due, it.kind, today);
     var d = daysBetween(today, due);
     if (d < 0) {
       if (it.kind === 'in') { overdueInPence += amt; overdueIn++; return; }
@@ -852,15 +862,27 @@ function buildCashPeriods(opts) {
   });
   var bal = open;
   days.forEach(function (dy) { if (dy.date < from) bal += dy.customers + dy.otherIn - dy.suppliers - dy.overdueOut - dy.vat - dy.otherOut; });
-  var startBal = bal, totalIn = 0, totalOut = 0, lowest = null, below = null;
+  var startBal = bal, totalIn = 0, totalOut = 0, lowest = null, below = null, dayBal = bal, lowDay = null, daysBelow = 0;
+  /* The lowest balance is read day by day, so every Show by view reports the same low point. */
+  days.forEach(function (dy) {
+    if (dy.date < from) return;
+    dayBal += dy.customers + dy.otherIn - dy.suppliers - dy.overdueOut - dy.vat - dy.otherOut; dy.close = dayBal;
+    if (!lowDay || dayBal < lowDay.close) lowDay = dy;
+    if (dayBal < min) daysBelow++;
+  });
+  periods.forEach(function (pd) {
+    pd.low = null; pd.lowDate = '';
+    days.forEach(function (dy) { if (dy.date >= pd.start && dy.date <= pd.end && (pd.low === null || dy.close < pd.low)) { pd.low = dy.close; pd.lowDate = dy.date; } });
+  });
   periods.forEach(function (pd) {
     pd.receipts = pd.customers + pd.otherIn; pd.payments = pd.suppliers + pd.overdueOut + pd.vat + pd.otherOut; pd.net = pd.receipts - pd.payments;
     pd.opening = bal; bal += pd.net; pd.closing = bal; totalIn += pd.receipts; totalOut += pd.payments;
     if (lowest === null || pd.closing < lowest.closing) lowest = pd;
   });
-  if (lowest.closing < min) below = { index: lowest.index, end: lowest.end, closingPence: lowest.closing, shortfallPence: min - lowest.closing };
+  var lowPeriod = periods.filter(function (pd) { return pd.lowDate === lowDay.date; })[0] || lowest;
+  if (lowDay.close < min) below = { index: lowPeriod.index, end: lowDay.date, date: lowDay.date, closingPence: lowDay.close, shortfallPence: min - lowDay.close, days: daysBelow };
   return { ok: true, today: today, from: from, to: to, by: by, openingPence: startBal, minimumPence: min, weeks: periods, totalReceiptsPence: totalIn, totalPaymentsPence: totalOut,
-    closingPence: bal, endDate: periods[periods.length - 1].end, lowest: { index: lowest.index, end: lowest.end, closingPence: lowest.closing }, below: below,
+    closingPence: bal, endDate: periods[periods.length - 1].end, lowest: { index: lowPeriod.index, end: lowDay.date, closingPence: lowDay.close }, below: below, daysBelow: daysBelow,
     overdueInPence: overdueInPence, overdueInCount: overdueIn, overdueOutPence: overdueOutPence, later: later, traces: traces, problems: problems };
 }
 
@@ -910,20 +932,18 @@ function makeCreditNote(opts) {
 /** Month-end lock. reviews is { '2026-11': { by, date, note } }. */
 function lockProblem(reviews, iso) {
   var m = monthOf(iso), r = reviews && reviews[m];
-  return r ? 'Pick a date in an open month, because that month was locked on ' + formatUK(r.date) + '.' : '';
+  return r ? MONTH_NAMES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) + ' is locked. Enter a date in an open month.' : '';
 }
-/** The first day a month's pack can be reviewed: its last day. */
-function reviewFrom(month) { return monthRange(+month.slice(0, 4), +month.slice(5, 7)).to; }
+/** A month can be locked from the first day of the next month. */
+function reviewFrom(month) { return addDays(monthRange(+month.slice(0, 4), +month.slice(5, 7)).to, 1); }
 function reviewPack(opts) {
   var m = opts.month, reviews = opts.reviews || {};
   if (reviews[m]) return { ok: false, problems: ['This pack was already reviewed on ' + formatUK(reviews[m].date) + '.'], reviews: reviews };
-  var early = opts.today < reviewFrom(m);
-  if (early && !opts.early) return { ok: false, problems: ['Wait until ' + formatUK(reviewFrom(m)) + ' to review this pack, or close the month early with a reason.'], reviews: reviews };
-  if (early && !String(opts.note || '').trim()) return { ok: false, problems: ['Enter a reason for locking early.'], reviews: reviews };
+  if (opts.today < reviewFrom(m)) return { ok: false, problems: ['Lock ' + MONTH_NAMES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) + ' from ' + formatUK(reviewFrom(m)) + '.'], reviews: reviews };
   var todo = opts.me.total - opts.me.ready, note = String(opts.note || '').trim();
   if (todo > 0 && !note) return { ok: false, problems: ['Enter a reason to go ahead: ' + todo + (todo === 1 ? ' item' : ' items') + ' to check.'], reviews: reviews };
   var out = {}; Object.keys(reviews).forEach(function (k) { out[k] = reviews[k]; });
-  out[m] = { by: opts.by, date: opts.today, note: note, open: todo, early: early, snapshot: opts.me };
+  out[m] = { by: opts.by, date: opts.today, note: note, open: todo, snapshot: opts.me };
   return { ok: true, problems: [], reviews: out };
 }
 function makeAdjustment(opts) {
@@ -1148,7 +1168,7 @@ function buildMonthEnd(opts) {
     status: unsure.length ? 'Check' : 'Ready', note: unsure.length ? unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' to check' : (past ? '' : 'No amounts to check') });
   var noCountry = past ? [] : (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
   rows.push({ item: 'Customer details', source: 'Customers and suppliers', detail: (opts.clients || []).length + ' customers',
-    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'No country: ' + noCountry.map(function (c) { return c.name; }).join(', ') : (past ? '' : 'All have a country') });
+    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'No country set: ' + noCountry.map(function (c) { return c.name; }).join(', ') : (past ? '' : 'All have a country') });
   var cns = (opts.payments || []).filter(function (p) { return inPeriod(p.date, P) && isCreditNote(p) && !p.pending; }), adj = (opts.adjustments || []).filter(function (a) { return (one ? a.month === m : inPeriod(a.date, P)); });
   var cnTotal = 0; cns.forEach(function (p) { cnTotal += p.amountPence; });
   var adjTotal = 0; adj.forEach(function (a) { adjTotal += a.amountPence; });
@@ -1324,7 +1344,7 @@ var ROLE_DEFS = {
   accountant: {
     label: 'Accountant',
     sees: 'Reports and the month-end pack. Read only.',
-    does: 'Reviews the reports and the month-end pack.',
+    does: 'Reviews figures and locks the month.',
     tabs: ['cash', 'salesby', 'ageing', 'vat', 'pack'],
     actions: ['viewReports', 'downloadPack', 'emailPack', 'reviewPack']
   }

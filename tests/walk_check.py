@@ -121,7 +121,7 @@ def run(width, touch, label):
         step('INV-2026-0002' in text('#remTitle') or 'Tern Hill' in text('#remBox'), 'Reminder draft opens in place')
         hit('#draftRem'); step(text('#remStatus').strip() != '', 'Make reminder draft confirms')
         sign(OWNER); go('ageing'); pg.evaluate("document.getElementById('ageDet').open = true")
-        hit('[data-agerem]'); hit('#chaseSent')
+        hit('[data-agechase]'); hit('[data-agerem]'); hit('#chaseSent')
         step('Chased 14 Dec' in text('#ageBody') or 'Chased 14 Dec' in text('#chaseStatus'), 'chase marked as sent shows date and person')
         hit('[data-agecall]'); pg.fill('#cNote', 'Left a message'); hit('#callSave')
         step('Call' in text('#chaseStatus') or 'call' in text('#chaseStatus'), 'Log call confirms')
@@ -192,12 +192,14 @@ def run(width, touch, label):
         hit('#sendBackPack'); step('Say what you changed' in text('#backChecks'), 'resubmit needs a note')
         pg.fill('#backWhy', 'Chased by phone'); hit('#sendBackPack'); step('Resubmitted for review' in text('#revStatus'), 'owner resubmits')
         sign(ACCT); go('pack')
-        hit('#markReviewed'); step(len(text('#revChecks').strip()) > 8, 'closing early needs a reason')
-        pg.fill('#revNote', 'Month closed early for the accountant'); hit('#markReviewed')
-        step('Month closed early by R. Patel' in text('#revStatus') and 'Locked pack' in text('#packTitle'), 'Close the month early locks the pack')
-        # locked month stops new invoices, with a way forward
+        step(not pg.locator('#markReviewed').is_visible() and 'Lock month from 1 Jan 2027.' in text('#p-pack'), 'December cannot be locked before it has ended')
+        pg.evaluate("(() => { const b = document.querySelector('[data-perkey=pack][data-quick=lastMonth]'); b && b.click(); })()")
+        if pg.locator('#revNote').is_visible(): pg.fill('#revNote', 'Open items agreed with the owner')
+        hit('#markReviewed')
+        step('November 2026 locked.' in text('#revStatus') and 'Locked on 14 Dec 2026 by R. Patel.' in text('#packLock'), 'Lock month locks an ended month')
+        # a lock on an earlier month never blocks Generate invoice this month
         sign(CLERK); go('deliveries'); open_all('deliveries'); hit('[data-da=invoice]')
-        step('locked' in text('#dStatus') and len(text('#dStatus').strip()) > 8, 'a locked month says why and what to do')
+        step('locked' not in (text('#dStatus') + text('#logStatus')).lower() and 'generated' in text('#logStatus'), 'Generate invoice is not blocked by a lock')
         # access: clerk cannot open reports, accountant cannot open sales
         pg.evaluate("location.hash = '#/pack'"); pg.wait_for_timeout(200)
         step("don't have access" in text('main') or "don't have access" in text('body'), 'clerk cannot open the pack by link')

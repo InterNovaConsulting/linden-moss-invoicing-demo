@@ -276,18 +276,17 @@ test('server: credit note needs a reason, is stored on Payments, and reduces wha
 });
 test('server: reviewing a month locks it for new payments, credit notes still work, adjustments are owner only', () => {
   const h = loadApp({ user: 'r.patel@example.com' });
-  assert.throws(() => h.app.reviewPack_('2026-12', 'Checked'), /Wait until 31 Dec 2026/);
-  assert.throws(() => h.app.reviewPack_('2026-12', '', true), /Enter a reason for locking early/);
-  const rv = h.app.reviewPack_('2026-12', 'Checked the open items with Hannah', true);
+  assert.throws(() => h.app.reviewPack_('2026-12', 'Checked'), /Lock December 2026 from 1 Jan 2027/);
+  const rv = h.app.reviewPack_('2026-11', 'Checked the open items with Hannah');
   assert.equal(rv.by, 'R. Patel');
   assert.equal(h.sheets['Month-end reviews'].values.length, 2);
-  assert.throws(() => h.app.reviewPack_('2026-12', 'again'), /already reviewed/);
+  assert.throws(() => h.app.reviewPack_('2026-11', 'again'), /already reviewed/);
   const clerk = loadApp({ user: 'sam.moss@example.com' });
   clerk.sheets['Month-end reviews'] = h.sheets['Month-end reviews'];
   const inv = clerk.app.readInvoices_()[0];
-  assert.throws(() => clerk.app.recordPayment_({ invoice: inv.number, date: '2026-12-10', amount: '1.00', method: 'Cash' }), /locked/);
-  assert.throws(() => clerk.app.reviewPack_('2026-12', 'x'), /You don't have access/);
-  assert.throws(() => h.app.adjustPack_('2026-12', '5.00', 'x'), /You don't have access/);
+  assert.throws(() => clerk.app.recordPayment_({ invoice: inv.number, date: '2026-11-10', amount: '1.00', method: 'Cash' }), /locked/);
+  assert.throws(() => clerk.app.reviewPack_('2026-11', 'x'), /You don't have access/);
+  assert.throws(() => h.app.adjustPack_('2026-11', '5.00', 'x'), /You don't have access/);
   const owner = loadApp({ user: 'hannah.linden@example.com' });
   assert.throws(() => owner.app.adjustPack_('2026-12', '5.00', ''), /Enter a reason for the adjustment/);
   assert.equal(owner.app.adjustPack_('2026-12', '5.00', 'Bank fee').amountPence, 500);
