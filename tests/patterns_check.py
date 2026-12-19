@@ -36,10 +36,12 @@ with sync_playwright() as p:
         for tab, listsel, kind in (('parties', '#cList', 'client'), ('settings', '#ruleList', 'rule'), ('settings', '#costList', 'cost')):
             go(tab)
             if tab == 'settings': pg.evaluate("document.querySelectorAll('#p-settings details.acc').forEach(d => d.open = false)"); (pg.locator('#ruleSec > summary' if kind == 'rule' else '#costSec > summary').tap if touch else pg.locator('#ruleSec > summary' if kind == 'rule' else '#costSec > summary').click)()
-            rows = pg.locator(f'{listsel} .arow')
+            rs = 'tr[data-ic=row]' if tab == 'parties' else '.arow'
+            under = lambda i: pg.evaluate("([s, i]) => { const r = document.querySelectorAll(s)[i]; if (!r) return false; if (r.tagName !== 'TR') return !!r.querySelector('.epanel'); let n = r.nextElementSibling; while (n && n.classList.contains('chkrow')) n = n.nextElementSibling; return !!(n && n.classList.contains('epr') && n.querySelector('.epanel')); }", [listsel + ' ' + rs, i])
+            rows = pg.locator(f'{listsel} {rs}')
             check(rows.count() >= 2 and pg.locator(f'{listsel} .epanel').count() == 0, f'{L} {tab} {kind}: list first, no form open by default ({rows.count()} rows)')
             if width == 1280:
-                top = pg.evaluate(f"document.querySelector('{listsel} .arow').getBoundingClientRect().top")
+                top = pg.evaluate(f"document.querySelector('{listsel} {rs}').getBoundingClientRect().top")
                 if tab == 'settings':
                     pg.evaluate("document.querySelectorAll('#p-settings details.acc').forEach(d => d.open = false)")
                     sm = pg.evaluate("[...document.querySelectorAll('#ruleSec > summary, #costSec > summary')].map(e => e.getBoundingClientRect().bottom)")
@@ -47,17 +49,17 @@ with sync_playwright() as p:
                     pg.evaluate("document.getElementById('%s').open = true" % ('ruleSec' if kind == 'rule' else 'costSec'))
                 else:
                     check(top < 900, f'{L} {tab} {kind}: the first row is on the first screen, nothing to scroll past ({round(top)}px)')
-            eds = pg.locator(f'{listsel} .arow [data-edit]')
+            eds = pg.locator(f'{listsel} {rs} [data-edit]')
             check(eds.count() >= 1, f'{L} {tab} {kind}: rows have Edit')
             eds.nth(0).scroll_into_view_if_needed(); (eds.nth(0).tap if touch else eds.nth(0).click)()
-            panel = pg.locator(f'{listsel} .arow .epanel')
-            check(panel.count() == 1 and pg.locator(f'{listsel} .arow').nth(0).locator('.epanel').count() == 1, f'{L} {tab} {kind}: Edit opens one panel directly under its row')
+            panel = pg.locator(f'{listsel} .epanel')
+            check(panel.count() == 1 and under(0), f'{L} {tab} {kind}: Edit opens one panel directly under its row')
             check(pg.locator(f'{listsel} .epanel [data-esave]').count() == 1 and pg.locator(f'{listsel} .epanel [data-esave]').inner_text() == 'Save changes' and pg.locator(f'{listsel} .epanel [data-ecancel]').count() == 1, f'{L} {tab} {kind}: one Save changes and one Cancel')
             filled = pg.evaluate(f"(() => {{ const f = [...document.querySelectorAll('{listsel} .epanel input[type=text],{listsel} .epanel input[type=email],{listsel} .epanel select')]; if (!f.length) return document.querySelectorAll('{listsel} .epanel input[type=checkbox]:checked').length > 0; return f[0].value !== '' && f.filter(i => i.value !== '').length >= Math.ceil(f.length / 2); }})()")
             check(filled, f'{L} {tab} {kind}: the panel is pre-filled')
             if eds.count() >= 2:
                 eds.nth(1).scroll_into_view_if_needed(); (eds.nth(1).tap if touch else eds.nth(1).click)()
-                check(pg.locator(f'{listsel} .epanel').count() == 1 and pg.locator(f'{listsel} .arow').nth(0).locator('.epanel').count() == 0, f'{L} {tab} {kind}: only one row is open at a time')
+                check(pg.locator(f'{listsel} .epanel').count() == 1 and not under(0), f'{L} {tab} {kind}: only one row is open at a time')
             tap(f'{listsel} .epanel [data-ecancel]')
             check(pg.locator(f'{listsel} .epanel').count() == 0, f'{L} {tab} {kind}: Cancel closes the panel')
         go('users'); urows = pg.locator('#uList tbody tr:not(.epr)')

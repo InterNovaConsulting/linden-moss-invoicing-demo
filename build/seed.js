@@ -69,20 +69,20 @@ const OPENING_BALANCE = 600;
 const importSamples = {
   errors: [
     'Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image',
-    'BX-MAILER-S-WHT,Mailer box small,Boxes,18 x 12 x 5 cm,White,0.85,20,BX-MAILER-S-WHT.jpg',
-    'BX-MAILER-S-WHT,Mailer box small (repeat),Boxes,18 x 12 x 5 cm,White,0.85,20,',
-    'BG-KRAFT-L-NAT,Kraft paper bag large,Bags,32 x 14 x 42 cm,Natural,0.00,20,',
-    'RB-GROSS-25-BLU,Grosgrain ribbon 25 m,Ribbon,25 mm,Blue,3.40,,',
-    'GF-CARD-A6,Gift card pack,Cards,A6,Mixed,2.10,20,',
-    'TP-SILK-50-PNK,Silk paper <pink>,Paper,50 x 75 cm,Pink,4.60,20,'
+    'BX-MAILER-S-WHT,"Mailer box, small",Boxes,18 x 12 x 5 cm,White,0.85,20,BX-MAILER-S-WHT.jpg',
+    'BX-MAILER-S-WHT,"Mailer box, small, repeat",Boxes,18 x 12 x 5 cm,White,0.85,20,',
+    'BG-KRAFT-L-NAT,"Kraft paper bag, large",Bags,32 x 14 x 42 cm,Natural,0.00,20,',
+    'RB-GROSS-25-BLU,"Grosgrain ribbon, 25 m roll",Ribbon,25 mm,Blue,3.40,,',
+    'GF-CARD-A6,"Gift cards, pack of 10",Cards,A6,Mixed,2.10,20,',
+    'TP-SILK-50-PNK,"Silk paper, 50 sheets <pink>",Paper,50 x 75 cm,Pink,4.60,20,'
   ].join('\n') + '\n',
   clean: [
     'Product code,Name,Category,Size,Colour,Unit price,VAT rate',
-    'BX-MAILER-S-WHT,Mailer box small,Boxes,18 x 12 x 5 cm,White,0.85,20',
-    'BG-KRAFT-L-NAT,Kraft paper bag large,Bags,32 x 14 x 42 cm,Natural,0.34,20',
-    'RB-GROSS-25-BLU,Grosgrain ribbon 25 m,Ribbon,25 mm,Blue,3.40,20',
-    'BX-KRAFT-M-NAT,Postal box kraft medium,Boxes,30 x 22 x 10 cm,Natural,0.97,20',
-    'TP-SILK-50-PNK,Silk paper pink,Paper,50 x 75 cm,Pink,4.60,20'
+    'BX-MAILER-S-WHT,"Mailer box, small",Boxes,18 x 12 x 5 cm,White,0.85,20',
+    'BG-KRAFT-L-NAT,"Kraft paper bag, large",Bags,32 x 14 x 42 cm,Natural,0.34,20',
+    'RB-GROSS-25-BLU,"Grosgrain ribbon, 25 m roll",Ribbon,25 mm,Blue,3.40,20',
+    'BX-KRAFT-M-NAT,"Postal box, kraft, medium",Boxes,30 x 22 x 10 cm,Natural,0.97,20',
+    'TP-SILK-50-PNK,"Silk paper, 50 sheets",Paper,50 x 75 cm,Pink,4.60,20'
   ].join('\n') + '\n'
 };
 // Demo people. All invented, all example.com. One clerk has been removed, to show the lock-out.

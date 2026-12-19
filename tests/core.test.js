@@ -593,7 +593,7 @@ test('periods: January looks back into the old year; leap February', () => {
   assert.equal(C.periodRange('custom', '2028-03-01', '2028-02-01', '2028-02-29').to, '2028-02-29');
 });
 test('periods: custom checks with plain messages', () => {
-  assert.match(C.periodRange('custom', '2026-12-14', '', '2026-12-31').problems[0], /Enter a real From date like/);
+  assert.match(C.periodRange('custom', '2026-12-14', '', '2026-12-31').problems[0], /Enter a real From date, such as 14 Dec 2026\./);
   assert.match(C.periodRange('custom', '2026-12-14', '2026-12-31', '2026-12-01').problems[0], /on or before the To date/);
   const ok = C.periodRange('custom', '2026-12-14', '2026-10-05', '2026-11-20'); assert.equal(ok.ok, true); assert.equal(ok.label, '5 Oct 2026 to 20 Nov 2026');
 });

@@ -521,7 +521,7 @@ function menuMarkReviewed() {
   var note = '';
   var r = buildReports_();
   if (r.pack.ready < r.pack.total) {
-    var a = ui.prompt('Lock month', r.pack.total - r.pack.ready + ' item(s) to check. Enter a reason to go ahead.', ui.ButtonSet.OK_CANCEL);
+    var a = ui.prompt('Lock month', r.pack.total - r.pack.ready + ' item(s) to check. Enter the reason for locking.', ui.ButtonSet.OK_CANCEL);
     if (a.getSelectedButton() !== ui.Button.OK) return null;
     note = a.getResponseText();
   }

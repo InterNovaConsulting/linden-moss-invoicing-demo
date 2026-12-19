@@ -302,7 +302,7 @@ function checkInvoice(input, ctx) {
 
   var issue = normaliseDate(input.issueDate);
   if (!issue) {
-    add(0, 'Enter a real invoice date, such as 2026-12-14.');
+    add(0, 'Enter a real invoice date, such as 14 Dec 2026.');
   } else if (ctx.today) {
     var age = daysBetween(issue, ctx.today);
     if (age < 0) add(0, 'Enter today\'s date or an earlier one as the invoice date.');
@@ -431,7 +431,7 @@ function reviseInvoice(inv, edits) {
   var pct = Number(edits.discountPct);
   if (isNaN(pct) || pct < 0 || pct > 100) problems.push('Enter the discount as a percentage from 0 to 100.');
   var sd = edits.supplyDate ? normaliseDate(edits.supplyDate) : '';
-  if (edits.supplyDate && !sd) problems.push('Enter the delivery date like 14 Dec 2026.');
+  if (edits.supplyDate && !sd) problems.push('Enter the delivery date, such as 14 Dec 2026.');
   if (problems.length) return { ok: false, problems: problems };
   var chargeVat = inv.docType === DOC_TAX, totals = { net: 0, vat: 0, gross: 0 }, byRate = {};
   inv.lines.forEach(function (l, i) {
@@ -467,6 +467,7 @@ function invStyle_() {
   return '<style>' +
     '.inv{font-family:"Open Sans",Arial,sans-serif;color:#262626;font-size:14px;line-height:1.5;padding:20px 16px;background:#fff}' +
     '.inv h2{font-family:"Cormorant Garamond",Georgia,serif;font-size:30px;margin:0 0 2px;color:#007B80}' +
+    '.inv .voidmark{display:inline-block;margin:4px 0;padding:2px 12px;border:2px solid #9B2335;border-radius:4px;color:#9B2335;font-weight:700;font-size:20px;letter-spacing:2px}' +
     '.inv .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:2px solid #111D36;padding-bottom:12px;margin-bottom:14px}' +
     '.inv table{width:100%;border-collapse:collapse;margin:10px 0}' +
     '.inv th{text-align:left;background:#111D36;color:#fff;font-weight:700;padding:6px 4px;font-size:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
@@ -495,7 +496,7 @@ function renderInvoiceHtml(inv) {
     vatRows = (inv.vatSummary || []).map(function (r) { return '<tr><td>VAT at ' + r.ratePct + '% on ' + formatMoney(r.net) + '</td><td class="n">' + formatMoney(r.vat) + '</td></tr>'; }).join('') + '<tr><td>Total VAT</td><td class="n">' + formatMoney(inv.totals.vat) + '</td></tr>';
   }
   return '<div class="inv">' + invStyle_() +
-    '<div class="top"><div><h2>' + escapeHtml(inv.docType) + '</h2><div><strong>' + escapeHtml(inv.number) + '</strong></div>' +
+    '<div class="top"><div><h2>' + escapeHtml(inv.docType) + '</h2>' + (inv.void && !inv.void.withdrawn ? '<div class="voidmark">VOID</div><div>Voided on ' + formatUK(inv.void.date) + '</div>' : '') + '<div><strong>' + escapeHtml(inv.number) + '</strong></div>' +
     '<div>Date of issue: ' + formatUK(inv.issueDate) + '</div>' + (inv.supplyDate ? '<div>Delivery date: ' + formatUK(inv.supplyDate) + '</div>' + (daysBetween(inv.supplyDate, inv.issueDate) > 14 ? '<div>Tax point: ' + formatUK(inv.supplyDate) + '</div>' : '') : '') + '<div>Payment due: ' + formatUK(inv.dueDate) + ' (' + escapeHtml(inv.terms) + ')</div></div>' +
     '<div><strong>' + escapeHtml(COMPANY.name) + '</strong><br>' + COMPANY.address.map(escapeHtml).join('<br>') + '<br>' + escapeHtml(COMPANY.vatNo) + '</div></div>' +
     '<div><strong>Bill to</strong><br>' + escapeHtml(inv.client.name) + (inv.client.address ? '<br>' + String(inv.client.address).split('|').map(escapeHtml).join('<br>') : '') + '<br>' + escapeHtml(inv.client.country) + '</div>' +
@@ -578,7 +579,7 @@ function renderCreditNoteHtml(c, inv) {
 function buildCashflow(opts) {
   var problems = [];
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 14 Dec 2026.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
   if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var n = opts.days || CASHFLOW_DAYS;
@@ -624,7 +625,7 @@ var FORECAST_WEEKS = 13;
 var DEFAULT_MINIMUM_PENCE = 50000;
 function buildWeekly(opts) {
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 14 Dec 2026.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
   if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
@@ -902,7 +903,7 @@ function checkSettings(st) {
  */
 function buildCashPeriods(opts) {
   var today = normaliseDate(opts.today);
-  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 2026-12-14.'] };
+  if (!today) return { ok: false, problems: ['Enter a real date for today, such as 14 Dec 2026.'] };
   var open = toPence(typeof opts.opening === 'number' || typeof opts.opening === 'string' ? opts.opening : null);
   if (open === null) return { ok: false, problems: ['Enter your bank balance like 2400 or 2400.50 (a minus sign is fine if you are overdrawn).'] };
   var min = opts.minimum === undefined || opts.minimum === '' ? DEFAULT_MINIMUM_PENCE : toPence(typeof opts.minimum === 'number' || typeof opts.minimum === 'string' ? opts.minimum : null);
@@ -1025,7 +1026,7 @@ function reviewPack(opts) {
   if (reviews[m]) return { ok: false, problems: ['This pack was already reviewed on ' + formatUK(reviews[m].date) + '.'], reviews: reviews };
   if (opts.today < reviewFrom(m)) return { ok: false, problems: ['Lock ' + MONTH_NAMES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) + ' from ' + formatUK(reviewFrom(m)) + '.'], reviews: reviews };
   var todo = opts.me.total - opts.me.ready, note = String(opts.note || '').trim();
-  if (todo > 0 && !note) return { ok: false, problems: ['Enter a reason to go ahead: ' + todo + (todo === 1 ? ' item' : ' items') + ' to check.'], reviews: reviews };
+  if (todo > 0 && !note) return { ok: false, problems: ['Enter the reason for locking with ' + todo + (todo === 1 ? ' item' : ' items') + ' to check.'], reviews: reviews };
   var out = {}; Object.keys(reviews).forEach(function (k) { out[k] = reviews[k]; });
   out[m] = { by: opts.by, date: opts.today, note: note, open: todo, snapshot: opts.me };
   return { ok: true, problems: [], reviews: out };
@@ -1060,7 +1061,7 @@ function checkPayment(input, invoices, payments, today) {
     if (owed <= 0) { add('Select an invoice that is still owed, because ' + inv.number + ' is paid in full.'); owed = null; }
   }
   var d = normaliseDate(input.date);
-  if (!d) add('Enter a real payment date, such as 2026-12-14.');
+  if (!d) add('Enter a real payment date, such as 14 Dec 2026.');
   else {
     if (today && daysBetween(today, d) > 0) add('Enter today or an earlier day as the payment date.');
     if (inv && daysBetween(inv.issueDate, d) < 0) add('Enter a payment date on or after the invoice date, ' + formatUK(inv.issueDate) + '.');
@@ -1131,8 +1132,8 @@ function periodRange(kind, today, from, to) {
   else if (kind === 'thisYear') { r = { from: y + '-01-01', to: y + '-12-31' }; label = 'the year ' + y; }
   else if (kind === 'custom') {
     var f = normaliseDate(from), t = normaliseDate(to), problems = [];
-    if (!f) problems.push('Enter a real From date like 1 Oct 2026.');
-    if (!t) problems.push('Enter a real To date like 31 Dec 2026.');
+    if (!f) problems.push('Enter a real From date, such as 14 Dec 2026.');
+    if (!t) problems.push('Enter a real To date, such as 14 Dec 2026.');
     if (f && t && f > t) problems.push('Enter a From date on or before the To date.');
     if (problems.length) return { ok: false, problems: problems };
     r = { from: f, to: t }; label = periodName(f, t);
@@ -1243,7 +1244,7 @@ function buildMonthEnd(opts) {
   rows.push({ item: 'Payments received', source: 'Payments', detail: pay.length + (pay.length === 1 ? ' payment, ' : ' payments, ') + formatMoney(payTotal), todo: orphan.length ? 'Match ' + orphan.length + (orphan.length === 1 ? ' payment to its invoice' : ' payments to their invoices') : '',
     status: orphan.length ? 'Check' : 'Ready', note: orphan.length ? 'Payments: ' + orphan.length + ' with no invoice.' : 'Payments: all matched.' });
   var vs = buildVatSummary(opts.invoices, P, opts.bills, opts.payments);
-  rows.push({ item: 'VAT return', source: 'Reports', detail: wordP + (one ? ' only' : '') + ': Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', Net VAT ' + formatMoney(vs.netVatDuePence), status: 'Ready', note: 'None.' });
+  rows.push({ item: 'VAT return', source: 'Reports', detail: wordP + (one ? ' only' : '') + ': Output VAT ' + formatMoney(vs.outputVatPence) + ', Input VAT ' + formatMoney(vs.inputVatPence) + ', ' + (vs.netVatDuePence < 0 ? 'Net VAT to reclaim ' + formatMoney(-vs.netVatDuePence) : 'Net VAT due ' + formatMoney(vs.netVatDuePence)), status: 'Ready', note: 'None.' });
   var ag = buildAgeing(opts.sentOnly ? opts.invoices.filter(function (i) { return !!i.sentAt && i.sentAt <= asAt; }) : opts.invoices, opts.payments, asAt);
   var old = { count: ag.bands['61-90'].count + ag.bands['90+'].count, pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
   rows.push({ item: 'Aged debtors', source: 'Reports', detail: ag.rows.length + ' open, ' + formatMoney(ag.totalPence), todo: old.count ? 'Chase ' + old.count + (old.count === 1 ? ' invoice' : ' invoices') + ' over 60 days overdue (' + formatMoney(old.pence) + ')' : '',
@@ -1252,9 +1253,10 @@ function buildMonthEnd(opts) {
   var unsure = past ? [] : bills.filter(function (b) { return b.check; });
   rows.push({ item: 'Supplier invoices', source: 'Cash flow', detail: bills.length + (bills.length === 1 ? ' invoice' : ' invoices') + ' due ' + when, todo: unsure.length ? 'Confirm ' + (unsure.length === 1 ? 'the amount on 1 supplier invoice' : 'the amounts on ' + unsure.length + ' supplier invoices') : '',
     status: unsure.length ? 'Check' : 'Ready', note: unsure.length ? unsure.length + (unsure.length === 1 ? ' amount' : ' amounts') + ' to check.' : (past ? 'None.' : 'No amounts to check.') });
-  var noCountry = past ? [] : (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
-  rows.push({ item: 'Customer details', source: 'Customers and suppliers', detail: (opts.clients || []).length + ' customers', todo: noCountry.length ? 'Set the country for ' + noCountry.map(function (c) { return c.name; }).join(', ') : '',
-    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'No country set: ' + noCountry.map(function (c) { return c.name; }).join(', ') + '.' : (past ? 'None.' : 'All have a country.') });
+  /* customer details are master data: a customer with no country keeps the month Not ready until it is locked, with the same Check as Maintain customers */
+  var noCountry = (opts.clients || []).filter(function (c) { return !vatTreatmentFor(c.country); });
+  rows.push({ item: 'Customer details', source: 'Customers and suppliers', detail: (opts.clients || []).length + ' customers', todo: noCountry.length ? 'Add a country' : '',
+    status: noCountry.length ? 'Check' : 'Ready', note: noCountry.length ? 'No country set for ' + noCountry.map(function (c) { return c.name; }).join(', ') + ', needed to charge the right VAT.' : 'All have a country.' });
   var cns = (opts.payments || []).filter(function (p) { return inPeriod(p.date, P) && isCreditNote(p) && !p.pending; }), adj = (opts.adjustments || []).filter(function (a) { return (one ? a.month === m : inPeriod(a.date, P)); });
   var cnTotal = 0; cns.forEach(function (p) { cnTotal += p.amountPence; });
   var adjTotal = 0; adj.forEach(function (a) { adjTotal += a.amountPence; });

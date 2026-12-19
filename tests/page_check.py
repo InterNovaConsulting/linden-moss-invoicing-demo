@@ -183,7 +183,7 @@ with sync_playwright() as p:
     pg.fill('#pSearch', 'ribbon'); check(pg.locator('#pBody tr').count() == 3, 'search finds 3 ribbons')
     pg.fill('#pSearch', 'zzzz'); check(pg.inner_text('#pBody').strip() == 'None.', 'empty search says None.')
     pg.fill('#pSearch', ''); pg.select_option('#pCat', 'Bags'); check(pg.locator('#pBody tr').count() == 3, 'category filter works')
-    go(pg, 'parties'); check(pg.locator('#cList .arow').count() == 7 and pg.locator('#cList .arow [data-edit]:not(.sev)').count() == 7, 'Customers are a list, each row has an Edit button'); check(pg.locator('#cList .epanel').count() == 0 and pg.locator('#cliAddWrap [data-edit=addclient]').is_visible(), 'no form is open by default and Add customer is above the list'); check('No country set' in pg.inner_text('#cList'), 'customer with no country set is shown')
+    go(pg, 'parties'); check(pg.locator('#cList tr[data-ic=row]').count() == 7 and pg.locator('#cList tr[data-ic=row] button[data-edit]').count() == 7, 'Customers are a table, each row has an Edit button'); check(pg.locator('#cList .epanel').count() == 0 and pg.locator('#cliAddWrap [data-edit=addclient]').is_visible(), 'no form is open by default and Add customer is above the list'); check('No country set' in pg.inner_text('#cList'), 'customer with no country set is shown')
 
     # the invoice is never typed: order, delivery note, delivered, then Generate invoice (the chain screens have their own checks in chain_check.py)
     def chain_invoice(q, client, lines):
@@ -240,7 +240,8 @@ with sync_playwright() as p:
     check(pg.locator('#cashBody .t-day tbody tr').count() == 28 and '14 Dec 2026 to 10 Jan 2027' in pg.inner_text('#cNeeds'), 'Next 4 weeks by day shows 28 days and the summary names the period')
     pg.click('[data-quick=next13w]'); pg.click('[data-cashby=week]')
     before = pg.inner_text('#p-cash h1')
-    pg.check('[data-key="out|SI01"]') if pg.locator('[data-key="out|SI01"]').count() else None
+    pg.evaluate("document.querySelectorAll('#cashBody details').forEach(d=>d.open=true)")
+    pg.check('[data-key="out|SI01"]') if pg.locator('[data-key="out|SI01"]:visible').count() else None
     go(pg, 'cash'); pg.evaluate("document.querySelectorAll('#cashBody details').forEach(d=>d.open=true)")
     # below zero
     pg.fill('#opening', '-50'); pg.click('#balUpdate'); check('-£' in pg.inner_text('#p-cash .stats'), 'a negative balance shows with a minus sign')
@@ -261,13 +262,13 @@ with sync_playwright() as p:
     n0 = pg.evaluate("__demo.state().products.length")
     pg.evaluate("document.getElementById('sampleErr').click()")
     check(pg.get_attribute('#t-product', 'aria-selected') == 'true' and pg.input_value('#impText') != '', 'Demo tools loads a price list with mistakes into the import box')
-    t = pg.inner_text('#impChecks')
+    t = pg.inner_text('#impChecks') + '\n' + pg.inner_text('#impSum')
     for w in ['unique', 'above zero', 'VAT rate', 'category', 'odd characters']:
         check(w in t, 'Data checks list covers: ' + w)
     check(t.count('\n') >= 4 and 'Fix:' not in t, 'each failed check shows one plain sentence, no Fix: prefix')
     check(pg.is_enabled('#impApprove'), 'Approve import stays enabled while checks fail')
     pg.click('#impApprove')
-    check(pg.evaluate("__demo.state().products.length") == n0 and pg.locator('#impSum a[data-jump]').count() >= 1 and 'Not approved' in pg.inner_text('#impStatus'), 'pressing Approve with problems shows the summary and imports nothing')
+    check(pg.evaluate("__demo.state().products.length") == n0 and pg.locator('#impSum a[data-jump]').count() >= 1 and pg.evaluate("document.activeElement && document.activeElement.id === 'impSum'"), 'pressing Approve with problems shows the summary and imports nothing')
     pg.evaluate("document.getElementById('sampleOk').click()")
     check('Fix:' not in pg.inner_text('#impChecks') and pg.is_enabled('#impApprove'), 'clean list passes every check and Approve import turns on')
     pg.click('#impApprove')
@@ -297,7 +298,7 @@ with sync_playwright() as p:
     check('666.76' in pg.inner_text('#odBody'), 'overdue list shows the part-paid balance')
     pg.click('#odBody [data-agechase="INV-2026-0004"]'); pg.click('#odBody [data-agerem]'); check('Subject:' in pg.inner_text('#chaseBox'), 'reminder draft text shown')
     check('£666.76' in pg.inner_text('#chaseBox'), 'reminder asks for the balance only')
-    pg.click('#chaseDraft'); check('Reminder draft created: INV-' in pg.inner_text('#toast'), 'reminder is a Gmail draft only')
+    check('Reminder draft created: INV-' in pg.inner_text('#toast'), 'reminder is a Gmail draft only')
     pg.click('#allDrafts'); check('reminder drafts created' in pg.inner_text('#toast'), 'all reminders are drafts, nothing sent')
 
     # reports
@@ -317,7 +318,7 @@ with sync_playwright() as p:
     pg.click('[data-perkey="vat"][data-quick="lastQuarter"]'); check('1 Jul 2026 to 30 Sep 2026' in pg.inner_text('#vNeeds') and pg.input_value('#vatFrom') == '1 Jul 2026' and pg.input_value('#vatTo') == '30 Sep 2026', 'a quick pick fills both dates and changes the summary')
     pg.fill('#vatFrom', '2026-12-01'); pg.fill('#vatTo', '2026-12-10'); pg.dispatch_event('#vatTo', 'change')
     check('1 Dec 2026 to 10 Dec 2026' in pg.inner_text('#vNeeds'), 'typing dates names the period in the summary line')
-    pg.fill('#vatFrom', '2026-12-20'); pg.dispatch_event('#vatFrom', 'change'); check(pg.inner_text('#vatErr').replace('\u26a0', '').strip() == 'Enter a To date on or after the From date.', 'To before From gives the exact message')
+    pg.fill('#vatFrom', '2026-12-20'); pg.dispatch_event('#vatFrom', 'change'); check(pg.inner_text('#fe-vatTo').replace('\u26a0', '').strip() == 'Enter a To date on or after the From date.', 'To before From gives the exact message')
     pg.click('[data-perkey="vat"][data-quick="thisQuarter"]'); check(pg.inner_text('#vNeeds') == q4, 'back to the quarter gives the same totals')
     go(pg, 'salesby'); pg.click('[data-perkey="sales"][data-quick="thisMonth"]')
     check('Sales analysis' == pg.inner_text('#p-salesby h1') and 'Sales analysis' in pg.inner_text('#subNav'), 'the tab and title are Sales analysis')
@@ -334,13 +335,13 @@ with sync_playwright() as p:
         pg.click(f'[data-perkey="sales"][data-quick="{kind}"]'); check(word in pg.inner_text('#sNeeds'), f'{kind} names {word} in the summary')
     pg.fill('#salesFrom', '2026-12-10'); pg.fill('#salesTo', '2026-12-10'); pg.dispatch_event('#salesTo', 'change')
     check('10 Dec 2026 to 10 Dec 2026' in pg.inner_text('#sNeeds') or 'No sales' in pg.inner_text('#sNeeds'), 'custom sales period is named')
-    pg.fill('#salesTo', '2026-12-01'); pg.dispatch_event('#salesTo', 'change'); check('Enter a To date on or after the From date.' in pg.inner_text('#salesErr'), 'sales To before From gives the exact message')
+    pg.fill('#salesTo', '2026-12-01'); pg.dispatch_event('#salesTo', 'change'); check('Enter a To date on or after the From date.' in pg.inner_text('#fe-salesTo'), 'sales To before From gives the exact message')
     pg.click('[data-perkey="sales"][data-quick="thisMonth"]')
     go(pg, 'ageing')
     check(pg.input_value('#ageAt') == '14 Dec 2026', 'Aged debtors As at defaults to today')
     pg.fill('#ageAt', '2026-11-30'); pg.dispatch_event('#ageAt', 'change')
     check('as at 30 Nov 2026' in pg.inner_text('#aNeeds'), 'As at date is named in the summary line')
-    pg.fill('#ageAt', '2027-01-05'); check(len(pg.inner_text('#ageErr').strip()) > 8, 'future As at date is refused')
+    pg.fill('#ageAt', '2027-01-05'); check(len(pg.inner_text('#fe-ageAt').strip()) > 8, 'future As at date is refused')
     pg.fill('#ageAt', '2026-12-14'); pg.dispatch_event('#ageAt', 'change'); check('as at' not in pg.inner_text('#aNeeds'), 'As at today reads as normal')
     go(pg, 'cash'); pg.click('[data-quick=next4w]'); pg.click('[data-cashby=day]')
     wk = pg.eval_on_selector_all('#cashBody .t-day tbody th', 'ths => ths.map(t => t.textContent.trim())')
@@ -562,7 +563,7 @@ with sync_playwright() as p:
     wk = q.evaluate("[...document.querySelectorAll('.t-week tbody tr')].map(r => [r.querySelector('th').textContent.trim(), [...r.querySelectorAll('td')].map(t => t.textContent.trim())]).filter(r => r[0] === 'Overdue supplier bills' || r[0] === 'Closing bank balance')")
     check(len(wk) == 2 and 'PBM' not in wk[0][0] and wk[0][1][0] != '' and wk[0][1][0] != '£0.00', f'week 1 shows an Overdue supplier bills line ({wk[0][1][:2]})')
     q.click('[data-cashby=day]'); q.click('[data-quick=next4w]')
-    dy = q.inner_text('#cashBody'); check('Overdue bills' in dy and q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[0].querySelectorAll('td')[4].textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
+    dy = q.inner_text('#cashBody'); check('Overdue supplier bills' in dy and q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[0].querySelectorAll('td')[4].textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
     d7 = q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[6].querySelectorAll('td')[9].textContent.trim()")
     q.click('[data-cashby=week]'); w1 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[0].textContent.trim()")
     num = lambda x: float(x.replace('£', '').replace(',', '').replace('\u2212', '-'))
@@ -581,7 +582,7 @@ with sync_playwright() as p:
     wk = q.evaluate("[...document.querySelectorAll('.t-week tbody tr')].map(r => [r.querySelector('th').textContent.trim(), [...r.querySelectorAll('td')].map(t => t.textContent.trim())]).filter(r => r[0] === 'Overdue supplier bills' || r[0] === 'Closing bank balance')")
     check(len(wk) == 2 and 'PBM' not in wk[0][0] and wk[0][1][0] != '' and wk[0][1][0] != '£0.00', f'week 1 shows an Overdue supplier bills line ({wk[0][1][:2]})')
     q.click('[data-cashby=day]'); q.click('[data-quick=next4w]')
-    dy = q.inner_text('#cashBody'); check('Overdue bills' in dy and q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[0].querySelectorAll('td')[4].textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
+    dy = q.inner_text('#cashBody'); check('Overdue supplier bills' in dy and q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[0].querySelectorAll('td')[4].textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
     d7 = q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[6].querySelectorAll('td')[9].textContent.trim()")
     q.click('[data-cashby=week]'); w1 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[0].textContent.trim()")
     num = lambda x: float(x.replace('£', '').replace(',', '').replace('\u2212', '-'))
@@ -600,7 +601,7 @@ with sync_playwright() as p:
     wk = q.evaluate("[...document.querySelectorAll('.t-week tbody tr')].map(r => [r.querySelector('th').textContent.trim(), [...r.querySelectorAll('td')].map(t => t.textContent.trim())]).filter(r => r[0] === 'Overdue supplier bills' || r[0] === 'Closing bank balance')")
     check(len(wk) == 2 and 'PBM' not in wk[0][0] and wk[0][1][0] != '' and wk[0][1][0] != '£0.00', f'week 1 shows an Overdue supplier bills line ({wk[0][1][:2]})')
     q.click('[data-cashby=day]'); q.click('[data-quick=next4w]')
-    dy = q.inner_text('#cashBody'); check('Overdue bills' in dy and q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[0].querySelectorAll('td')[4].textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
+    dy = q.inner_text('#cashBody'); check('Overdue supplier bills' in dy and q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[0].querySelectorAll('td')[4].textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
     d7 = q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[6].querySelectorAll('td')[9].textContent.trim()")
     q.click('[data-cashby=week]'); w1 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[0].textContent.trim()")
     num = lambda x: float(x.replace('£', '').replace(',', '').replace('\u2212', '-'))
@@ -619,7 +620,7 @@ with sync_playwright() as p:
     wk = q.evaluate("[...document.querySelectorAll('.t-week tbody tr')].map(r => [r.querySelector('th').textContent.trim(), [...r.querySelectorAll('td')].map(t => t.textContent.trim())]).filter(r => r[0] === 'Overdue supplier bills' || r[0] === 'Closing bank balance')")
     check(len(wk) == 2 and 'PBM' not in wk[0][0] and wk[0][1][0] != '' and wk[0][1][0] != '£0.00', f'week 1 shows an Overdue supplier bills line ({wk[0][1][:2]})')
     q.click('[data-cashby=day]'); q.click('[data-quick=next4w]')
-    dy = q.inner_text('#cashBody'); check('Overdue bills' in dy and q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[0].querySelectorAll('td')[4].textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
+    dy = q.inner_text('#cashBody'); check('Overdue supplier bills' in dy and q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[0].querySelectorAll('td')[4].textContent.trim()") not in ('', '£0', '£0.00'), 'by day, the Overdue supplier bills line sits in the first day')
     d7 = q.evaluate("document.querySelectorAll('#cashBody .t-day tbody tr')[6].querySelectorAll('td')[9].textContent.trim()")
     q.click('[data-cashby=week]'); w1 = q.evaluate("[...document.querySelectorAll('#cashBody .t-week tbody tr')].find(r => r.querySelector('th').textContent.trim() === 'Closing bank balance').querySelectorAll('td')[0].textContent.trim()")
     num = lambda x: float(x.replace('£', '').replace(',', '').replace('\u2212', '-'))
@@ -642,7 +643,7 @@ with sync_playwright() as p:
     hs = ph.evaluate("[...document.querySelectorAll('#subNav [role=tab]')].filter(e => !e.hidden).map(e => Math.round(e.getBoundingClientRect().height))")
     check(len(set(hs)) == 1, f'phone sub-tabs are all the same height ({hs})')
     go(ph, 'parties')
-    em = ph.evaluate("[...document.querySelectorAll('#cList .afacts')].map(td => [td.scrollWidth <= td.clientWidth + 1, parseFloat(getComputedStyle(td).fontSize)])")
+    em = ph.evaluate("[...document.querySelectorAll('#cList tr[data-ic=row] td')].map(td => [td.scrollWidth <= td.clientWidth + 1, parseFloat(getComputedStyle(td).fontSize)])")
     check(em and all(e[0] and e[1] >= 14 for e in em), f'phone: each customer line is in full, at 14px or more ({em[:2]})')
     ph.click('#cList [data-edit]'); sel = ph.evaluate("(() => { const s = document.getElementById('ef-terms'); const o = s.options[s.selectedIndex].text; const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(s); c.font = cs.fontSize + ' ' + cs.fontFamily; return [s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - c.measureText(o).width]; })()")
     check(sel and all(x >= 0 for x in sel), f'phone: the country select shows its full text ({[round(x) for x in sel[:3]]})')
@@ -703,7 +704,7 @@ with sync_playwright() as p:
           if (hit) { bad.push('cell text spills out of its cell: ' + name(c)); break; }
         }
       });
-      document.querySelectorAll('.panel:not([hidden]) h1, .panel:not([hidden]) h2, .panel:not([hidden]) h3').forEach(h => { if (vis(h) && /\d/.test(h.textContent) && !/open sans/i.test(getComputedStyle(h).fontFamily)) bad.push('heading with figures is not Open Sans: ' + name(h)); });
+      document.querySelectorAll('.panel:not([hidden]) h1, .panel:not([hidden]) h2, .panel:not([hidden]) h3').forEach(h => { if (vis(h) && [...h.querySelectorAll('*')].concat([h]).some(e => [...e.childNodes].some(n => n.nodeType === 3 && /\d/.test(n.nodeValue)) && !/open sans/i.test(getComputedStyle(e).fontFamily))) bad.push('heading with figures is not Open Sans: ' + name(h)); });
       return bad.filter((v, i, a) => a.indexOf(v) === i);
     }"""
     def audit_all():
@@ -768,14 +769,14 @@ with sync_playwright() as p:
     # import with images
     HEAD = 'Product code,Name,Category,Size,Colour,Unit price,VAT rate,Image\n'
     pg.evaluate("document.getElementById('impPanel').hidden = false"); pg.fill('#impText', HEAD + 'BX-NEW-1,Mailer box,Boxes,10 x 10 cm,White,0.80,20,BX-NEW-1.png\nBX-NEW-2,Gift box,Boxes,12 x 12 cm,Black,1.10,20,BX-NEW-2.jpg\n')
-    t = pg.inner_text('#impChecks')
+    t = pg.inner_text('#impChecks') + '\n' + pg.inner_text('#impSum')
     check('Images match' in t and 'Select the image file' in t and pg.is_enabled('#impApprove'), 'image named in a row but not added is caught; Approve stays enabled and explains on press')
     pg.set_input_files('#impImgs', [{'name': 'BX-NEW-1.png', 'mimeType': 'image/png', 'buffer': PNG}, {'name': 'BX-NEW-2.jpg', 'mimeType': 'image/gif', 'buffer': b'GIF89a'}, {'name': 'SPARE.png', 'mimeType': 'image/png', 'buffer': PNG}])
-    pg.wait_for_function("document.querySelector('#impChecks').textContent.includes('exact file name SPARE')")
-    t = pg.inner_text('#impChecks')
+    pg.wait_for_function("document.querySelector('#impSum').textContent.includes('exact file name SPARE')")
+    t = pg.inner_text('#impChecks') + '\n' + pg.inner_text('#impSum')
     check('as a .jpg or .png picture' in t and 'exact file name SPARE.png' in t and pg.is_enabled('#impApprove'), 'wrong-type and unmatched images are listed; Approve stays enabled and explains on press')
     pg.set_input_files('#impImgs', [{'name': 'BX-NEW-1.png', 'mimeType': 'image/png', 'buffer': PNG}, {'name': 'BX-NEW-2.jpg', 'mimeType': 'image/jpeg', 'buffer': PNG}])
-    pg.wait_for_function("!document.querySelector('#impChecks').textContent.includes('exact file name SPARE')")
+    pg.wait_for_function("!document.querySelector('#impSum').textContent.includes('exact file name SPARE')")
     check('Fix:' not in pg.inner_text('#impChecks') and pg.is_enabled('#impApprove'), 'matching images pass every check; Approve turns on')
     pg.click('#impApprove'); pg.evaluate("document.getElementById('filtersBox').open = true"); pg.fill('#pSearch', 'BX-NEW'); pg.select_option('#pCat', 'All categories')
     check(pg.locator('#pBody img.thumb').count() == 2, 'imported images show on the new products')
@@ -835,11 +836,11 @@ with sync_playwright() as p:
     q.close()
     # chasing
     q = fresh_as(OWNER, 'ageing'); q.evaluate("document.getElementById('ageDet').open = true")
-    c0 = q.evaluate("window.__demo.state().chases.length"); chase_btn(q, 'rem', 2).click(); q.click('#chaseDraft')
+    c0 = q.evaluate("window.__demo.state().chases.length"); chase_btn(q, 'rem', 2).click()
     check(q.evaluate("window.__demo.state().chases.length") == c0 , 'making the reminder draft does not mark the invoice as chased')
     q.click('#chaseSent'); ch = q.evaluate("window.__demo.state().chases.slice(-1)[0]")
     check(ch['date'] == '2026-12-14' and ch['by'] == 'Hannah Linden', 'Mark chase as sent records the date and the person')
-    go(q, 'overdue'); q.locator('#odBody [data-agechase]').first.click(); q.locator('[data-agerem]').first.click(); c1 = q.evaluate("window.__demo.state().chases.length"); q.click('#chaseDraft'); q.click('#allDrafts')
+    go(q, 'overdue'); q.locator('#odBody [data-agechase]').first.click(); q.locator('[data-agerem]').first.click(); c1 = q.evaluate("window.__demo.state().chases.length"); q.click('#allDrafts')
     check(q.evaluate("window.__demo.state().chases.length") == c1, 'drafting on Credit control does not log a chase either')
     q.click('#chaseSent'); check(q.evaluate("window.__demo.state().chases.length") == c1 + 1, 'Mark chase as sent on Credit control logs it')
     q.close()

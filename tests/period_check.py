@@ -29,9 +29,9 @@ with sync_playwright() as p:
     setp(pg, 'pack', '2026-10-01', '2026-10-31'); t = txt(pg, '#p-pack')
     check('\u26a0' not in t and 'Enter a country' not in t and 'Confirm' not in t, 'pack: a locked past month shows its final result, no live warnings')
     setp(pg, 'pack', '2026-09-01', '2026-09-30'); t = txt(pg, '#p-pack')
-    check('No country set' not in t, 'pack: an unlocked past month also drops live data checks')
+    check('Check: Add a country' in t, 'pack: an unlocked past month keeps the customer details Check until it is locked')
     setp(pg, 'pack', '2026-12-01', '2026-12-31'); t = txt(pg, '#p-pack')
-    check('No country set: Birchwell Gifts' in t, 'pack: the current month still shows the live check')
+    check('No country set for Birchwell Gifts' in t, 'pack: the current month still shows the live check')
     b.close()
 print('\nPROBLEMS:' if problems else '\nALL PERIOD CHECKS PASSED'); [print(' -', x) for x in problems]
 sys.exit(1 if problems else 0)

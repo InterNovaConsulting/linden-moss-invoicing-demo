@@ -83,7 +83,7 @@ with sync_playwright() as p:
     # ---- draft invoice numbering is gapless
     before = state("S.counters[2026]")
     on2 = new_order('Aldwick Gifts', 'BX-KRAFT-L-NAT', '5000'); dn2 = make_dn(on2); deliver(dn2); hit(f'[data-wk="{dn2}"] [data-da=invoice]')
-    check('Draft invoice generated.' in text('#logStatus') and state("S.counters[2026]") == before, 'a large invoice is a draft and takes no number')
+    check(('Draft invoice generated for ' + dn2 + '.') in text('#logStatus') and state("S.counters[2026]") == before, 'a large invoice is a draft and takes no number')
     sign(OWNER); go('sales', 'log'); open_all(); hit('#logBody [data-rv]'); hit('#logBody [data-appr]')
     check(state("S.counters[2026]") == before + 1 and re.search(r'INV-2026-\d{4} approved\.', text('#apprStatus')) is not None, 'approval gives the next number')
     sign(CLERK)
@@ -159,7 +159,7 @@ with sync_playwright() as p:
     go('reports', 'ageing'); open_all(); hit('#ageBody [data-agechase]'); hit('#ageBody [data-agecall]'); pg.fill('#cNote', 'Spoke to accounts'); hit('#callSave')
     check(re.search(r'Call logged: INV-\d{4}-\d{4}', pg.inner_text('#toast')) is not None, 'Log call confirms "Call logged: INV-..."')
     if pg.locator('#ageBody [data-agerem]').count() == 0: hit('#ageBody [data-agechase]')
-    hit('#ageBody [data-agerem]'); hit('#chaseDraft')
+    hit('#ageBody [data-agerem]')
     check(re.search(r'Reminder draft created: INV-\d{4}-\d{4}', pg.inner_text('#toast')) is not None, 'Create reminder draft confirms "Reminder draft created: INV-..."')
     go('office', 'users'); hit('#uAddWrap button'); check(pg.locator('#invBtn').inner_text().strip() == 'Add a user', 'the Add a user form button reads "Add a user"')
     pg.fill('#invName', 'Test Person'); pg.fill('#invEmail', 'test.person@example.com'); pg.locator('#invRole input').first.check(); hit('#invBtn')
@@ -426,7 +426,7 @@ with sync_playwright() as p:
     # ---- polish: New quote lists a customer with no country, marked Check
     sign(CLERK); go('sales', 'quotes'); hit('#qNew'); pg.click('#qc'); pg.wait_for_timeout(100)
     opts = pg.evaluate("[...document.querySelectorAll('#qc-list li')].map(l => l.textContent)")
-    check(any('Birchwell Gifts' in o and 'Check: No country set' in o for o in opts), f'polish: Birchwell Gifts is listed with "Check: No country set" ({opts[-1:]})')
+    check(any('Birchwell Gifts' in o and 'Check: Add a country' in o for o in opts), f'polish: Birchwell Gifts is listed with "Check: Add a country" ({opts[-1:]})')
     pg.keyboard.press('Escape')
     # ---- polish (phone): one label per discount card, KPI padding, user email beside its label
     pg.set_viewport_size({'width': 390, 'height': 800}); sign(OWNER); go('office', 'settings'); pg.click('#ruleSec > summary')
@@ -458,7 +458,7 @@ with sync_playwright() as p:
     # ---- B2: a refused From date shows only its field error: no toast and no summary
     sign(OWNER); go('reports', 'cash'); pg.fill('#cashFrom', '1 Dec 2026'); pg.dispatch_event('#cashFrom', 'change')
     pg.evaluate("document.getElementById('toast').classList.remove('show')"); hit('#balUpdate'); pg.wait_for_timeout(100)
-    st = pg.evaluate("[document.getElementById('toast').classList.contains('show'), document.getElementById('cNeeds').offsetParent !== null, document.getElementById('cashErr').textContent.trim()]")
+    st = pg.evaluate("[document.getElementById('toast').classList.contains('show'), document.getElementById('cNeeds').offsetParent !== null, (document.getElementById('fe-cashFrom') || {}).textContent || '']")
     check(st[0] is False and st[1] is False and 'Enter a From date from today.' in st[2], f'B2: a refused From date gives no toast and no summary box ({st})')
     # ---- R1: Credit control and Aged debtors show the chase status on its own line inside the row
     for role, tab, body in [('pay', 'overdue', 'odBody'), ('reports', 'ageing', 'ageBody')]:
@@ -627,7 +627,7 @@ with sync_playwright() as p:
     pg.goto(U18); sign(CLERK); go('sales', 'quotes'); open_all(); hit('#qList [data-docdraft]')
     check(re.search(r'Gmail draft created: (QUO-\d{4}-\d{4}|draft quote)\.', pg.inner_text('#toast')) is not None, f'polish: the Gmail draft toast names the quote ({pg.inner_text("#toast")!r})')
     on = new_order('Aldwick Gifts', 'RB-SATIN-10-RED', '500'); dn = make_dn(on, '100'); go('sales', 'orders'); open_all(); hit(f'[data-wk="{on}"] [data-oa=cancel]'); pg.fill('#oWhy', 'Changed mind'); hit('[data-oa=cancelsave]')
-    check(f'Remaining 400 cancelled: {on}.' in pg.inner_text('#toast'), f'polish: Cancel the rest reads "Remaining 400 cancelled: ORD-…" ({pg.inner_text("#toast")!r})')
+    check(f'Remaining items cancelled: {on}.' in pg.inner_text('#toast'), f'polish: Cancel the rest reads "Remaining items cancelled: ORD-…" ({pg.inner_text("#toast")!r})')
     sign(OWNER); go('reports', 'cash'); hit('[data-quick=next13w]'); hit('[data-cashby=week]')
     cl = pg.evaluate("[...document.querySelectorAll('#cashBody .stat')].map(s => s.textContent).find(t => /Closing bank balance/.test(t))")
     m = re.search(r'Week ending (\w{3}) (\d+ \w{3} \d{4})', cl or '')
@@ -643,6 +643,128 @@ with sync_playwright() as p:
     go('office', 'users'); hit('#uAddWrap button'); hit('#invBtn')
     fe = pg.evaluate("(() => { const m = document.getElementById('fe-invName'), r = document.createRange(); r.selectNodeContents(m); return [Math.round(m.getBoundingClientRect().width), Math.round(r.getBoundingClientRect().width)]; })()")
     check(fe[0] - fe[1] <= 40, f'polish: a field error background fits its text ({fe})')
+    # ======== QA round 10 ========
+    vis_sums = lambda scope: pg.evaluate("(s) => [...document.querySelectorAll(s + ' [data-ic=error-summary]')].filter(e => e.offsetParent).map(e => [e.id, !!e.closest('.epanel'), e.querySelectorAll('li').length])", scope)
+    # ---- R1: one error summary, at the top of the form it belongs to (Payments received and from Cash flow); no duplicate ids
+    pg.goto(U18); sign(CLERK); go('pay', 'record'); open_all(); hit('#payList [data-payopen]'); pg.fill('#pAmt', ''); pg.fill('#pDate', ''); hit('#payBtn')
+    s = vis_sums('#p-record')
+    check(len(s) == 1 and s[0][1] and pg.evaluate("document.querySelectorAll('[id=payChecks]').length") == 1, f'R1: Record payment shows one summary inside its row form, one #payChecks ({s})')
+    sign(OWNER); go('reports', 'cash'); open_all(); hit('#cashBody [data-cashpay]'); pg.fill('#pAmt', ''); pg.fill('#pDate', ''); hit('#payBtn')
+    s = vis_sums('#p-record')
+    check(len(s) == 1 and s[0][1], f'R1: Record payment opened from Cash flow shows its summary inside the row form ({s})')
+    # ---- P10/P11: date examples use 14 Dec 2026; a locked month gives one summary line and one field message
+    t = text('#p-record'); check('14 Dec 2026' in t and '2026-12-14' not in t, f'P10: the payment date error gives "14 Dec 2026" as its example ({t[t.find("Action"):t.find("Action")+160]!r})')
+    pg.fill('#pAmt', '1.00'); pg.fill('#pDate', '15 Oct 2026'); hit('#payBtn')
+    s = vis_sums('#p-record'); fe = pg.evaluate("[...document.querySelectorAll('#p-record [data-ic=field-error]')].filter(e => e.offsetParent).length")
+    check(len(s) == 1 and s[0][2] == 1 and fe == 1, f'P11: a locked-month payment shows one summary line and one field message ({s}, {fe})')
+    # ---- R1: the price list import shows one summary, and its data checks do not repeat the messages
+    go('office', 'product'); pg.evaluate("document.getElementById('demo-tools').open = true"); hit('#sampleErr'); hit('#impApprove')
+    s = vis_sums('#impPanel'); fixes = pg.evaluate("[...document.querySelectorAll('#impChecks .fixes li')].filter(e => e.offsetParent).length")
+    check(len(s) == 1 and fixes == 0 and pg.evaluate("!/Not approved/.test(document.getElementById('impStatus').textContent)"), f'R1: the import shows one summary and the data checks do not repeat it ({s}, {fixes})')
+    # ---- P17: the sample is not cut off and uses the house style for names
+    ta = pg.evaluate("(() => { const t = document.getElementById('impText'); return [t.scrollHeight - t.clientHeight, t.scrollWidth - t.clientWidth, t.value]; })()")
+    check(ta[0] <= 2 and ta[1] <= 2 and 'Mailer box, small' in ta[2] and 'Kraft paper bag, large' in ta[2], f'P17: the sample price list shows in full with house-style names ({ta[:2]})')
+    # ---- R2: period and as-at errors are field errors under their field
+    def ferr(fid):
+        return pg.evaluate("(f) => { const i = document.getElementById(f), m = [...document.querySelectorAll('[data-ic=field-error]')].find(e => e.getAttribute('data-ic-for') === f && e.offsetParent); return m && i ? [m.textContent.trim(), Math.round(m.getBoundingClientRect().top - i.getBoundingClientRect().bottom), i.getAttribute('aria-describedby') === m.id, i.getAttribute('aria-invalid')] : null; }", fid)
+    go('reports', 'cash'); pg.fill('#cashFrom', '1 Dec 2026'); r = ferr('cashFrom')
+    check(r and r[1] >= -2 and r[2] and r[3] == 'true' and r[0] == 'Enter a From date from today.' and not pg.locator('#cashErr:visible').count(), f'R2: a refused Cash flow From is a field error under From ({r})')
+    go('reports', 'vat'); pg.fill('#vatFrom', '20 Dec 2026'); pg.fill('#vatTo', '1 Dec 2026'); r = ferr('vatTo')
+    check(r and r[1] >= -2 and r[2] and r[0] == 'Enter a To date on or after the From date.', f'R2: To before From is a field error under To ({r})')
+    go('reports', 'ageing'); pg.fill('#ageAt', '5 Jan 2027'); r = ferr('ageAt')
+    check(r and r[1] >= -2 and r[2] and r[0] == 'Enter today or an earlier date.', f'R2: a future as-at date is a field error under its field ({r})')
+    # ---- R3: Maintain customers says "Check: Add a country"; tile and summary use the same words
+    go('office', 'parties'); t = text('#cList')
+    check('Check: Add a country' in t and 'No country set, needed to charge the right VAT.' in t, f'R3: Maintain customers reads "Check: Add a country" ({t[t.find("Check"):t.find("Check")+90]!r})')
+    tl = pg.evaluate("[...document.querySelectorAll('#cNeedsP [data-ic=tile] [data-ic-label]')].map(e => e.textContent.trim())"); sm = pg.inner_text('#cNeedsP [data-ic=summary]')
+    check(tl == ['Country set', 'Country missing'] and 'with country set' in sm and 'with country missing' in sm, f'R3: tiles and summary use the same words ({tl} {sm!r})')
+    # ---- R6: Maintain customers and suppliers are tables with headings at desktop, cards on a phone
+    hd = pg.evaluate("[...document.querySelectorAll('#cList table thead th')].map(e => e.textContent.trim())")
+    go('office', 'suppliers'); hs = pg.evaluate("[...document.querySelectorAll('#sList table thead th')].map(e => e.textContent.trim())")
+    want = ['Name', 'Contact', 'Email', 'Payment terms', 'Country', 'Actions']
+    check(hd == want and hs == want, f'R6: customers and suppliers have column headings ({hd} {hs})')
+    pg.set_viewport_size({'width': 390, 'height': 800}); go('office', 'parties')
+    ph = pg.evaluate("(() => { const t = document.querySelector('#cList table'); return t ? [getComputedStyle(t.querySelector('thead')).display, getComputedStyle(t.querySelector('tbody tr')).display, document.documentElement.scrollWidth - innerWidth] : null; })()")
+    check(ph and ph[0] == 'none' and ph[1] == 'block' and ph[2] <= 0, f'R6: on a phone the customer rows are cards ({ph})')
+    pg.set_viewport_size({'width': 1280, 'height': 900})
+    # ---- R4: the pack's Customer details row is Not ready with the same Check
+    go('reports', 'pack'); row = pg.evaluate("[...document.querySelectorAll('#packBody tr')].map(r => r.innerText).find(t => /Customer details/.test(t)) || ''")
+    check('Not ready' in row and 'Check: Add a country' in row, f'R4: the pack shows Customer details Not ready with "Check: Add a country" ({row!r})')
+    # ---- P6/P12: the lock Check has a detail line; the reason prompt names what is left to check
+    lk = pg.evaluate("(() => { const a = document.querySelector('#packLock [data-ic=check]'); return a ? [a.querySelector('.hd').textContent, (a.querySelector('.dt') || {}).textContent || ''] : null; })()")
+    check(lk and 'Check: Lock November 2026' in lk[0] and re.fullmatch(r'All items ready\.|\d+ items? to check\.', lk[1].strip() or 'x'), f'P6: "Check: Lock November 2026" has a detail line ({lk})')
+    if pg.locator('#revNote').is_visible(): pg.fill('#revNote', '')
+    hit('#markReviewed'); t = text('#p-pack')
+    check(re.search(r'Enter the reason for locking with \d+ items? to check\.', t) is not None, f'P12: the lock reason prompt reads "Enter the reason for locking with N items to check." ({t[t.find("Action needed"):t.find("Action needed")+120]!r})')
+    # ---- R5: the Expected list has nothing before From and agrees with the Day table on every date
+    go('reports', 'cash'); hit('[data-quick=next4w]'); hit('[data-cashby=day]'); open_all()
+    r5 = pg.evaluate("""(() => { const out = {}, kids = [...document.querySelectorAll('#cashBody details[data-sec=items] .paidlist > *')]; let d = '';
+      kids.forEach(k => { if (!k.classList.contains('citem')) { d = k.textContent.trim().split(' ').slice(0, 4).join(' '); out[d] = out[d] || 0; return; }
+        const cb = k.querySelector('input[type=checkbox]'), paid = (cb && cb.checked) || /\\(paid\\)/.test(k.textContent); if (paid) return;
+        const a = k.querySelector('.amt').textContent.replace(/[^0-9.+-]/g, ''); out[d] += Math.round(parseFloat(a) * 100); });
+      const tab = {}; document.querySelectorAll('#cashBody .t-day tbody tr').forEach(r => { const v = r.querySelectorAll('td')[8].textContent.trim().replace(/[£,]/g, ''); tab[r.querySelector('th').textContent.trim()] = v === '–' ? 0 : parseInt(v, 10); });
+      return { list: out, tab: tab, from: document.getElementById('cashFrom').value, has8790: /PBM-8790/.test(document.querySelector('#cashBody details[data-sec=items]').textContent) }; })()""")
+    import datetime as _dt
+    fromd = _dt.date.fromisoformat(r5['from']); bad = []
+    for d, v in r5['list'].items():
+        dd = _dt.datetime.strptime(d.split(' ', 1)[1], '%d %b %Y').date()
+        if dd < fromd: bad.append(d + ' before From')
+        key = d.rsplit(' ', 1)[0]
+        if key in r5['tab'] and abs(round(v / 100) - r5['tab'][key]) > 1: bad.append(f'{d}: list {v/100} vs table {r5["tab"][key]}')
+    check(not r5['has8790'] and bad == [], f'R5: nothing due before From is listed and the list agrees with the Day table ({bad[:3]})')
+    # ---- P8: Day header "Overdue supplier bills"
+    dh = pg.evaluate("[...document.querySelectorAll('#cashBody .t-day thead th')].map(e => e.textContent.trim())")
+    check('Overdue supplier bills' in dh, f'P8: the Day table heads its column "Overdue supplier bills" ({dh})')
+    # ---- P9: a checked supplier bill keeps its Due pill with a Checked detail line
+    hit('[data-cashby=week]'); open_all(); bid = state("(S.bills.filter(b => b.check && !b.paid && b.due >= S.today)[0] || {}).id")
+    hit(f'#cashBody [data-review="{bid}"]'); hit(f'#cashBody [data-checked="{bid}"]'); open_all()
+    p9 = pg.evaluate("(id) => { const r = document.querySelector('#cashBody tr[data-bill=\"' + id + '\"]'), n = r && r.nextElementSibling; return [r ? r.querySelector('[data-ic=pill]').textContent.replace(/^[^A-Za-z]+/, '').trim() : '', n && n.classList.contains('chkrow') ? n.textContent.trim() : '']; }", bid)
+    check(p9[0] == 'Due' and p9[1].startswith('Checked'), f'P9: a checked bill keeps "Due" with a "Checked" line ({p9})')
+    # ---- P13/P14: Payments received is as at the To date, and its headings share one font
+    go('pay', 'record'); ph = pg.evaluate("[document.getElementById('payListH').textContent.trim(), getComputedStyle(document.getElementById('payListH')).fontFamily === getComputedStyle([...document.querySelectorAll('#p-record h2')].find(h => /Payments recorded/.test(h.textContent))).fontFamily]")
+    st_cc = pg.evaluate("[...document.querySelectorAll('#rNeeds [data-ic=tile]')].map(t => t.querySelector('[data-ic-label]').textContent.trim() + ' ' + t.querySelector('[data-ic-num]').textContent.trim())")
+    go('pay', 'overdue'); od_n = pg.evaluate("document.querySelectorAll('#odBody tr[data-ic=item]').length"); go('pay', 'record')
+    check(ph[0] == 'Unpaid at 18 Dec 2026' and ph[1] and ('Overdue ' + str(od_n)) in st_cc, f'P13/P14: with This month "Unpaid at" names today, the Overdue tile agrees with Credit control, and the headings share one font ({ph} {st_cc} {od_n})')
+    pg.click('#payPer [data-quick=lastMonth]'); check(pg.inner_text('#payListH').strip() == 'Unpaid at 30 Nov 2026', f'P14: a past To date shows the position at that date ({pg.inner_text("#payListH")!r})')
+    # ---- P2: the first Create reminder draft makes the draft; no second identical button; Log call stays
+    sign(CLERK); go('pay', 'overdue'); open_all(); hit('#odBody [data-agechase]'); hit('#odBody [data-agerem]')
+    btns = pg.evaluate("[...document.querySelectorAll('#odBody tr.epr button')].map(b => b.textContent.trim())")
+    check(re.search(r'Reminder draft created: INV-\d{4}-\d{4}\.', pg.inner_text('#toast')) is not None and 'Create reminder draft' not in btns and 'Log call' in btns, f'P2: Create reminder draft creates it at once, Log call stays ({btns})')
+    # ---- P5/P4: Withdraw invoice label; toasts name the draft
+    o10 = new_order('Aldwick Gifts', 'BX-KRAFT-L-NAT', '5000'); d10 = make_dn(o10); deliver(d10); hit(f'[data-wk="{d10}"] [data-da=invoice]')
+    check(f'Draft invoice generated for {d10}.' in pg.inner_text('#toast'), f'P4: generating names the draft ({pg.inner_text("#toast")!r})')
+    go('sales', 'log'); open_all(); wl = pg.evaluate("[...document.querySelectorAll('#p-log [data-withdraw], #p-log [data-sb^=\"wd|\"]')].map(b => b.textContent.trim())")
+    check(wl and all(w == 'Withdraw invoice' for w in wl), f'P5: every Withdraw button reads "Withdraw invoice" ({wl})')
+    sign(OWNER); go('sales', 'log'); open_all(); hit('#sec-log-draft [data-rv]'); hit('#sec-log-draft [data-sb]'); pg.fill('#sbWhy', 'Fix the price'); hit('#sbGo')
+    check(f'Changes requested: draft invoice for {d10}.' in pg.inner_text('#toast'), f'P4: the toast names the draft ({pg.inner_text("#toast")!r})')
+    # ---- P7: the owner's credit note Check
+    go('sales', 'credits'); open_all(); t = text('#nList')
+    check('Check: Approve, decline or request changes' in t, 'P7: the owner\'s waiting credit note reads "Check: Approve, decline or request changes"')
+    # ---- P3: Cancel the rest names what was cancelled
+    sign(CLERK); o11 = new_order('Aldwick Gifts', 'RB-SATIN-10-RED', '500'); make_dn(o11, '100'); go('sales', 'orders'); open_all(); hit(f'[data-wk="{o11}"] [data-oa=cancel]'); pg.fill('#oWhy', 'Changed mind'); hit('[data-oa=cancelsave]')
+    check(f'Remaining items cancelled: {o11}.' in pg.inner_text('#toast'), f'P3: Cancel the rest reads "Remaining items cancelled: ORD-…" ({pg.inner_text("#toast")!r})')
+    # ---- P15: the accountant's Aged debtors has no Actions column
+    sign(ACCT); go('reports', 'ageing'); open_all(); ah = pg.evaluate("[[...document.querySelectorAll('#p-ageing thead th')].map(e => e.textContent.trim()), Math.max(0, ...[...document.querySelectorAll('#ageBody tr[data-ic=item]')].map(r => r.cells.length))]")
+    check('Actions' not in ah[0] and ah[1] == len(ah[0]), f'P15: the accountant sees no Actions column on Aged debtors ({ah})')
+    # ---- P1: Box 5 follows the sign, and the pack matches
+    sign(OWNER); pg.evaluate("window.__demo.state().bills.push({ id: 'SIZZ', supplier: 'Pennine Board Mills', ref: 'PBM-ZZ1', amountPence: 2400000, vatPence: 400000, date: window.__demo.state().today, due: window.__demo.state().today, check: false, paid: true, note: '' })")
+    go('reports', 'vat'); hit('#vPerBox [data-quick=thisMonth]')
+    b5 = pg.evaluate("(() => { const r = [...document.querySelectorAll('#vatNetBody tr')].find(t => /Box 5/.test(t.textContent)); return [r.cells[0].textContent, r.cells[2].textContent, document.querySelector('#vNeeds [data-ic-figure=vat-net]') ? document.querySelector('#vNeeds [data-ic-figure=vat-net]').textContent : '']; })()")
+    check('reclaim' in b5[0] and '-' not in b5[1] and b5[1] == b5[2], f'P1: Box 5 reads "Net VAT to reclaim" with a positive figure, as in the summary ({b5})')
+    go('reports', 'pack'); hit('#p-pack [data-quick=thisMonth]'); vr = pg.evaluate("[...document.querySelectorAll('#packBody tr')].map(r => r.innerText).find(t => /VAT return/.test(t)) || ''")
+    check(('Net VAT to reclaim ' + b5[1]) in vr, f'P1: the pack VAT row matches ({vr!r})')
+    # ---- P16: a voided invoice document shows VOID and the date
+    pg.goto(U18); sign(OWNER); go('sales', 'log'); open_all(); hit('#logBody [data-voidopen]'); pg.fill('#vWhy', 'Raised in error'); hit('#vBtn'); open_all()
+    vd = pg.evaluate("[...document.querySelectorAll('#p-log [data-ic=document]')].map(d => d.innerText).filter(t => /VOID/.test(t))")
+    check(vd and re.search(r'Voided on \d{1,2} \w{3} \d{4}', vd[0]) is not None, f'P16: a voided invoice document shows VOID and "Voided on <date>" ({[v[:60] for v in vd]})')
+    # ---- unmarked: an inline action error is an Action needed item with a way to the fix
+    pg.goto(U18); sign(CLERK); o12 = new_order('Aldwick Gifts', 'BX-KRAFT-L-NAT', '5000'); d12 = make_dn(o12); deliver(d12); hit(f'[data-wk="{d12}"] [data-da=invoice]')
+    sign(OWNER); pg.evaluate("document.getElementById('demo-tools').open = true"); pg.fill('#today', '2027-01-04')
+    go('reports', 'pack'); hit('#p-pack [data-quick=lastMonth]')
+    if pg.locator('#revNote').is_visible(): pg.fill('#revNote', 'Checked')
+    hit('#markReviewed'); go('sales', 'log'); hit('[data-perkey=log][data-quick=lastMonth]'); open_all(); hit('#sec-log-draft [data-rv]'); hit('#sec-log-draft [data-appr]')
+    ae = pg.evaluate("[...document.querySelectorAll('#p-log [data-ic=action-needed]')].filter(e => e.offsetParent).map(e => [e.textContent.trim(), e.querySelectorAll('a[href],button').length])")
+    check(ae and 'locked' in ae[0][0] and ae[0][1] >= 1, f'unmarked: a refused approval is an Action needed item with a link to the fix ({ae})')
     check(not errs, f'no console errors ({errs[:1]})')
     b.close()
 print(f'\n{len(problems)} FAILED' if problems else '\nALL ACCEPTANCE CHECKS PASSED')

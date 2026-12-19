@@ -27,7 +27,7 @@ def items(tab, f, sec):
     if sec == 'payListSec': return '#payList details.lrow'
     if sec == 'payDet': return '#payBody tr'
     if sec == 'limSec': return None
-    return {'log': '#logBody .lrow', 'quotes': '#qBody tr:not(.hrow)', 'parties': '#cList .arow', 'suppliers': '#sList .arow', 'product': '#pBody tr', 'overdue': '#odBody tr[data-ic=item]', 'pack': '#packBody tr'}.get(tab)
+    return {'log': '#logBody .lrow', 'quotes': '#qBody tr:not(.hrow)', 'parties': '#cList tr[data-ic=row]', 'suppliers': '#sList tr[data-ic=row]', 'product': '#pBody tr', 'overdue': '#odBody tr[data-ic=item]', 'pack': '#packBody tr'}.get(tab)
 TILE_JS = """(host) => [...document.querySelector(host).querySelectorAll('a.kpi')].map(a => ({tab: a.dataset.ktab, f: a.dataset.kfilter || '', sec: a.dataset.ksec || '', clear: a.hasAttribute('data-kclear'), n: +a.dataset.kn, label: a.querySelector('.kl').textContent, text: a.querySelector('.kv').textContent}))"""
 LOOK_JS = """(host) => { const out = []; document.querySelectorAll(host + ' a.kpi').forEach(a => {
   const box = a.querySelector('.kbox'), v = a.querySelector('.kv'), l = a.querySelector('.kl'), cs = getComputedStyle(v), b = box.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(v); const t = r.getBoundingClientRect(), lr = l.getBoundingClientRect();

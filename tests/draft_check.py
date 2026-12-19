@@ -33,7 +33,7 @@ with sync_playwright() as p:
     hit(f'[data-wk="{on}"] [data-oa=dn]'); hit('[data-oa=dnsave]')
     dn = re.search(r'DN-2026-\d{4}', text('#dStatus')).group(0)
     hit(f'[data-wk="{dn}"] [data-da=open]'); pg.fill('#dnBy', 'Goods in'); hit('[data-da=save]'); hit(f'[data-wk="{dn}"] [data-da=invoice]')
-    check('Draft invoice generated.' in text('#logStatus') and pg.evaluate("S => 1", 0) and pg.evaluate("window.__demo.state().invoices.some(i => /^DINV/.test(i.number))"), 'a large invoice is held as a draft')
+    check('Draft invoice generated for DN-' in text('#logStatus') and pg.evaluate("S => 1", 0) and pg.evaluate("window.__demo.state().invoices.some(i => /^DINV/.test(i.number))"), 'a large invoice is held as a draft')
     scan('the generated toast and Invoices')
     for who, name in ((CLERK, 'clerk'), (OWNER, 'owner'), (ACCT, 'accountant'), (BOTH, 'clerk and accountant')):
         sign(who)
