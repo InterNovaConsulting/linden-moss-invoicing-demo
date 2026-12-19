@@ -101,7 +101,7 @@ with sync_playwright() as p:
             pg.click('#r-reports'); pg.click('#t-' + tab)
             r = pg.evaluate("(h) => { const c = document.querySelector(h); return {cls: c.className, lines: c.querySelectorAll('p.sumline').length, extra: c.querySelectorAll('h1,h2,h3,ul,ol,p:not(.sumline)').length, bar: getComputedStyle(c).borderLeftColor, txt: c.textContent.trim(), sent: (c.textContent.match(/[.!?](\\s|$)/g) || []).length}; }", host)
             check('needs' in r['cls'] and r['lines'] == 1 and r['extra'] == 0 and r['bar'] == 'rgb(49, 214, 207)' and r['txt'] != '' and r['sent'] <= 2, f'{width} {tab}: the summary box is one plain line with no heading and a turquoise bar ({r})')
-        pg.click('#t-ageing'); check(re.search(r'^£[\d,.]+ owed: £[\d,.]+ current, £[\d,.]+ overdue\.$', pg.inner_text('#aNeeds').strip()) is not None, f'{width} ageing: the line reads "£x owed: £y current, £z overdue." ({pg.inner_text("#aNeeds").strip()})')
+        pg.click('#t-ageing'); check(re.search(r'^£[\d,.]+ owed as at \d{1,2} \w{3} \d{4}: £[\d,.]+ current, £[\d,.]+ overdue\.$', pg.inner_text('#aNeeds').strip()) is not None, f'{width} ageing: the line reads "£x owed as at <date>: £y current, £z overdue." ({pg.inner_text("#aNeeds").strip()})')
         ctx.close()
     b.close()
 print('\nALL KPI CHECKS PASSED' if not problems else '\nPROBLEMS:\n - ' + '\n - '.join(problems[:40]))

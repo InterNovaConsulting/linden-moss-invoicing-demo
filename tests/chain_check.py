@@ -90,7 +90,7 @@ with sync_playwright() as p:
     pg.locator('[data-wk="DN-2026-0014"] .chain [data-jump^="log|"]').first.click(); check(pg.get_attribute('#t-log', 'aria-selected') == 'true' and pg.locator('[data-wk="INV-2026-0011"]').get_attribute('open') is not None, 'links in the chain jump to the other section')
     # ---- cancel the rest ----
     go(pg, 'orders'); expand(pg, 'o'); o = pg.locator('[data-wk="ORD-2026-0015"]'); check(o.locator('[data-oa=cancel]').inner_text() == 'Cancel the rest', 'a part delivered order can only cancel the rest')
-    o.locator('[data-oa=cancel]').click(); pg.click('[data-oa=cancelsave]'); check('Enter a reason' in pg.inner_text('#ocChecks'), 'cancelling needs a reason')
+    o.locator('[data-oa=cancel]').click(); pg.click('[data-oa=cancelsave]'); check(re.search(r'Enter why the (rest of the )?order is cancelled\.', pg.inner_text('#ocChecks')) is not None, 'cancelling needs a reason')
     pg.fill('#oWhy', 'Customer wants the rest next month'); pg.click('[data-oa=cancelsave]')
     expand(pg, 'o'); check('Invoiced' in pg.locator('[data-wk="ORD-2026-0015"]').inner_text() or 'Delivered' in pg.locator('[data-wk="ORD-2026-0015"]').inner_text(), 'cancelling the rest leaves what was delivered')
     # ---- cancel an open order, number kept ----

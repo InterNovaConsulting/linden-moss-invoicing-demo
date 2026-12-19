@@ -305,7 +305,7 @@ details h3{margin:var(--sp-field) 0 var(--s2)}
 .stat .sub{font-size:var(--fs-small);line-height:1.4;color:var(--muted);min-height:1.4em}
 .stat.warn .box{border:2px solid #F5D698;background:#fff}
 .stat.err .box{border:2px solid var(--maroon);background:#fff}.stat.err .v{color:var(--maroon)}
-.stats{align-items:start}
+.stats{align-items:stretch}
 /* same look across demos */
 input[type=checkbox],input[type=radio]{accent-color:#007B80}
 th,td,.odrow{border-bottom-color:#B7F1EE}
@@ -694,7 +694,7 @@ a.kpi:focus-visible{outline:2px solid #111D36;outline-offset:3px}
 /* toast: the one save confirmation */
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:50;max-width:min(560px,calc(100vw - 32px));background:rgba(49,214,207,.15);background-color:#E0F9F8;color:#111D36;border:1px solid #007B80;border-radius:8px;padding:12px 16px;font-size:1rem;font-weight:600;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.status.toasted{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;padding:0;border:0}
+.status.toasted{display:none!important}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 /* buttons */
 button{font-weight:700;border-width:2px;border-color:#111D36;color:#111D36}
@@ -730,7 +730,7 @@ button.addbtn{background:#111D36;color:#fff;border-color:#111D36}
 .t-users th:nth-child(n){width:auto}
 .tablewrap table.t-pty{min-width:0;width:100%;table-layout:fixed}.t-pty th:nth-child(1){width:26%}.t-pty th:nth-child(2){width:15%}.t-pty th:nth-child(3){width:25%}.t-pty th:nth-child(4){width:13%}.t-pty th:nth-child(5){width:12%}.t-pty th:nth-child(6){width:9%}
 .t-pty th{white-space:nowrap}.t-pty td:nth-child(3){overflow-wrap:normal;word-break:normal;white-space:normal}
-@media(max-width:720px){.tablewrap table.t-pty td:nth-child(1),.tablewrap table.t-pty td:nth-child(6){grid-template-columns:minmax(0,1fr)!important}.tablewrap table.t-pty td:nth-child(1)::before,.tablewrap table.t-pty td:nth-child(6)::before{display:none}}.t-pty .addr{display:block;font-weight:400}.t-pty tr.epr td{padding:0;background:#F2F5FA}.t-pty tr.epr .epanel{border:0;border-radius:0}.t-pty tr.open>td{background:#F2F5FA}.t-pty .aact{justify-content:flex-start}
+@media(max-width:720px){.tablewrap table.t-pty td:nth-child(1),.tablewrap table.t-pty td:nth-child(6){grid-template-columns:minmax(0,1fr)!important}.tablewrap table.t-pty td:nth-child(1)::before,.tablewrap table.t-pty td:nth-child(6)::before{display:none}}.t-pty .addr{display:block;font-weight:400}.t-pty tr.epr td{padding:0;background:#F2F5FA}.t-pty tr.epr .epanel{border:0;border-radius:0}.t-pty tr.open>td,.t-pty tr.open+tr.chkrow>td{background:#F2F5FA}.t-pty .aact{justify-content:flex-start}
 .t-users tr.epr td{padding:0;background:#F2F5FA}
 .t-users tr.epr .epanel{border:0;border-radius:0}
 .t-users .aact{justify-content:flex-start;flex-wrap:wrap}
@@ -922,6 +922,7 @@ a.kpi .kl{margin-top:0;text-align:center}
 .sev.problem .hd{color:#9B2335}
 .sev.warn{background:#FDF7EA;border-left-color:#F5D698;color:#111D36}
 .sev.warn .hd{color:#111D36}
+.sev.info{background:#F2F5FA;border-left-color:#4C68B7;color:#4C68B7}.sev.info .hd{color:#4C68B7;font-weight:600}
 span.sev{display:inline-block;margin:0;padding:4px 10px}
 .wnote:not(.good){color:#111D36;background:#FDF7EA;border-left:4px solid #F5D698;padding:4px 10px;border-radius:4px;display:inline-block;font-weight:700}
 .err:empty,.fielderr:empty{display:none!important}
@@ -979,6 +980,7 @@ button.small,.itools button,.btnrow button{white-space:nowrap}
 details:not([open]){row-gap:0;gap:0}
 /* a row with a Check line keeps its chevron on the first line */
 details:not(.tools)>summary:has(>.rowchk)::before{top:14px}
+@media(max-width:720px){details:not(.tools)>summary:has(>.rowchk)::before{top:calc((100% - var(--chkh,0px)) / 2)}}
 @media(max-width:720px){.tablewrap table.t-users:not(.t-lines) td{grid-template-columns:96px minmax(0,1fr)!important}.tablewrap table.t-users:not(.t-lines) td:nth-child(2){white-space:nowrap;font-size:var(--fs-hint)}}
 @media(max-width:1160px) and (min-width:721px){.stats.five>*:last-child{grid-column:1/-1}}
 .sev .hd+.dt{margin-top:4px}
@@ -1208,7 +1210,6 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
       <div id="payStatus" class="status" role="status"></div>
     </div>
     <div class="sec">
-      <h2>Payments recorded</h2>
       <details id="payDet"><summary id="paySum">Payments</summary>
         <div class="tablewrap"><table class="t-pay"><thead><tr><th>Payment ID</th><th>Invoice no</th><th>Payment date</th><th class="n">Amount</th><th>Method</th></tr></thead><tbody data-ic="list" id="payBody"></tbody></table></div>
       </details>
@@ -1242,7 +1243,6 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
       <div class="stats" id="ageStats"></div>
     </div>
     <div class="sec">
-      <h2>Invoices still owed</h2>
       <details id="ageDet"><summary id="ageSum">Invoices</summary>
       <div class="tablewrap"><table class="t-age"><thead><tr><th>Invoice no</th><th>Customer</th><th>Due date</th><th class="n">Days overdue</th><th class="n">Amount due</th><th>Actions</th></tr></thead><tbody data-ic="list" id="ageBody"></tbody></table></div>
       </details>
@@ -1459,7 +1459,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     ['quotes', 'orders', 'deliveries'].forEach(function (a) { (out[a] || []).forEach(function (d) { ['date', 'sentAt', 'decidedAt', 'deliveredDate'].forEach(function (k) { back(d, k); }); }); });
     (out.invoices || []).forEach(function (i) { var k = weekendBack(i.issueDate); if (k) { i.issueDate = addDays(i.issueDate, k); if (i.dueDate) i.dueDate = addDays(i.dueDate, k); }  back(i.approval, 'date'); back(i, 'sentAt'); });
     (out.payments || []).forEach(function (p) { back(p, 'date'); });
-    (out.bills || []).forEach(function (b) { back(b, 'date'); b.due = skipBankHoliday(b.due); });
+    (out.bills || []).forEach(function (b) { back(b, 'date'); b.due = settleDate(b.due, 'out'); });
     /* every action by a person falls on a working day: cancellations and last active dates too */
     (out.orders || []).forEach(function (o) { if (o.cancelled) back(o.cancelled, 'date'); (o.hist || []).forEach(function (h) { back(h, 'date'); }); });
     (out.users || []).forEach(function (u) { back(u, 'lastActive'); });
@@ -1595,7 +1595,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
       var f = e.field && $(e.field); if (!f || $('fe-' + e.field)) return;
       f.setAttribute('aria-invalid', 'true'); f.setAttribute('data-inv', key); f.setAttribute('aria-describedby', 'fe-' + e.field);
       var m = document.createElement('p'); m.className = 'fielderr'; m.setAttribute('data-ic', 'field-error'); m.setAttribute('data-ic-for', e.field); m.id = 'fe-' + e.field; m.setAttribute('data-form', key); m.textContent = e.text;
-      (f.closest('.inrow') || f).insertAdjacentElement('afterend', m);
+      (f.closest('.inrow, .ss') || f).insertAdjacentElement('afterend', m);
     });
     if (focus) box.focus({ preventScroll: false });
   }
@@ -1646,7 +1646,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
   /* every open form, panel and confirm box closes on a tab change and on Switch role */
   function closePanels() {
     S.qOpen = false; S.oOpen = false; S.oPanel = null; S.dnPanel = ''; S.edit = ''; S.setOpen = ''; S.confirm = ''; S.rowPanel = null; S.chase = null; S.reminder = null;
-    S.reopen = ''; S.rev = ''; if (S.ageBad) { S.ageBad = ''; fieldMsg('ageAt', ''); } S.billRow = ''; S.billOpen = false; S.billErr = []; S.sb = ''; S.voidSel = ''; S.secOpen = {};
+    S.reopen = ''; S.rmConfirm = ''; S.rev = ''; if (S.ageBad) { S.ageBad = ''; fieldMsg('ageAt', ''); } S.billRow = ''; S.billOpen = false; S.billErr = []; S.sb = ''; S.voidSel = ''; S.secOpen = {};
     ['ruleSec', 'costSec', 'roleGuide'].forEach(function (id) { if ($(id)) $(id).open = false; });
     if ($('sbForm')) { $('sbForm').hidden = true; if (typeof parkSb === 'function') parkSb(); }
     if ($('impPanel') && !$('impPanel').hidden) { $('impPanel').hidden = true; $('impOpen').setAttribute('aria-expanded', 'false'); $('impOpen').textContent = 'Import a price list'; }
@@ -1792,7 +1792,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     var catList = cats.slice(1), addPanel = S.edit === 'addproduct' ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(null, catList), { label: 'Add a product', save: 'Add product' }) + '</td></tr>' : '';
     $('pBody').innerHTML = addPanel + rows.map(function (p) {
       var pr = '<tr data-ic="item"' + (S.edit === 'product|' + p.sku ? ' class="open"' : '') + '><td>' + thumb(p.image) + '</td><td>' + esc(p.sku) + '</td><td class="pname">' + esc(p.name) + '<span class="pcard"><span data-ic="pill" class="pill ' + (p.image ? 'home' : 'check') + '">' + (p.image ? 'With image' : 'Missing image') + '</span><span class="pfact">' + esc(p.sku) + ' &middot; ' + money(p.pricePence) + ' &middot; ' + p.vatRate + '%</span></span></td><td>' + esc(p.category) + '</td><td>' + esc(p.size).replace(/ x /g, ' \u00d7 ') + '</td><td>' + esc(p.colour) +
-        '</td><td class="n">' + money(p.pricePence) + '</td><td class="n">' + p.vatRate + '%</td><td>' + (can('editProducts') ? editBtn('product|' + p.sku, p.name) : '') + '</td></tr>' + (S.edit === 'product|' + p.sku ? '<tr class="epr"><td colspan="9">' + epanel(prodFields(p, catList), { label: 'Edit ' + p.name }) + '</td></tr>' : '');
+        '</td><td class="n">' + money(p.pricePence) + '</td><td class="n">' + p.vatRate + '%</td><td>' + (can('editProducts') ? editBtn('product|' + p.sku, p.name) : '') + '</td></tr>' + (S.edit === 'product|' + p.sku ? (function () { var k = 'product|' + p.sku, rm = rmControl('product', k, p, can('editPrices')); return '<tr class="epr"><td colspan="9">' + (S.rmConfirm === k ? rmDialog('product', k, p.name) : epanel(prodFields(p, catList), { label: 'Edit ' + p.name, extra: rm.extra }) + rm.after) + '</td></tr>'; })() : '');
       return pr;
     }).slice(0, S.showAll || rows.length <= PAGE_N() ? rows.length : PAGE_N()).join('') || '<tr><td colspan="9">None.</td></tr>';
     $('pAddWrap').innerHTML = can('editPrices') ? addBtn('addproduct', 'Add a product') : ''; $('impOpen').hidden = !can('editPrices');
@@ -1812,9 +1812,9 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
   var TERMS = ['7 days', '14 days', '30 days', '45 days', '60 days'];
   function partyFields(p, add) {
     var terms = TERMS.indexOf(p.terms) < 0 && p.terms ? TERMS.concat([p.terms]) : TERMS;
-    return (add ? fld('ef-name', 'Name', '') : '') + fld('ef-contact', 'Contact', p.contact) + fld('ef-email', 'Email', p.email, { mode: 'email' }) +
+    return fld('ef-name', 'Name', add ? '' : p.name) + fld('ef-contact', 'Contact', p.contact) + fld('ef-email', 'Email', p.email, { mode: 'email' }) +
       sel('ef-terms', 'Payment terms', terms.map(function (t) { return [t, t]; }), p.terms || '30 days') +
-      '<div class="field"><label for="ef-country">Country</label>' + ssHtml('ef-country', 'country', '', p.country, ' data-val="' + esc(p.country || '') + '"') + '</div>' + (add ? fld('ef-address', 'Address', '', { opt: true }) : '');
+      '<div class="field"><label for="ef-country">Country</label>' + ssHtml('ef-country', 'country', '', p.country, ' data-val="' + esc(p.country || '') + '"') + '</div>' + fld('ef-address', 'Address', add ? '' : String(p.address || '').split('|').join(', '), { opt: true });
   }
   /* customers and suppliers: a table with a heading on every column at desktop, cards on a phone; Edit opens a filled panel under its row */
   function partyRows(type) {
@@ -1823,12 +1823,39 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
       var key = kind + '|' + p.id, warn = !p.country, open = S.edit === key;
       var row = '<tr data-ic="row" data-key="' + esc(key) + '"' + (open ? ' class="open"' : '') + '><td><span class="atitle">' + esc(p.name) + '</span>' + (p.address ? '<span class="addr small">' + p.address.split('|').map(function (x) { return esc(x); }).join(', ') + '</span>' : '') + '</td><td>' + esc(p.contact) + '</td><td>' + esc(p.email).replace('@', '@<wbr>') + '</td><td>' + esc(p.terms) + '</td><td>' + (warn ? '&ndash;' : esc(p.country)) + '</td><td><div class="aact">' + editBtn(key, p.name) + '</div></td></tr>';
       if (warn) row += '<tr class="chkrow"><td colspan="6">' + chkLine('Add a country', 'data-edit="' + esc(key) + '"', can('editClients'), 'No country set, needed to charge the right VAT.', 'The owner or clerk can change this.') + '</td></tr>';
-      if (open) row += '<tr class="epr"><td colspan="6">' + epanel(partyFields(p, false), { label: 'Edit ' + p.name }) + '</td></tr>';
+      if (open) { var rm = rmControl(kind, key, p, can('editClients')); row += '<tr class="epr"><td colspan="6">' + (S.rmConfirm === key ? rmDialog(kind, key, p.name) : epanel(partyFields(p, false), { label: 'Edit ' + p.name, extra: rm.extra }) + rm.after) + '</td></tr>'; }
       return row;
     }).join('');
     return (S.edit === add ? '<div class="arow open addrow">' + epanel(partyFields({ contact: '', email: '', terms: '30 days', country: '' }, true), { label: 'Add a ' + kind, save: 'Add ' + kind }) + '</div>' : '') +
       '<div class="tablewrap"><table class="t-pty"><thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Payment terms</th><th>Country</th><th>Actions</th></tr></thead><tbody data-ic="list">' + (rows || '<tr><td colspan="6">None.</td></tr>') + '</tbody></table></div>';
   }
+  /* master data can be removed from its opened row unless documents use it; then an Info line says where it is used */
+  function useCount(list, fn) { return list.filter(fn).length; }
+  function inUseText(kind, rec) {
+    var parts = [], add = function (n, one, many) { if (n) parts.push(n + ' ' + (n === 1 ? one : many)); };
+    if (kind === 'client') { var cid = function (x) { return x.clientId || (x.client && x.client.id); }; add(useCount(S.quotes, function (x) { return cid(x) === rec.id; }), 'quote', 'quotes'); add(useCount(S.orders, function (x) { return cid(x) === rec.id; }), 'order', 'orders'); add(useCount(S.invoices, function (x) { return cid(x) === rec.id; }), 'invoice', 'invoices'); }
+    if (kind === 'supplier') add(useCount(S.bills, function (b) { return b.supplier === rec.name; }), 'supplier invoice', 'supplier invoices');
+    if (kind === 'product') { var has = function (d) { return (d.lines || []).some(function (l) { return l.sku === rec.sku; }); }; add(useCount(S.quotes, has), 'quote', 'quotes'); add(useCount(S.orders, has), 'order', 'orders'); add(useCount(S.deliveries, has), 'delivery note', 'delivery notes'); add(useCount(S.invoices, has), 'invoice', 'invoices'); }
+    return parts.length ? 'In use on ' + parts.join(', ') + '.' : '';
+  }
+  var RM_WORD = { client: 'customer', supplier: 'supplier', product: 'product' };
+  function rmControl(kind, key, rec, may) {
+    if (!may) return { extra: '', after: '' };
+    var t = inUseText(kind, rec);
+    return t ? { extra: '', after: '<div data-ic="info" class="sev info" role="note"><span class="hd">' + esc(t) + '</span></div>' } : { extra: '<button type="button" data-ic-opens class="small" data-rmask="' + esc(key) + '" aria-label="Remove ' + esc(rec.name) + '">Remove</button>', after: '' };
+  }
+  function rmDialog(kind, key, name) { return '<div data-ic="form" class="epanel" role="dialog" aria-label="Remove ' + esc(name) + '"><div class="confirmbar"><span>Remove ' + esc(name) + '?</span><button type="button" data-ic="primary" class="primary" data-rmyes="' + esc(key) + '">Remove ' + RM_WORD[kind] + '</button><button type="button" data-rmno>Cancel</button></div></div>'; }
+  document.getElementById('main').addEventListener('click', function (e) {
+    var a = e.target.closest('[data-rmask],[data-rmyes],[data-rmno]'); if (!a) return;
+    if (a.hasAttribute('data-rmno')) { S.rmConfirm = ''; renderAll(); return; }
+    var key = a.getAttribute(a.hasAttribute('data-rmask') ? 'data-rmask' : 'data-rmyes'), kind = key.split('|')[0], id = key.slice(kind.length + 1);
+    if (!(kind === 'product' ? can('editPrices') : can('editClients'))) { showDenied(S.tab); return; }
+    if (a.hasAttribute('data-rmask')) { S.rmConfirm = key; renderAll(); var y = document.querySelector('[data-rmyes]'); if (y) y.focus(); return; }
+    var rec = kind === 'product' ? productFor(id) : S.parties.filter(function (x) { return x.id === id; })[0]; if (!rec || inUseText(kind, rec)) return;
+    if (kind === 'product') S.products = S.products.filter(function (x) { return x !== rec; }); else S.parties = S.parties.filter(function (x) { return x !== rec; });
+    S.rmConfirm = ''; S.edit = ''; renderAll();
+    $(kind === 'product' ? 'prodStatus' : kind === 'client' ? 'partyStatus' : 'suppStatus').innerHTML = okMsg(esc(rec.name) + ' removed.');
+  });
   function renderParties() {
     var nc = S.parties.filter(function (p) { return p.type === 'Customer'; }), miss = nc.filter(function (p) { return !p.country; });
     $('cliH').textContent = 'Customers';
@@ -1849,7 +1876,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
   function partyErrs(p, others) {
     var e = [];
     if (p.name !== undefined && !p.name.trim()) e.push({ text: 'Enter the name.', field: 'ef-name' });
-    else if (p.name !== undefined && S.parties.some(function (x) { return x.name.toLowerCase() === p.name.trim().toLowerCase(); })) e.push({ text: 'Enter a different name, because ' + p.name.trim() + ' is already on the list.', field: 'ef-name' });
+    else if (p.name !== undefined && S.parties.some(function (x) { return x.id !== p.id && x.name.toLowerCase() === p.name.trim().toLowerCase(); })) e.push({ text: 'Enter a different name, because ' + p.name.trim() + ' is already on the list.', field: 'ef-name' });
     if (!p.contact.trim()) e.push({ text: 'Enter the contact person to write to.', field: 'ef-contact' });
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email.trim())) e.push({ text: 'Enter the email like name@example.com.', field: 'ef-email' });
     return e;
@@ -1857,8 +1884,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
   EDIT_SAVE.client = EDIT_SAVE.supplier = EDIT_SAVE.addclient = EDIT_SAVE.addsupplier = function (key) {
     if (!can('editClients')) { showDenied('parties'); return; }
     var kind = key.split('|')[0], add = /^add/.test(kind), type = /client/.test(kind) ? 'Customer' : 'Supplier';
-    var nu = { contact: val('ef-contact'), email: val('ef-email'), terms: val('ef-terms'), country: val('ef-country') };
-    if (add) nu.name = val('ef-name');
+    var nu = { contact: val('ef-contact'), email: val('ef-email'), terms: val('ef-terms'), country: val('ef-country'), name: val('ef-name'), id: add ? '' : key.split('|')[1] };
     var errs = partyErrs(nu); if (errs.length) { showErrs('eChecks', 'e', 'before saving', errs, true); return; }
     var statusId = type === 'Customer' ? 'partyStatus' : 'suppStatus', msg;
     if (add) {
@@ -1868,8 +1894,10 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
       S.parties.push(np); msg = np.name + ' added by ' + S.user.name + ' on ' + formatUK(S.today) + ': ' + (np.country || 'no country set') + ', pays in ' + np.terms + '.';
     } else {
       var pr = S.parties.filter(function (x) { return x.id === key.split('|')[1]; })[0], ch = [];
-      [['contact', 'contact'], ['email', 'email'], ['terms', 'payment terms'], ['country', 'country']].forEach(function (f) { if (pr[f[0]] !== nu[f[0]]) ch.push(f[1] + ' ' + (nu[f[0]] || 'not set') + ' (was ' + (pr[f[0]] || 'not set') + ')'); });
-      pr.contact = nu.contact.trim(); pr.email = nu.email.trim(); pr.terms = nu.terms; pr.country = nu.country;
+      nu.address = val('ef-address').split(',').map(function (x) { return x.trim(); }).filter(Boolean).join('|'); nu.name = nu.name.trim();
+      [['name', 'name'], ['contact', 'contact'], ['email', 'email'], ['terms', 'payment terms'], ['country', 'country'], ['address', 'address']].forEach(function (f) { if ((pr[f[0]] || '') !== (nu[f[0]] || '')) ch.push(f[1] + ' ' + (String(nu[f[0]] || 'not set').split('|').join(', ')) + ' (was ' + (String(pr[f[0]] || 'not set').split('|').join(', ')) + ')'); });
+      if (type === 'Supplier' && pr.name !== nu.name) S.bills.forEach(function (b) { if (b.supplier === pr.name) b.supplier = nu.name; });
+      pr.name = nu.name; pr.contact = nu.contact.trim(); pr.email = nu.email.trim(); pr.terms = nu.terms; pr.country = nu.country; pr.address = nu.address;
       msg = 'Saved changes to ' + pr.name + ' by ' + S.user.name + ' on ' + formatUK(S.today) + ': ' + (ch.length ? ch.join(', ') : 'nothing changed') + '.';
     }
     S.edit = ''; renderAll(); $(statusId).innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(msg) + '</span>';
@@ -1955,7 +1983,8 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     var q = kind === 'quote' ? rec : (o && o.quote ? byNum(S.quotes, 'number', o.quote) : null);
     if (q) parts.push('Quote ' + (kind === 'quote' ? '<b>' + esc(qNo(q)) + '</b>' : jumpBtn('quotes', q.id, q.number)));
     if (o) parts.push('Order ' + (kind === 'order' ? '<b>' + esc(o.number) + '</b>' : jumpBtn('orders', o.number)));
-    var dns = o ? S.deliveries.filter(function (d) { return d.order === o.number; }) : (kind === 'delivery' ? [rec] : []);
+    /* an invoice lists only the delivery notes it was made from */
+    var dns = o ? S.deliveries.filter(function (d) { return d.order === o.number && (kind !== 'invoice' || d.invoice === rec.number || rec.dn === d.number); }) : (kind === 'delivery' ? [rec] : []);
     if (dns.length) parts.push((dns.length > 1 ? 'Delivery notes ' : 'Delivery note ') + dns.map(function (d) { return kind === 'delivery' && d === rec ? '<b>' + esc(d.number) + '</b>' : jumpBtn('deliveries', d.number); }).join(', '));
     var invs = o ? S.invoices.filter(function (i) { return i.order === o.number && !(i.void && i.void.withdrawn && !/^INV-/.test(i.number)); }) : (kind === 'invoice' ? [rec] : []);
     /* each document is named once: "Invoice INV-..." or "Draft invoice"; withdrawn and declined drafts are left out */
@@ -2007,7 +2036,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
   function editBtn(key, name) { return '<button type="button" data-ic-opens class="small" data-edit="' + esc(key) + '" aria-label="Edit ' + esc(name) + '"' + (S.edit === key ? ' aria-expanded="true"' : ' aria-expanded="false"') + '>Edit</button>'; }
   /* an Add button inside a collapsible section is a plain button, so a screen keeps one main button */
   function addBtn(key, label, plain) { plain = plain || S.edit === key; return '<button type="button" ' + (plain ? 'data-ic-opens' : 'data-ic="primary"') + ' class="small addbtn' + (plain ? ' addplain' : '') + '" data-edit="' + esc(key) + '" aria-expanded="' + (S.edit === key ? 'true' : 'false') + '">' + label + '</button>'; }
-  function openEditor(key) { S.edit = S.edit === key ? '' : key; S.confirm = ''; renderAll(); var f = document.querySelector('.epanel input:not([type=checkbox]),.epanel select'); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } }
+  function openEditor(key) { S.edit = S.edit === key ? '' : key; S.confirm = ''; S.rmConfirm = ''; renderAll(); var f = document.querySelector('.epanel input:not([type=checkbox]),.epanel select'); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } }
   function closeEditor() { S.edit = ''; renderAll(); }
   function val(id) { var e = $(id); return e ? e.value : ''; }
   function newErrs(cand, base, fn) { var had = fn(base); return fn(cand).filter(function (t) { return had.indexOf(t) < 0; }); }
@@ -2038,7 +2067,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
       return epanel(fld('cnAmt', 'Credit amount incl. VAT (£)', S.cn.amount, { mode: 'decimal' }) + fld('cnWhy', 'Reason', S.cn.reason), { label: 'Request credit note for ' + inv.number, save: S.cnResub ? 'Resubmit credit note' : 'Request credit note', extra: '' }).replace('data-esave', 'id="cnBtn" data-esave').replace('id="eChecks"', 'id="cnChecks"');
     }
     if (rp.kind === 'inved') {
-      var iv = inv, dsup = iv.supplyDate || '', dp0 = iv.lines[0] && iv.lines[0].discountPct ? iv.lines[0].discountPct : 0;
+      var ivDn = byNum(S.deliveries, 'number', inv.dn), iv = inv, dsup = iv.supplyDate || (ivDn && ivDn.deliveredDate) || '', dp0 = iv.lines[0] && iv.lines[0].discountPct ? iv.lines[0].discountPct : 0;
       var pf = iv.lines.map(function (l, i) { return fld('ivP' + i, 'Unit price excl. VAT, ' + esc(l.sku) + ' (£)', (l.unitPence / 100).toFixed(2), { mode: 'decimal' }); }).join('');
       return epanel(pf + fld('ivDisc', 'Discount (%)', String(dp0), { mode: 'decimal' }) + fld('ivDel', 'Delivery date', dsup ? formatUK(dsup) : '', { type: 'date', opt: true }) + fld('ivNote', 'Notes', iv.notes || '', { opt: true }), { label: 'Edit ' + invWord(iv.number), save: 'Resubmit for approval' }).replace('data-esave', 'id="ivBtn" data-esave').replace('id="eChecks"', 'id="ivChecks"');
     }
@@ -2408,9 +2437,9 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
   document.getElementById('main').addEventListener('click', function (e) {
     var dd = e.target.closest('[data-docdraft]'); if (dd) { var el = $(STAT_EL[S.tab]); if (el) var dl = dd.getAttribute('data-docdraft'); el.innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created: ' + esc(dl === 'Draft' ? 'draft quote' : dl) + '.</span>'; return; }
     var cd = e.target.closest('[data-cndrive]'); if (cd) { $('nStatus').innerHTML = '<span style="color:var(--good)">&#10003; Saved ' + esc(cd.getAttribute('data-cndrive')) + '.pdf to Drive.</span>'; return; }
-    var cg = e.target.closest('[data-cngdraft]'); if (cg) { $('nStatus').innerHTML = '<span style="color:var(--good)">&#10003; Gmail draft created.</span>'; return; }
+    var cg = e.target.closest('[data-cngdraft]'); if (cg) { $('nStatus').innerHTML = okMsg('Gmail draft created: ' + esc(cg.getAttribute('data-cngdraft')) + '.'); return; }
     var b = e.target.closest('[data-drive],[data-gdraft]'); if (!b) return; var inv = byNum(S.invoices, 'number', b.getAttribute('data-drive') || b.getAttribute('data-gdraft')); if (!inv) return;
-    logStat().innerHTML = b.hasAttribute('data-drive') ? 'Saved ' + esc(inv.number) + '.pdf to Drive.' : 'Gmail draft created.';
+    logStat().innerHTML = okMsg(b.hasAttribute('data-drive') ? 'Saved ' + esc(inv.number) + '.pdf to Drive.' : 'Gmail draft created: ' + esc(inv.number) + '.');
   });
 
   /* ---------- 4. cash flow ---------- */
@@ -2471,13 +2500,14 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     function det(key, label, open, body) { var cm = /\((\d+)/.exec(label); return '<details data-sec="' + key + '"' + (cm ? ' data-ic="section" data-count="' + cm[1] + '"' : '') + (open ? ' open' : '') + '><summary>' + label + '</summary>' + body + '</details>'; }
     var below = r.below, five = !!below, nBelow0 = r.weeks.filter(function (w) { return w.low < r.minimumPence; }).length;
     var lowCls = function (w) { return w.low < 0 ? ' zerowk' : w.low < r.minimumPence ? ' lowwk' : ''; };
-    var endWord = function (d) { return by === 'week' ? 'Week ending ' + formatUK(d, true) : by === 'month' ? 'Month ending ' + formatUK(d) : formatUK(d, true); };
+    /* a sub-line says "Week ending" or "Month ending" only when the date is that week's or month's real end; a period that stops earlier names its last day */
+    var endWord = function (d) { var wkEnd = new Date(d + 'T00:00:00Z').getUTCDay() === 0, moEnd = addDays(d, 1).slice(8) === '01'; return by === 'week' && wkEnd ? 'Week ending ' + formatUK(d, true) : by === 'month' && moEnd ? 'Month ending ' + formatUK(d) : formatUK(d, true); };
     out.push('<div class="stats' + (five ? ' five' : '') + '">' +
       statHtml('', 'Opening bank balance', money(r.openingPence), formatUK(r.from)) +
       statHtml('', 'Total receipts', money(r.totalReceiptsPence), esc(pname)) +
       statHtml('', 'Total payments', money(r.totalPaymentsPence), esc(pname)) +
       statHtml(r.closingPence < 0 ? 'err' : '', 'Closing bank balance', money(r.closingPence), endWord(r.endDate)) +
-      (five ? statHtml('warn', noun[nBelow0 === 1 ? 0 : 1].charAt(0).toUpperCase() + noun[nBelow0 === 1 ? 0 : 1].slice(1) + ' below minimum cash balance', String(nBelow0), endWord(r.weeks[below.index].end) + ', ' + money(below.shortfallPence) + ' below') : '') + '</div>');
+      (five ? statHtml('warn', noun[nBelow0 === 1 ? 0 : 1].charAt(0).toUpperCase() + noun[nBelow0 === 1 ? 0 : 1].slice(1) + ' below minimum', String(nBelow0), endWord(r.weeks[below.index].end) + ', ' + money(below.shortfallPence) + ' below') : '') + '</div>');
     var wholeP = function (p) { return p % 100 === 0 ? '£' + (p / 100).toLocaleString('en-GB') : money(p); };
     var chkWhy = function (b) { var n = String(b.note || '').trim().replace(/\.$/, ''); return 'Check: ' + (n ? n.charAt(0).toLowerCase() + n.slice(1) : 'look at this invoice before paying'); };
     var odLine = r.overdueInCount ? '<p class="overdueline"><span class="wnote">&#9888; ' + fig('overdue-total', money(r.overdueInPence)) + ' is overdue from customers</span> <button type="button" class="linkbtn" data-goto="ageing">See Aged debtors</button></p>' : '';
@@ -2523,7 +2553,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     }).join('');
     out.push('<div class="wk-cards">' + det('weeks', 'By ' + noun[0] + ' <span class="cnt">(' + W.length + ')</span>', !!S.open.weeks, cards) + '</div>');
     var rowName = function (t) { return t.cat === 'customers' ? 'Cash from customers' : t.cat === 'suppliers' ? 'Payments to suppliers' : t.cat === 'overdue' ? 'Overdue supplier bills' : t.cat === 'vat' ? 'VAT' : t.kind === 'in' ? 'Other receipts' : 'Other payments'; };
-    var sdOf = function (x) { var d = normaliseDate(x.due); if (d && x.kind === 'out' && d < S.today) return x.paid && x.paidOn !== S.today ? d : S.today; return !d ? x.due : paysBefore_(x) ? settleBackDate(d, S.today) : settleDate(d, x.kind, S.today); };
+    var sdOf = function (x) { var d = normaliseDate(x.due); if (d && x.kind === 'out' && d < S.today) return x.paid && x.paidOn !== S.today ? d : settleDate(S.today, 'out'); return !d ? x.due : paysBefore_(x) ? settleBackDate(d, S.today) : settleDate(d, x.kind, S.today); };
     var exp = all.filter(function (x) { return !x.paid && sdOf(x) >= r.from && sdOf(x) <= r.to; }).sort(function (a, b) { return sdOf(a) < sdOf(b) ? -1 : sdOf(a) > sdOf(b) ? 1 : 0; });
     /* one list of everything expected in the period, ticked or not: its count is the y in "x of y done" */
     var listed = all.filter(function (x) { return (!x.paid || x.cat !== 'other') && sdOf(x) >= r.from && sdOf(x) <= r.to; }).sort(function (a, b) { return sdOf(a) < sdOf(b) ? -1 : sdOf(a) > sdOf(b) ? 1 : 0; });
@@ -2576,13 +2606,15 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     $('cashMsg').innerHTML = '<span style="color:var(--good)">&#10003; Forecast updated.</span>';
   });
   $('p-cash').addEventListener('toggle', function (e) { var k = e.target.dataset && e.target.dataset.sec; if (k) S.open[k] = e.target.open; }, true);
+  /* money that has moved (a payment recorded, a bill ticked as paid) is in the bank now: it moves the opening balance, so the closing balance stays the same */
+  function bankMove(pence) { var o = toPence(S.opening); if (o === null) return; S.opening = ((o + pence) / 100).toFixed(2); if ($('opening') && document.activeElement !== $('opening')) $('opening').value = S.opening; }
   function cashChange(e) {
     var key = e.target.dataset.key; if (!key) return;
     var parts = key.split('|'), kind = parts[0], id = parts.slice(1).join('|');
     if (kind === 'in') return;
     var on = e.target.checked, what = '';
-    if (/^VAT-/.test(id)) { S.vatPaid = on; what = 'VAT payment'; }
-    else S.bills.forEach(function (b) { if (b.id === id) { b.paid = on; b.paidOn = on ? S.today : ''; what = b.ref + ' ' + b.supplier; } });
+    if (/^VAT-/.test(id)) { var vq = vatQuarterItem(repInv(), S.today, S.bills, S.payments); if (vq && S.vatPaid !== on) bankMove(on ? -vq.amountPence : vq.amountPence); S.vatPaid = on; what = 'VAT payment'; }
+    else S.bills.forEach(function (b) { if (b.id === id) { if (!!b.paid !== on) bankMove(on ? -b.amountPence : b.amountPence); b.paid = on; b.paidOn = on ? S.today : ''; what = b.ref + ' ' + b.supplier; } });
     focusKey = null; renderCash();
     $('cashMsg').innerHTML = '<span style="color:var(--good)">&#10003; ' + esc(what) + (on ? ' marked as paid.' : ' marked as not paid.') + '</span>';
     var next = document.querySelector('[data-key="' + key + '"]'); if (next) next.focus();
@@ -2744,7 +2776,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     $('payBody').innerHTML = list.map(function (p) {
       return '<tr data-ic="item"><td>' + esc(p.id) + '</td><td>' + esc(p.invoice) + '</td><td>' + formatUK(p.date) + '</td><td class="n">' + money(p.amountPence) + '</td><td>' + esc(p.method) + '</td></tr>';
     }).join('') || '<tr><td colspan="5">None.</td></tr>';
-    $('paySum').innerHTML = 'Payments <span class="cnt">(' + list.length + ')</span>'; $('payDet').setAttribute('data-ic', 'section'); $('payDet').setAttribute('data-count', list.length);
+    $('paySum').innerHTML = 'Payments recorded <span class="cnt">(' + list.length + ')</span>'; $('payDet').setAttribute('data-ic', 'section'); $('payDet').setAttribute('data-count', list.length);
     labelCells($('p-record')); updateDateWords();
   }
   function openPay(n) {
@@ -2768,7 +2800,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     if (errs.length) {
       showErrs('payChecks', 'pay', 'before recording', errs.map(function (e) { return { text: e.text, field: mapField([[/date/i, 'pDate'], [/how the money/i, 'pMethod'], [/amount|or less|£/i, 'pAmt']], e.text, 'pAmt') }; }), true); return;
     }
-    var pay = buildPayment(d, S.payments); S.payments.push(pay);
+    var pay = buildPayment(d, S.payments); S.payments.push(pay); bankMove(pay.amountPence);
     var inv = S.invoices.filter(function (i) { return i.number === pay.invoice; })[0], left = outstandingPence(inv, S.payments);
     closeRowPanel(); clearSaid(); if ($('payStatus')) $('payStatus').textContent = '';
     renderAll();
@@ -2843,7 +2875,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
   }
   function docFormErrs(k) {
     var f = docForm(k), errs = checkInvoice({ clientId: f.clientId, issueDate: S.today, lines: f.lines }, ctx());
-    if (errs.length) showErrs(k + 'Checks', k, 'before saving', errs.map(function (e) { var t = e.text, n = e.line; return { text: t, field: n > 0 ? (/quantity/i.test(t) ? k + 'q' : k + 's') + (n - 1) : /Add a product on line 1/i.test(t) ? k + 's0' : k + 'c' }; }), true);
+    if (errs.length) showErrs(k + 'Checks', k, 'before saving', errs.map(function (e) { var t = e.text, n = e.line; return { text: t, field: n > 0 ? (/quantity/i.test(t) ? k + 'q' : k + 's') + (n - 1) : /a product on line 1/i.test(t) ? k + 's0' : k + 'c' }; }), true);
     return errs.length > 0;
   }
   function cleanLines(f) { return f.lines.filter(function (l) { return String(l.sku || '').trim() || String(l.qty || '').trim(); }).map(function (l) { return { sku: l.sku, qty: l.qty }; }); }
@@ -2976,7 +3008,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     S.orders.slice().sort(newestFirst('number', 'date')).forEach(function (o) { if (!inR(o.date)) return; var st = orderStatus(o, S.deliveries, S.invoices); rows[map[st]].push(orderRow(o, st)); });
     var todo = rows.open.length + rows.part.length;
     kpiRow('ordNeeds', 'Orders summary', [{ tab: 'orders', sec: 'sec-o-open', n: rows.open.length, label: 'Open' }, { tab: 'orders', sec: 'sec-o-part', n: rows.part.length, label: 'Part delivered', attn: true }, { tab: 'orders', sec: 'sec-o-delivered', n: rows.delivered.length, label: 'Delivered' }, { tab: 'orders', sec: 'sec-o-invoiced', n: rows.invoiced.length, label: 'Invoiced' }, { tab: 'orders', sec: 'sec-o-cancelled', n: rows.cancelled.length, label: 'Cancelled' }],
-      '{n} orders' + perIn('o') + '. ' + (todo ? todo + (todo === 1 ? ' order is' : ' orders are') + ' waiting to be delivered.' : 'Every order in this period has been delivered or cancelled.'));
+      '{n} orders' + (perRange('o').ok ? ' in ' + esc(shortPer(perRange('o').from, perRange('o').to)) : '') + (todo ? ', ' + todo + ' waiting to be delivered.' : S.orders.some(function (o) { return inR(o.date); }) ? ', none open.' : '.'));
     $('oList').innerHTML = secList('o', [['open', 'Open'], ['part', 'Part delivered'], ['delivered', 'Delivered'], ['invoiced', 'Invoiced'], ['cancelled', 'Cancelled']].map(function (x) { return { key: x[0], label: x[1], rows: rows[x[0]], empty: 'None.' }; }));
     labelCells($('p-orders')); updateDateWords();
   }
@@ -2998,8 +3030,8 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
       jumpTo('deliveries', d.number, okMsg('Delivery note ' + esc(d.number) + ' created.')); return;
     }
     if (a === 'cancelsave') {
-      var why = $('oWhy').value.trim(); if (!why) { showErrs('ocChecks', 'oc', 'before cancelling', [{ text: 'Enter a reason for cancelling the order.', field: 'oWhy' }], true); return; }
       var hasDn = S.deliveries.some(function (d) { return d.order === o.number; });
+      var why = $('oWhy').value.trim(); if (!why) { showErrs('ocChecks', 'oc', 'before cancelling', [{ text: hasDn ? 'Enter why the rest of the order is cancelled.' : 'Enter why the order is cancelled.', field: 'oWhy' }], true); return; }
       if (hasDn) {
         var cut = [], nCut = 0; o.lines.forEach(function (l) { var done = orderLineDone(o, S.deliveries, l.sku); if (done < l.qty) { cut.push((l.qty - done) + ' x ' + l.sku); l.cancelled = l.qty - done; nCut += l.qty - done; } });
         histEv(o, 'The rest of the order was cancelled by ' + S.user.name + ' (' + cut.join(', ') + '). Reason: ' + why);
@@ -3076,14 +3108,17 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     return ev;
   }
   function cnRow(c) {
-    var inv = byNum(S.invoices, 'number', c.invoice), st = c.closed ? c.status : isSentBack(c) ? 'Changes requested' : c.pending ? 'Waiting for approval' : 'Approved', act = '', note = '';
+    var cnEd = false, inv = byNum(S.invoices, 'number', c.invoice), st = c.closed ? c.status : isSentBack(c) ? 'Changes requested' : c.pending ? 'Waiting for approval' : 'Approved', act = '', note = '';
     if (!c.closed) {
       if (st === 'Waiting for approval') act = can('approve') ? (S.rev === c.id ? '<button type="button" data-ic="primary" class="small primary" data-ca="approve" data-c="' + esc(c.id) + '">Approve</button><button type="button" class="small" data-ca="sbcn" data-c="' + esc(c.id) + '">Request changes</button><button type="button" class="small" data-ca="decn" data-c="' + esc(c.id) + '">Decline</button><button type="button" class="small" data-ca="rv" data-c="">Cancel</button>' : '<button type="button" data-ic="primary" data-ic-opens class="small primary" data-ca="rv" data-c="' + esc(c.id) + '">Review</button>') : (can('creditNote') ? '<button type="button" class="small" data-ca="wdcn" data-c="' + esc(c.id) + '">Withdraw credit note</button>' : '');
       if (st === 'Changes requested' && can('creditNote')) act = '<button type="button" data-ic="primary" class="small primary" data-ca="resub" data-c="' + esc(c.id) + '">Edit and resubmit</button><button type="button" class="small" data-ca="wdcn" data-c="' + esc(c.id) + '">Withdraw credit note</button>';
+      cnEd = st === 'Changes requested' && S.rowPanel && S.rowPanel.kind === 'cnedit' && S.cnResub === c.id && can('creditNote');
+      if (cnEd) act = '';
       if (st === 'Changes requested') note = '<p class="small stnote">Changes requested: ' + esc(c.approval.reason) + ' (' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + ')</p>';
       if (st === 'Approved' && c.approval && c.approval.by) note = '<p class="small stnote">Approved by ' + esc(c.approval.by) + ', ' + formatUK(c.approval.date) + '.</p>';
     } else note = '<p class="small stnote">Requested by ' + esc(c.by || 'the clerk') + '. ' + esc(c.status) + ' by ' + esc(c.closedBy) + ', ' + formatUK(c.date) + '. Reason: ' + esc(c.why) + '</p>';
     var body = '<p class="meta lmeta">Credit amount incl. VAT ' + money(c.amountPence) + ' &middot; of which VAT ' + money(c.vatPence || 0) + '</p><p class="small">Reason: ' + esc(String(c.reason || '').replace(/[.\s]+$/, '')) + '. ' + (c.by ? 'Requested by ' + esc(c.by) + ' on ' + formatUK(c.date) + '. ' : '') + 'Invoice ' + jumpBtn('log', c.invoice) + '</p>' + (inv ? chainHtml('credit', c) : '') + note + (inv && !c.closed ? (st === 'Approved' ? '<div class="itools"><button type="button" class="small ibtn" data-print="1" aria-label="Print ' + esc(c.id) + '"><span aria-hidden="true">&#9113;</span> Print</button><button type="button" class="small ibtn" data-print="1" aria-label="Save ' + esc(c.id) + ' as PDF"><span aria-hidden="true">&#8681;</span> Save PDF</button><button type="button" class="small ibtn" data-cndrive="' + esc(c.id) + '">Save PDF to Drive</button><button type="button" class="small ibtn" data-cngdraft="' + esc(c.id) + '">Create Gmail draft</button></div>' : '') + '<div class="preview" data-ic="document" data-invdoc="' + esc(c.id) + '">' + renderCreditNoteHtml(c, inv) + '</div>' : '') + (act ? '<div class="decide btnrow-inline">' + act + '</div>' : '') + histHtml(cnEvents(c));
+    if (cnEd) body = body.replace('</p>', function (m) { return m + epanel(fld('cnAmt', 'Credit amount incl. VAT (£)', S.cn.amount, { mode: 'decimal' }) + fld('cnWhy', 'Reason', S.cn.reason), { label: 'Edit credit note for ' + c.invoice, save: 'Resubmit credit note' }).replace('data-esave', 'id="cnBtn" data-esave').replace('id="eChecks"', 'id="cnChecks"'); });
     return { st: st, row: wrow(c.id, ' data-cn="' + esc(c.id) + '"', cnLbl(c.id), formatUK(c.date), inv ? inv.client.name : '', money(c.amountPence), '<span data-ic="pill" class="pill ' + CPILL[st] + '">' + st + '</span>', body) + (st === 'Waiting for approval' ? chkLine('Approve, decline or request changes', 'data-openrow="' + esc(c.id) + '"', can('approve'), 'Waiting for approval.') : st === 'Changes requested' ? chkLine('Make the requested changes', 'data-openrow="' + esc(c.id) + '"', can('creditNote'), 'Changes requested.') : '') };
   }
   function renderCredits() {
@@ -3107,13 +3142,16 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     $('nStatus').innerHTML = okMsg('Credit note ' + esc(id) + ' approved.');
   }
   $('nList').addEventListener('click', function (e) {
+    var eb = e.target.closest('[data-esave],[data-ecancel]');
+    if (eb && S.rowPanel && S.rowPanel.kind === 'cnedit') { if (eb.hasAttribute('data-ecancel')) { closeRowPanel(); renderAll(); } else makeCredit(); return; }
     var b = e.target.closest('button[data-ca]'); if (!b) return; var a = b.getAttribute('data-ca'), id = b.getAttribute('data-c');
     if (a === 'rv') { S.rev = id; if (id) { S.wopen = S.wopen || {}; S.wopen[id] = true; } renderAll(); return; }
     if (a === 'approve') { approveCn(id); return; }
     if (a === 'resub') {
       var cc = byNum(S.payments, 'id', id); if (!cc) return;
-      S.cnResub = cc.id; S.cn = { invoice: cc.invoice, amount: (cc.amountPence / 100).toFixed(2), reason: cc.reason || '' }; S.rowPanel = { kind: 'cn', inv: cc.invoice }; S.edit = '';
-      jumpTo('log', cc.invoice); S.cnResub = cc.id; S.cn = { invoice: cc.invoice, amount: (cc.amountPence / 100).toFixed(2), reason: cc.reason || '' }; S.rowPanel = { kind: 'cn', inv: cc.invoice }; renderAll(); var w = $('cnWhy'); if (w) w.focus(); return;
+      /* the credit note opens for editing in its own row, here on Credit notes */
+      S.edit = ''; S.rev = ''; closeRowPanel(); S.cnResub = cc.id; S.cn = { invoice: cc.invoice, amount: (cc.amountPence / 100).toFixed(2), reason: cc.reason || '' }; S.rowPanel = { kind: 'cnedit', inv: cc.invoice };
+      S.wopen = S.wopen || {}; S.wopen[cc.id] = true; renderAll(); var w = $('cnWhy'); if (w) { w.focus(); w.scrollIntoView({ block: 'nearest' }); } return;
     }
     openSendBack(a + '|' + id);
   });
@@ -3327,7 +3365,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     var at = S.ageAt || S.today, live = at === S.today, ag = buildAgeing(owedInv(at), S.payments, at), od = ag.totalPence - ag.bands['current'].pence, old = { pence: ag.bands['61-90'].pence + ag.bands['90+'].pence };
     var late = ag.rows.filter(function (r) { return r.daysLate >= 1; }), chased = late.filter(function (r) { return chasedThisWeek(r.number); }).length;
     if (!S.ageBad) $('ageAt').value = at;
-    $('aNeeds').innerHTML = '<p class="sumline">' + (live ? fig('owed-total', money(ag.totalPence)) : money(ag.totalPence)) + ' owed' + (live ? '' : ' as at ' + formatUK(at)) + ': ' + money(ag.totalPence - od) + ' current, ' + (live ? fig('overdue-total', money(od)) : money(od)) + ' overdue.</p>';
+    $('aNeeds').innerHTML = '<p class="sumline">' + (live ? fig('owed-total', money(ag.totalPence)) : money(ag.totalPence)) + ' owed as at ' + formatUK(at) + ': ' + money(ag.totalPence - od) + ' current, ' + (live ? fig('overdue-total', money(od)) : money(od)) + ' overdue.</p>';
     $('ageStats').innerHTML = AGEING_BANDS.map(function (b) {
       var x = ag.bands[b.key];
       return statHtml(x.count && b.key !== 'current' && b.key !== '1-30' ? 'warn' : '', b.label, money(x.pence), x.count + (x.count === 1 ? ' invoice' : ' invoices'));
@@ -3345,7 +3383,7 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
         (actCol ? '<td>' + (canChase ? '<button type="button" data-ic-opens class="small" data-agechase="' + esc(r.number) + '" aria-expanded="' + (openRow ? 'true' : 'false') + '">Chase</button>' : '&ndash;') + '</td>' : '') + '</tr>' +
         (over && live ? chaseRow(r.number, nc) : '') + (openRow ? chasePanel(r.number, nc) : '');
     }).join('') || '<tr><td colspan="' + nc + '">None.</td></tr>';
-    $('ageSum').innerHTML = 'Invoices <span class="cnt">(' + ag.rows.length + ')</span>'; $('ageDet').setAttribute('data-ic', 'section'); $('ageDet').setAttribute('data-count', ag.rows.length);
+    $('ageSum').innerHTML = 'Invoices still owed <span class="cnt">(' + ag.rows.length + ')</span>'; $('ageDet').setAttribute('data-ic', 'section'); $('ageDet').setAttribute('data-count', ag.rows.length);
     labelCells($('p-ageing'));
   }
   /* the chase status sits on its own line inside the row, on Credit control and Aged debtors alike */
@@ -3469,11 +3507,12 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
     kfRow('kfs-pack', 'pack', 'items', kpf === 'ready' ? me.ready : nFix, me.total);
     $('packHead').textContent = rv ? 'Month-end pack' : (acct ? 'Month-end pack for review' : 'Month-end pack preview');
     $('packBody').innerHTML = me.rows.filter(function (r) { return !kpf || (kpf === 'ready' ? r.status === 'Ready' : r.status !== 'Ready'); }).map(function (r) {
-      var ft = PACK_FIX[r.item], act = PACK_ACT[r.item], go = r.status !== 'Ready' && ft && allowed(ft) && (!act || act.some(function (k) { return can(k); })) ? ft : '';
+      var ft = PACK_FIX[r.item], act = r.changes ? ['creditNote', 'issueInvoice'] : PACK_ACT[r.item], clerkJob = r.changes && hasRole(S.user, 'owner') && !hasRole(S.user, 'clerk');
+      var go = r.status !== 'Ready' && ft && allowed(ft) && !clerkJob && (!act || act.some(function (k) { return can(k); })) ? ft : '';
       var nt = String(r.note || '').trim(); nt = !nt || /^none\.?$/i.test(nt) ? 'None.' : nt;
       var fix = r.target && go ? 'data-packgo="' + esc(r.target.tab + '|' + r.target.key + '|' + r.target.date) + '"' : go ? 'data-fixtab="' + go + '"' : '';
       /* a locked month is final: its notes are plain facts, never live Check alerts */
-      var chk = r.status !== 'Ready' && !rv ? chkLine(r.todo || r.note, fix, !!go, r.todo ? r.note : '', PACK_WHO[r.item]) : esc(nt);
+      var chk = r.status !== 'Ready' && !rv ? chkLine(r.todo || r.note, fix, !!go, r.todo ? r.note : '', r.changes ? 'The clerk can make the changes.' : PACK_WHO[r.item]) : esc(nt);
       return '<tr data-ic="row"><td><span class="rowtoggle" tabindex="0" aria-expanded="false">' + esc(r.item) + '</span></td><td>' + packDetail(r) + '</td><td><span data-ic="pill" class="pill ' + (r.status === 'Ready' ? 'home' : 'low') + '">' + (r.status === 'Ready' ? '&#10003; Ready' : 'Not ready') + '</span></td><td>' + chk + '</td></tr>';
     }).join('');
     var lb = $('packLock'); lb.hidden = false; lb.className = 'lockbar';
@@ -3690,7 +3729,13 @@ a.kpi .kbox:has(.ksub){grid-template-rows:40px auto auto}
       showToast(m);
     });
   }
-  var mainMo = new MutationObserver(function (recs) { wrapRefs(document.getElementById('main')); wrapNames(document.getElementById('main')); numWrap(document.getElementById('main')); updateDateWords(); iconPills(document.getElementById('main')); mainMo.takeRecords(); toastify(document.getElementById('main'), recs); }); mainMo.observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true });
+  /* a section count stays beside its label: the label and the count are one item in the summary row; a chevron on a row with a Check line centres on the row, not on the Check */
+  function wrapSums(root) {
+    root.querySelectorAll('summary > .cnt').forEach(function (c) { var sm = c.parentNode; if (sm.querySelector(':scope > .slab')) return; var w = document.createElement('span'); w.className = 'slab'; while (sm.firstChild) w.appendChild(sm.firstChild); sm.appendChild(w); });
+    root.querySelectorAll('details > summary > .rowchk').forEach(function (c) { var h = c.offsetHeight; if (h) c.parentNode.style.setProperty('--chkh', (h + 8) + 'px'); });
+  }
+  window.addEventListener('resize', function () { wrapSums(document.getElementById('main')); });
+  var mainMo = new MutationObserver(function (recs) { wrapRefs(document.getElementById('main')); wrapSums(document.getElementById('main')); wrapNames(document.getElementById('main')); numWrap(document.getElementById('main')); updateDateWords(); iconPills(document.getElementById('main')); mainMo.takeRecords(); toastify(document.getElementById('main'), recs); }); mainMo.observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true });
   numWrap(document.getElementById('main'));
   S = fresh(); fieldMsg('today', ''); fieldMsg('ageAt', ''); $('today').value = S.today; $('opening').value = S.opening; $('minimum').value = S.minimum;
   (function () { var m = /^#\/([a-z]+)$/.exec(location.hash); S.pending = m && tabs.indexOf(m[1]) >= 0 ? m[1] : null; showSignin(); })();

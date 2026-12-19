@@ -36,7 +36,7 @@ with sync_playwright() as p:
     check(ac.is_visible('#markReviewed') and ac.inner_text('#markReviewed') == 'Lock month', 'November has ended, so Lock month is offered')
     ac.click('#markReviewed')
     if ac.locator('#revChecks a').count(): ac.fill('#revNote', 'Open items agreed'); ac.click('#markReviewed')
-    check('November 2026 locked.' in ac.inner_text('#p-pack'), 'the confirmation names what happened only: November 2026 locked.')
+    check('November 2026 locked.' in ac.inner_text('#revStatus') and 'November 2026 locked.' in ac.inner_text('#toast'), 'the confirmation names what happened only, as a toast: November 2026 locked.')
     check('November 2026 locked on 14 Dec 2026 by R. Patel.' in ac.inner_text('#packLock'), 'a locked month shows only: Locked on <date> by <name>.')
 
     ac.evaluate("document.querySelector('[data-perkey=pack][data-quick=thisMonth]') && document.querySelector('[data-perkey=pack][data-quick=thisMonth]').click()")

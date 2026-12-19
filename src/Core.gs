@@ -925,7 +925,9 @@ function buildCashPeriods(opts) {
     var d = daysBetween(today, due);
     if (d < 0) {
       if (it.kind === 'in') { overdueInPence += amt; overdueIn++; return; }
-      days[0].overdueOut += amt; overdueOutPence += amt; if (it.check) days[0].checks++; traces.push({ day: 0, kind: 'out', cat: 'overdue', label: it.label || it.id, due: due, amountPence: amt, src: it.src || '' }); return;
+      /* an overdue bill is paid on the first working day from today, never on a weekend or bank holiday */
+      var od = Math.min(daysBetween(today, settleDate(today, 'out')), nDays - 1);
+      days[od].overdueOut += amt; overdueOutPence += amt; if (it.check) days[od].checks++; traces.push({ day: od, kind: 'out', cat: 'overdue', label: it.label || it.id, due: due, amountPence: amt, src: it.src || '' }); return;
     }
     if (d >= nDays) { later++; return; }
     var dy = days[d], cat = it.cat || (it.kind === 'in' ? 'customers' : 'suppliers');
@@ -1266,9 +1268,13 @@ function buildMonthEnd(opts) {
   var heldInv = (opts.numbered || opts.invoices).filter(function (i) { return isHeld(i) && !i.void && inPeriod(i.issueDate, P); });
   var heldCn = (opts.payments || []).filter(function (p) { return isCreditNote(p) && p.pending && inPeriod(p.date, P); });
   var nHeld = heldInv.length + heldCn.length;
-  var heldWord = heldInv.length && heldCn.length ? nHeld + ' waiting items' : heldInv.length ? (heldInv.length === 1 ? 'the waiting draft invoice' : heldInv.length + ' waiting draft invoices') : (heldCn.length === 1 ? 'the waiting credit note' : heldCn.length + ' waiting credit notes');
-  var first = heldInv.length ? { tab: 'log', key: heldInv[0].number, date: heldInv[0].issueDate } : heldCn.length ? { tab: 'credits', key: heldCn[0].id, date: heldCn[0].date } : null;
-  rows.push({ item: 'Waiting for approval', source: 'Invoices', detail: nHeld + (nHeld === 1 ? ' item' : ' items'), todo: nHeld ? 'Approve or withdraw ' + heldWord : '', target: first,
+  /* an item the owner has sent back is the clerk's to change; one still waiting is the owner's to approve */
+  var wInv = heldInv.filter(function (i) { return !isSentBack(i); }), wCn = heldCn.filter(function (c) { return !isSentBack(c); });
+  var bInv = heldInv.filter(isSentBack), bCn = heldCn.filter(isSentBack), changes = !wInv.length && !wCn.length && (bInv.length + bCn.length) > 0;
+  var useInv = changes ? bInv : wInv, useCn = changes ? bCn : wCn, nUse = useInv.length + useCn.length, adj = changes ? '' : 'waiting ';
+  var heldWord = useInv.length && useCn.length ? nUse + ' ' + adj + 'items' : useInv.length ? (useInv.length === 1 ? 'the ' + adj + 'draft invoice' : useInv.length + ' ' + adj + 'draft invoices') : (useCn.length === 1 ? 'the ' + adj + 'credit note' : useCn.length + ' ' + adj + 'credit notes');
+  var first = useInv.length ? { tab: 'log', key: useInv[0].number, date: useInv[0].issueDate } : useCn.length ? { tab: 'credits', key: useCn[0].id, date: useCn[0].date } : null;
+  rows.push({ item: 'Waiting for approval', source: 'Invoices', detail: nHeld + (nHeld === 1 ? ' item' : ' items'), todo: nHeld ? (changes ? 'Edit and resubmit ' : 'Approve or withdraw ') + heldWord : '', target: first, changes: changes,
     status: nHeld ? 'Check' : 'Ready', note: nHeld ? 'Left out of this pack.' : 'None.' });
   var ready = rows.filter(function (r) { return r.status === 'Ready'; }).length;
   return { month: m, rows: rows, ready: ready, total: rows.length };

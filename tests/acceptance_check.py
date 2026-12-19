@@ -630,7 +630,7 @@ with sync_playwright() as p:
     check(f'Remaining items cancelled: {on}.' in pg.inner_text('#toast'), f'polish: Cancel the rest reads "Remaining items cancelled: ORD-…" ({pg.inner_text("#toast")!r})')
     sign(OWNER); go('reports', 'cash'); hit('[data-quick=next13w]'); hit('[data-cashby=week]')
     cl = pg.evaluate("[...document.querySelectorAll('#cashBody .stat')].map(s => s.textContent).find(t => /Closing bank balance/.test(t))")
-    m = re.search(r'Week ending (\w{3}) (\d+ \w{3} \d{4})', cl or '')
+    m = re.search(r'(?:Week ending )?(\w{3}) (\d+ \w{3} \d{4})', cl or '')
     import datetime as _dt
     check(m is not None and _dt.datetime.strptime(m.group(2), '%d %b %Y').strftime('%a') == m.group(1), f'polish: the closing balance names its exact day ({cl!r})')
     go('reports', 'pack'); hit('#p-pack [data-quick=lastMonth]')
@@ -721,7 +721,7 @@ with sync_playwright() as p:
     p9 = pg.evaluate("(id) => { const r = document.querySelector('#cashBody tr[data-bill=\"' + id + '\"]'), n = r && r.nextElementSibling; return [r ? r.querySelector('[data-ic=pill]').textContent.replace(/^[^A-Za-z]+/, '').trim() : '', n && n.classList.contains('chkrow') ? n.textContent.trim() : '']; }", bid)
     check(p9[0] == 'Due' and p9[1].startswith('Checked'), f'P9: a checked bill keeps "Due" with a "Checked" line ({p9})')
     # ---- P13/P14: Payments received is as at the To date, and its headings share one font
-    go('pay', 'record'); ph = pg.evaluate("[document.getElementById('payListH').textContent.trim(), getComputedStyle(document.getElementById('payListH')).fontFamily === getComputedStyle([...document.querySelectorAll('#p-record h2')].find(h => /Payments recorded/.test(h.textContent))).fontFamily]")
+    go('pay', 'record'); ph = pg.evaluate("[document.getElementById('payListH').textContent.trim(), getComputedStyle(document.getElementById('payListH')).fontFamily === getComputedStyle(document.querySelector('#p-record h1')).fontFamily]")
     st_cc = pg.evaluate("[...document.querySelectorAll('#rNeeds [data-ic=tile]')].map(t => t.querySelector('[data-ic-label]').textContent.trim() + ' ' + t.querySelector('[data-ic-num]').textContent.trim())")
     go('pay', 'overdue'); od_n = pg.evaluate("document.querySelectorAll('#odBody tr[data-ic=item]').length"); go('pay', 'record')
     check(ph[0] == 'Unpaid at 18 Dec 2026' and ph[1] and ('Overdue ' + str(od_n)) in st_cc, f'P13/P14: with This month "Unpaid at" names today, the Overdue tile agrees with Credit control, and the headings share one font ({ph} {st_cc} {od_n})')
@@ -765,6 +765,98 @@ with sync_playwright() as p:
     hit('#markReviewed'); go('sales', 'log'); hit('[data-perkey=log][data-quick=lastMonth]'); open_all(); hit('#sec-log-draft [data-rv]'); hit('#sec-log-draft [data-appr]')
     ae = pg.evaluate("[...document.querySelectorAll('#p-log [data-ic=action-needed]')].filter(e => e.offsetParent).map(e => [e.textContent.trim(), e.querySelectorAll('a[href],button').length])")
     check(ae and 'locked' in ae[0][0] and ae[0][1] >= 1, f'unmarked: a refused approval is an Action needed item with a link to the fix ({ae})')
+    # ======== QA round 11 ========
+    def kpis():
+        return pg.evaluate("[...document.querySelectorAll('#cashBody .stat')].map(s => [s.querySelector('[data-ic-label]').textContent.trim(), s.querySelector('[data-ic-num]').textContent.trim(), s.querySelector('.sub').textContent.trim(), Math.round(s.getBoundingClientRect().height)])")
+    kv = lambda ks, lab: next((k[1] for k in ks if k[0].startswith(lab)), None)
+    # ---- B1: recording a payment due today or ticking a bill as paid moves the opening balance; the closing balance stays
+    pg.goto(U18); sign(OWNER); go('reports', 'cash'); k0 = kpis(); open_all(); hit('#cashBody [data-cashpay="INV-2026-0008"]'); hit('#payBtn'); go('reports', 'cash'); k1 = kpis()
+    check(kv(k1, 'Opening') == '£1,782.60' and kv(k1, 'Closing') == kv(k0, 'Closing') and len(k1) == len(k0), f'B1: a payment received today moves the opening balance and leaves the closing balance ({k0} {k1})')
+    open_all(); pg.check('#cashBody [data-key="out|SI01"]'); k2 = kpis()
+    check(kv(k2, 'Opening') == '£598.60' and kv(k2, 'Closing') == kv(k0, 'Closing'), f'B1: ticking an overdue bill as paid moves the opening balance and leaves the closing balance ({k2})')
+    # ---- R6: the KPI cards share one height at 1280
+    check(len({k[3] for k in k0}) == 1 and any(k[0].endswith('below minimum') for k in k0), f'R6: the Cash flow KPI cards share one height ({[(k[0], k[3]) for k in k0]})')
+    # ---- polish: the closing balance names the last day of the period
+    hit('[data-quick=next13w]'); cl = kv(kpis(), 'Closing'); sub = next(k[2] for k in kpis() if k[0].startswith('Closing'))
+    check(sub == 'Thu 18 Mar 2027', f'polish: the closing balance sub-line names the last day of the period ({sub!r})')
+    # ---- R1: success is a toast only
+    def onpage(t):
+        return pg.evaluate("(t) => [...document.querySelectorAll('#main *')].filter(e => e.offsetParent && !e.children.length && e.textContent.includes(t) && !e.closest('[data-ic=document], button, .itools')).map(e => e.textContent.trim())", t)
+    go('sales', 'log'); open_all(); hit('#p-log [data-drive]'); t = pg.inner_text('#toast')
+    check('to Drive.' in t and onpage('to Drive.') == [], f'R1: Save PDF to Drive is a toast only ({t!r} {onpage("to Drive.")})')
+    hit('#p-log [data-gdraft]'); t = pg.inner_text('#toast')
+    check('Gmail draft created' in t and onpage('Gmail draft created') == [], f'R1: Create Gmail draft is a toast only ({t!r} {onpage("Gmail draft created")})')
+    go('sales', 'credits'); open_all(); hit('#nList [data-ca=rv]'); hit('#nList [data-ca=decn]'); pg.fill('#sbWhy', 'Not agreed'); hit('#sbGo')
+    check(onpage('declined.') == [] and 'declined' in pg.inner_text('#toast'), f'R1: Credit note declined is a toast only ({onpage("declined.")})')
+    go('reports', 'pack')
+    if pg.locator('#revNote').is_visible(): pg.fill('#revNote', 'Checked')
+    hit('#markReviewed')
+    check(onpage('locked.') == [] and 'locked' in pg.inner_text('#toast'), f'R1: locking a month is a toast only ({onpage("locked.")})')
+    # ---- R4: Aged debtors names its date
+    go('reports', 'ageing'); t = pg.inner_text('#aNeeds')
+    check('owed as at 18 Dec 2026' in t, f'R4: the Aged debtors summary names its date ({t!r})')
+    # ---- polish: one heading per section on Payments received and Aged debtors
+    hs = pg.evaluate("[...document.querySelectorAll('#p-ageing h2, #p-ageing summary')].map(e => e.textContent.trim())")
+    go('pay', 'record'); hs2 = pg.evaluate("[...document.querySelectorAll('#p-record h2, #p-record > .sec > details > summary')].map(e => e.textContent.trim())")
+    check('Invoices still owed' not in hs and any(h.startswith('Invoices still owed (') for h in hs) and 'Payments recorded' not in hs2 and any(h.startswith('Payments recorded (') for h in hs2), f'polish: no heading repeats its section ({hs} {hs2})')
+    # ---- R3: Edit opens every field; Remove sits inside the row, or an Info line says where it is used
+    go('office', 'parties'); bw = state("S.parties.filter(p => p.name === 'Birchwell Gifts')[0].id")
+    hit(f'[data-edit="client|{bw}"]'); f3 = pg.evaluate("[document.getElementById('ef-name') && document.getElementById('ef-name').value, document.getElementById('ef-address') && document.getElementById('ef-address').value]")
+    check(f3[0] == 'Birchwell Gifts' and f3[1], f'R3: Edit opens the name and address too ({f3})')
+    hit('#cList [data-rmask]'); dl = pg.locator('#cList [role=dialog]')
+    check(dl.count() == 1 and dl.locator('button', has_text='Cancel').count() == 1, 'R3: Remove asks in a dialog with Cancel')
+    hit('#cList [data-rmyes]'); check(state("S.parties.some(p => p.name === 'Birchwell Gifts')") is False and 'removed' in pg.inner_text('#toast'), 'R3: a customer no document uses can be removed')
+    al = state("S.parties.filter(p => p.name === 'Aldwick Gifts')[0].id"); hit(f'[data-edit="client|{al}"]')
+    check(pg.locator('#cList [data-rmask]').count() == 0 and 'In use on' in pg.inner_text('#cList [data-ic=info]'), 'R3: a customer in use shows an Info line, not Remove')
+    go('office', 'suppliers'); hit('#sList [data-edit]'); check(pg.locator('#sList #ef-name').count() == 1 and pg.locator('#sList [data-ic=info]').count() + pg.locator('#sList [data-rmask]').count() == 1, 'R3: a supplier opens all fields with Remove or its Info line')
+    go('office', 'product'); hit('#pBody [data-edit]'); check(pg.locator('#pBody [data-ic=info]').count() + pg.locator('#pBody [data-rmask]').count() == 1, 'R3: a product opens with Remove or its Info line')
+    # ---- R2 and polish: an empty quote links line 1 Product code; the customer chevron stays centred in error
+    sign(CLERK); go('sales', 'quotes'); hit('#qNew'); hit('[data-qsave]')
+    r2 = pg.evaluate("(() => { const a = [...document.querySelectorAll('#qChecks a')].find(x => /product on line 1/.test(x.textContent)), i = document.getElementById('qs0'), m = document.getElementById('fe-qs0'), c = document.getElementById('qc'); return [a && a.getAttribute('href'), i && i.getAttribute('aria-invalid'), !!m, !!(document.getElementById('fe-qc') && !document.getElementById('fe-qc').closest('.ss')), Math.round(c.closest('.ss').getBoundingClientRect().height - c.getBoundingClientRect().height)]; })()")
+    check(r2[0] == '#qs0' and r2[1] == 'true' and r2[2], f'R2: "Enter a product on line 1" links to line 1 Product code, which is marked ({r2})')
+    check(r2[3] and abs(r2[4]) <= 2, f'polish: the customer field error sits under the select, so its chevron stays centred ({r2})')
+    hit('[data-qcancel]')
+    # ---- R5: after changes are requested on a credit note, the pack says what the clerk does; the owner sees who can
+    pg.goto(U18); sign(OWNER); go('sales', 'credits'); open_all(); hit('#nList [data-ca=rv]'); hit('#nList [data-ca=sbcn]'); pg.fill('#sbWhy', 'Use the net amount'); hit('#sbGo')
+    go('reports', 'pack'); hit('#p-pack [data-quick=thisMonth]')
+    w5 = pg.evaluate("(() => { const r = [...document.querySelectorAll('#packBody tr')].find(t => /Waiting for approval/.test(t.textContent)); return r ? [r.innerText, !!r.querySelector('.rowchk a')] : null; })()")
+    check(w5 and 'Check: Edit and resubmit' in w5[0] and 'The clerk can make the changes.' in w5[0] and not w5[1] and 'Approve or withdraw' not in w5[0], f'R5: the owner sees what the clerk does, and who can ({w5})')
+    sign(CLERK); go('reports', 'pack') if pg.locator('#r-reports').is_visible() else None
+    # ---- R7: Edit and resubmit opens the credit note in place on Credit notes
+    go('sales', 'credits'); open_all(); hit('#nList [data-ca=resub]')
+    check(pg.locator('#p-credits').is_visible() and pg.locator('#nList #cnAmt').count() == 1 and pg.locator('#nList #cnBtn').inner_text().strip() == 'Resubmit credit note', 'R7: Edit and resubmit opens the credit note in its own row')
+    hit('#nList #cnBtn'); check('resubmitted' in pg.inner_text('#toast'), 'R7: Resubmit credit note confirms')
+    # ---- polish: the invoice chain lists only its own delivery notes; Cancel the rest wording
+    o13 = new_order('Aldwick Gifts', 'RB-SATIN-10-RED', '300'); d13 = make_dn(o13, '100'); deliver(d13); hit(f'[data-wk="{d13}"] [data-da=invoice]')
+    i13 = state("S.deliveries.filter(d => d.number === '" + d13 + "')[0].invoice"); go('sales', 'orders'); open_all(); d14 = make_dn(o13, '100')
+    go('sales', 'log'); open_all(); ch = pg.evaluate("(k) => { const r = document.querySelector('details.wrow[data-wk=\"' + k + '\"]'); return r ? r.textContent : ''; }", i13)
+    check(d13 in ch and d14 not in ch, f'polish: the invoice chain lists only the delivery notes on that invoice ({d13} {d14})')
+    go('sales', 'orders'); open_all(); hit(f'[data-wk="{o13}"] [data-oa=cancel]'); pg.fill('#oWhy', ''); hit('[data-oa=cancelsave]')
+    check('Enter why the rest of the order is cancelled.' in text('#p-orders'), 'polish: Cancel the rest asks "Enter why the rest of the order is cancelled."')
+    # ---- polish: the Edit and resubmit panel shows the delivery date
+    o15 = new_order('Aldwick Gifts', 'BX-KRAFT-L-NAT', '5000'); d15 = make_dn(o15); deliver(d15); hit(f'[data-wk="{d15}"] [data-da=invoice]')
+    sign(OWNER); go('sales', 'log'); open_all(); hit('#sec-log-draft [data-rv]'); hit('#sec-log-draft [data-sb]'); pg.fill('#sbWhy', 'Fix the price'); hit('#sbGo')
+    sign(CLERK); go('sales', 'log'); open_all(); hit('#logBody [data-resub]')
+    check(pg.input_value('#ivDel') != '', f'polish: Edit and resubmit shows the delivery date ({pg.input_value("#ivDel")!r})')
+    # ---- polish: overdue bills are paid on a working day; seed bills are never due on a weekend
+    pg.goto(url.split('?')[0] + '?today=2026-12-19'); sign(OWNER); go('reports', 'cash'); hit('[data-quick=next2w]'); hit('[data-cashby=day]')
+    od = pg.evaluate("[...document.querySelectorAll('#cashBody .t-day tbody tr')].slice(0, 3).map(r => [r.querySelector('th').textContent.trim(), r.querySelectorAll('td')[4].textContent.trim()])")
+    check(od[0][1] in ('–', '') and od[2][0].startswith('Mon') and od[2][1] not in ('–', ''), f'polish: an overdue bill is paid on the next working day, not on a weekend ({od})')
+    for day in ['2026-12-18', '2027-01-04', '2027-06-14']:
+        pg.goto(url.split('?')[0] + '?today=' + day)
+        wb = pg.evaluate("window.__demo.state().bills.filter(b => [0, 6].indexOf(new Date(b.due + 'T00:00:00Z').getUTCDay()) >= 0).map(b => b.ref + ' ' + b.due)")
+        check(wb == [], f'polish: {day}: no sample supplier bill is due on a weekend ({wb})')
+    # ---- polish: Orders on 2027-01-04 reads naturally
+    pg.goto(url.split('?')[0] + '?today=2027-01-04'); sign(OWNER); go('sales', 'orders'); t = pg.inner_text('#ordNeeds [data-ic=summary]')
+    check(re.fullmatch(r'\d+ orders? in January 2027(, none open|, \d+ waiting to be delivered)?\.', t.strip()) is not None, f'polish: the Orders summary reads naturally ({t!r})')
+    # ---- polish (phone): counts stay beside their label; chevrons centre on rows with a Check line
+    pg.set_viewport_size({'width': 390, 'height': 800}); pg.goto(U18); sign(OWNER); go('reports', 'cash')
+    cn = pg.evaluate("[...document.querySelectorAll('#cashBody summary .cnt')].map(c => !!c.closest('.slab'))")
+    check(cn and all(cn), f'polish: phone counts sit with their label ({cn})')
+    go('pay', 'record')
+    cv = pg.evaluate("""[...document.querySelectorAll('#payList summary')].filter(s => s.querySelector(':scope > .rowchk')).map(s => { const r = s.getBoundingClientRect(), c = s.querySelector(':scope > .rowchk').getBoundingClientRect(), b = getComputedStyle(s, '::before'); const mid = r.top + parseFloat(b.top) + parseFloat(b.marginTop) + parseFloat(b.height) / 2; return Math.round(mid - (r.top + (c.top - 8 - r.top) / 2)); })""")
+    check(cv and all(abs(x) <= 10 for x in cv), f'polish: phone chevrons centre on the row, not on its Check line ({cv})')
+    pg.set_viewport_size({'width': 1280, 'height': 900})
     check(not errs, f'no console errors ({errs[:1]})')
     b.close()
 print(f'\n{len(problems)} FAILED' if problems else '\nALL ACCEPTANCE CHECKS PASSED')
